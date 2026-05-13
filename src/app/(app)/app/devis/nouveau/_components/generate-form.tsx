@@ -1,0 +1,370 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Loader2, Sparkles, RotateCcw, Save, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { generateDevis } from "@/app/(app)/app/devis/_actions/generate";
+import { saveDevis } from "@/app/(app)/app/devis/_actions/save";
+import { DevisContenu, LigneDevis, UNITES, TVA_RATES } from "@/types/devis";
+import { cn } from "@/lib/utils";
+
+const EXEMPLES = [
+  "Pose carrelage 20m² salle de bain avec dépose ancien carrelage",
+  "Peinture intérieure salon séjour 45m², deux couches, préparation des murs",
+  "Remplacement chaudière gaz condensation + robinets thermostatiques 8 radiateurs",
+  "Installation électrique complète appartement T3, tableau neuf, 15 points lumineux",
+];
+
+type Step = "form" | "preview";
+
+interface Props {
+  metier?: string | null;
+}
+
+export function GenerateForm({ metier }: Props) {
+  const [step, setStep] = useState<Step>("form");
+  const [description, setDescription] = useState("");
+  const [devis, setDevis] = useState<DevisContenu | null>(null);
+  const [editedDevis, setEditedDevis] = useState<DevisContenu | null>(null);
+  const [isGenerating, startGenerating] = useTransition();
+  const [isSaving, startSaving] = useTransition();
+
+  // ── Génération ──────────────────────────────────────────────────────────────
+  function handleGenerate() {
+    if (!description.trim()) {
+      toast.error("Décris les travaux avant de générer");
+      return;
+    }
+    startGenerating(async () => {
+      const result = await generateDevis(description.trim());
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      setDevis(result.devis);
+      setEditedDevis(structuredClone(result.devis));
+      setStep("preview");
+      toast.success("Devis généré !");
+    });
+  }
+
+  // ── Édition des lignes ──────────────────────────────────────────────────────
+  function updateLigne(index: number, field: keyof LigneDevis, value: string | number) {
+    if (!editedDevis) return;
+    const lignes = [...editedDevis.lignes];
+    lignes[index] = { ...lignes[index], [field]: value } as LigneDevis;
+
+    // Recalcul total_ht de la ligne + totaux globaux
+    lignes[index].total_ht =
+      Math.round(lignes[index].quantite * lignes[index].prix_unitaire_ht * 100) / 100;
+
+    const total_ht = Math.round(lignes.reduce((s, l) => s + l.total_ht, 0) * 100) / 100;
+    const total_tva =
+      Math.round(lignes.reduce((s, l) => s + l.total_ht * (l.tva / 100), 0) * 100) / 100;
+    const total_ttc = Math.round((total_ht + total_tva) * 100) / 100;
+
+    setEditedDevis({ ...editedDevis, lignes, total_ht, total_tva, total_ttc });
+  }
+
+  function updateField<K extends keyof DevisContenu>(field: K, value: DevisContenu[K]) {
+    if (!editedDevis) return;
+    setEditedDevis({ ...editedDevis, [field]: value });
+  }
+
+  // ── Sauvegarde ──────────────────────────────────────────────────────────────
+  function handleSave() {
+    if (!editedDevis) return;
+    startSaving(async () => {
+      const result = await saveDevis(editedDevis);
+      if (result && !result.success) {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  if (step === "form") {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Nouveau devis</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Décris les travaux en langage naturel — l&apos;IA génère le devis complet.
+            {metier && (
+              <span className="ml-1 font-medium text-blue-600">{metier}</span>
+            )}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="description">Description des travaux</Label>
+            <Textarea
+              id="description"
+              placeholder="Ex : pose carrelage 20m² salle de bain avec dépose ancien carrelage..."
+              className="min-h-[140px] resize-none"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={isGenerating}
+              autoFocus
+            />
+            <p className="text-xs text-slate-400 text-right">{description.length} caractères</p>
+          </div>
+
+          <Button
+            onClick={handleGenerate}
+            disabled={isGenerating || !description.trim()}
+            className="w-full gap-2"
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Génération en cours…
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Générer le devis avec l&apos;IA
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Exemples */}
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+            Exemples rapides
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {EXEMPLES.map((ex) => (
+              <button
+                key={ex}
+                onClick={() => setDescription(ex)}
+                className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 hover:border-blue-300 hover:text-blue-700 transition-colors"
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Étape preview ──────────────────────────────────────────────────────────
+  if (!editedDevis) return null;
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <Input
+            value={editedDevis.titre}
+            onChange={(e) => updateField("titre", e.target.value)}
+            className="text-xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 focus-visible:border-blue-400 bg-transparent"
+          />
+          <p className="mt-1 text-sm text-slate-400 flex items-center gap-1">
+            <Pencil className="h-3 w-3" />
+            Clique sur un champ pour le modifier
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => { setStep("form"); setDevis(null); setEditedDevis(null); }}
+            className="gap-1.5"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Régénérer
+          </Button>
+          <Button
+            size="sm"
+            onClick={handleSave}
+            disabled={isSaving}
+            className="gap-1.5"
+          >
+            {isSaving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
+            )}
+            Sauvegarder
+          </Button>
+        </div>
+      </div>
+
+      {/* Description travaux */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <Label className="text-xs text-slate-500 uppercase tracking-wide mb-2 block">
+          Description des travaux
+        </Label>
+        <Textarea
+          value={editedDevis.description_travaux}
+          onChange={(e) => updateField("description_travaux", e.target.value)}
+          className="resize-none border-0 p-0 focus-visible:ring-0 text-sm"
+          rows={2}
+        />
+      </div>
+
+      {/* Lignes */}
+      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        {/* En-têtes */}
+        <div className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500 uppercase tracking-wide">
+          <span>Description</span>
+          <span className="text-right">Qté</span>
+          <span>Unité</span>
+          <span className="text-right">PU HT</span>
+          <span className="text-right">TVA</span>
+          <span className="text-right">Total HT</span>
+        </div>
+
+        {/* Lignes éditables */}
+        {editedDevis.lignes.map((ligne, i) => (
+          <div
+            key={i}
+            className={cn(
+              "grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 items-center",
+              i % 2 === 0 ? "bg-white" : "bg-slate-50/50",
+              "border-b border-slate-100 last:border-0"
+            )}
+          >
+            {/* Description */}
+            <input
+              value={ligne.description}
+              onChange={(e) => updateLigne(i, "description", e.target.value)}
+              className="w-full text-sm text-slate-900 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded px-1"
+            />
+            {/* Quantité */}
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={ligne.quantite}
+              onChange={(e) => updateLigne(i, "quantite", parseFloat(e.target.value) || 0)}
+              className="w-full text-sm text-right text-slate-900 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded px-1"
+            />
+            {/* Unité */}
+            <select
+              value={ligne.unite}
+              onChange={(e) => updateLigne(i, "unite", e.target.value)}
+              className="text-sm text-slate-700 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded cursor-pointer"
+            >
+              {UNITES.map((u) => (
+                <option key={u} value={u}>{u}</option>
+              ))}
+            </select>
+            {/* Prix unitaire */}
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={ligne.prix_unitaire_ht}
+              onChange={(e) =>
+                updateLigne(i, "prix_unitaire_ht", parseFloat(e.target.value) || 0)
+              }
+              className="w-full text-sm text-right text-slate-900 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded px-1"
+            />
+            {/* TVA */}
+            <select
+              value={ligne.tva}
+              onChange={(e) => updateLigne(i, "tva", parseFloat(e.target.value) as LigneDevis["tva"])}
+              className="text-sm text-slate-700 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded cursor-pointer"
+            >
+              {TVA_RATES.map((t) => (
+                <option key={t} value={t}>{t}%</option>
+              ))}
+            </select>
+            {/* Total HT */}
+            <span className="text-sm text-right font-medium text-slate-900">
+              {ligne.total_ht.toLocaleString("fr-FR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })} €
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Totaux */}
+      <div className="flex justify-end">
+        <div className="w-64 rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+          <div className="flex justify-between text-sm text-slate-600">
+            <span>Total HT</span>
+            <span className="font-medium">{editedDevis.total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
+          </div>
+          <div className="flex justify-between text-sm text-slate-600">
+            <span>TVA</span>
+            <span className="font-medium">{editedDevis.total_tva.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
+          </div>
+          <Separator />
+          <div className="flex justify-between text-base font-bold text-slate-900">
+            <span>Total TTC</span>
+            <span>{editedDevis.total_ttc.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Conditions + métadonnées */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
+          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+            Délai de réalisation
+          </Label>
+          <input
+            value={editedDevis.delai_realisation ?? ""}
+            onChange={(e) => updateField("delai_realisation", e.target.value)}
+            placeholder="Ex: 3 jours"
+            className="w-full text-sm text-slate-900 bg-transparent border-0 focus:outline-none"
+          />
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
+          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+            Validité (jours)
+          </Label>
+          <input
+            type="number"
+            min="1"
+            value={editedDevis.validite_jours}
+            onChange={(e) => updateField("validite_jours", parseInt(e.target.value) || 30)}
+            className="w-full text-sm text-slate-900 bg-transparent border-0 focus:outline-none"
+          />
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5 sm:col-span-1">
+          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+            Statut
+          </Label>
+          <Badge variant="secondary" className="text-xs">Brouillon</Badge>
+        </div>
+      </div>
+
+      {editedDevis.conditions && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
+          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+            Conditions particulières
+          </Label>
+          <Textarea
+            value={editedDevis.conditions}
+            onChange={(e) => updateField("conditions", e.target.value)}
+            className="resize-none border-0 p-0 focus-visible:ring-0 text-sm"
+            rows={2}
+          />
+        </div>
+      )}
+
+      {/* Tokens info (debug discret) */}
+      {devis && (
+        <p className="text-xs text-slate-300 text-right">
+          Généré avec claude-sonnet-4-6
+        </p>
+      )}
+    </div>
+  );
+}
