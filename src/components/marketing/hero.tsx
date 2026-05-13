@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
 import { ArrowRight, Zap } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export function Hero() {
   return (
@@ -26,14 +24,14 @@ export function Hero() {
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
           <Link
             href="/signup"
-            className={cn(buttonVariants({ size: "lg" }), "gap-2 text-base")}
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-base font-semibold text-white hover:bg-blue-700 transition-colors"
           >
             Essai gratuit 14 jours
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="#comment-ca-marche"
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "text-base")}
+            className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-6 py-3 text-base font-medium text-slate-700 hover:bg-slate-50 transition-colors"
           >
             Voir comment ça marche
           </Link>
