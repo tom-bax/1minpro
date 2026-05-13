@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 1minpro
 
-## Getting Started
+SaaS de génération de devis IA pour artisans du bâtiment.
 
-First, run the development server:
+## Stack
+
+- **Framework** : Next.js 15 App Router + TypeScript strict
+- **UI** : Tailwind CSS + shadcn/ui
+- **Auth & BDD** : Supabase (magic link, Google OAuth, Postgres + RLS)
+- **IA** : Anthropic SDK (claude-sonnet-4-6) via Server Actions
+- **Emails** : Resend
+- **Rate limiting** : Upstash Redis
+- **Monitoring** : Sentry
+- **Déploiement** : Vercel
+
+## Lancer en local
 
 ```bash
+# 1. Installer les dépendances
+npm install
+
+# 2. Copier et remplir les variables d'environnement
+cp .env.local.example .env.local
+
+# 3. Lancer le serveur de développement
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+L'app sera disponible sur [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configurer Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Crée un projet sur [supabase.com](https://supabase.com)
+2. Va dans **SQL Editor** et colle le contenu de [`supabase/schema.sql`](./supabase/schema.sql)
+3. Active les providers d'auth : **Email (magic link)** et **Google OAuth**
+4. Configure les **Redirect URLs** dans Auth > URL Configuration :
+   - `http://localhost:3000/api/auth/callback` (développement)
+   - `https://ton-domaine.com/api/auth/callback` (production)
 
-## Learn More
+## Variables d'environnement
 
-To learn more about Next.js, take a look at the following resources:
+Voir [`.env.local.example`](./.env.local.example) pour la liste complète.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Où la trouver |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Settings > API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase > Settings > API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase > Settings > API |
+| `ANTHROPIC_API_KEY` | console.anthropic.com |
+| `RESEND_API_KEY` | resend.com > API Keys |
+| `UPSTASH_REDIS_REST_URL` | console.upstash.com |
+| `UPSTASH_REDIS_REST_TOKEN` | console.upstash.com |
+| `SENTRY_DSN` | sentry.io > Project Settings |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Structure du projet
 
-## Deploy on Vercel
+```
+src/
+  app/
+    (public)/          → Landing, login, signup, devis public
+    (app)/app/         → Dashboard artisan (protégé)
+    api/auth/callback/ → Handler OAuth Supabase
+  components/
+    ui/                → shadcn/ui
+    marketing/         → Hero, Features, Footer
+    app/               → Sidebar
+  lib/
+    supabase/          → Clients server/client/middleware
+    env.ts             → Validation env vars (zod)
+  types/
+    database.ts        → Types Supabase (à régénérer)
+supabase/
+  schema.sql           → Schéma Postgres complet
+middleware.ts          → Protection routes /app/*
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Roadmap
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Semaine 1** ✅ Fondation (auth, BDD, landing)
+- **Semaine 2** — Moteur IA + génération devis
+- **Semaine 3** — Export PDF (@react-pdf/renderer)
+- **Semaine 4** — Stripe + déploiement prod
