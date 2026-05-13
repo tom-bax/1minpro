@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { DevisContenu } from "@/types/devis";
+import { pushDevisToAirtable } from "@/lib/airtable";
 
 export async function saveDevis(
   contenu: DevisContenu,
@@ -45,6 +46,20 @@ export async function saveDevis(
     console.error("[saveDevis] error:", error);
     return { success: false, error: "Erreur lors de la sauvegarde" };
   }
+
+  // Sync Airtable en fire-and-forget (n'bloque pas la redirection)
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("metier, raison_sociale")
+    .eq("id", user.id)
+    .single();
+
+  pushDevisToAirtable({
+    numero,
+    contenu,
+    artisanNom: profile?.raison_sociale ?? undefined,
+    metier: profile?.metier ?? undefined,
+  }).catch(() => {});
 
   redirect(`/app/devis/${data.id}`);
 }
