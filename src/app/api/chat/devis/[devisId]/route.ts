@@ -1,0 +1,202 @@
+import { NextRequest, NextResponse } from "next/server";
+import Anthropic from "@anthropic-ai/sdk";
+import { createClient } from "@/lib/supabase/server";
+import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
+import { computeDiff, applyToolOps } from "@/lib/ai/chat/diff-engine";
+import { buildSystemPromptChatbot } from "@/lib/ai/prompts";
+import { determineTvaRate } from "@/lib/tva/rules";
+import type { DevisContenu } from "@/types/devis";
+import type { PrestationCatalogue } from "@/types/catalogue";
+import type { ArtisanContext, CatalogueContext } from "@/lib/ai/prompts";
+
+const MODEL = "claude-sonnet-4-6";
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRequest {
+  message: string;
+  history: ChatMessage[];
+  apply?: boolean; // true = applique les ops en base
+}
+
+export interface ChatResponse {
+  reply: string;
+  toolOps?: Array<{ tool: string; input: Record<string, unknown>; result?: string }>;
+  candidateDevis?: DevisContenu;
+  diff?: ReturnType<typeof computeDiff>;
+  applied?: boolean;
+  versionNum?: number;
+  catalogResults?: Array<{ nom: string; prix: string; unite: string }>;
+}
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ devisId: string }> }
+) {
+  const { devisId } = await params;
+  const body = (await req.json()) as ChatRequest;
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+
+  // Charger le devis
+  const { data: devisRow } = await supabase
+    .from("devis")
+    .select("id, numero, contenu, artisan_id")
+    .eq("id", devisId)
+    .single();
+
+  if (!devisRow) return NextResponse.json({ error: "Devis introuvable" }, { status: 404 });
+
+  const devisActuel = devisRow.contenu as DevisContenu;
+
+  // Charger profil + catalogue
+  const [{ data: profile }, { data: prestations }] = await Promise.all([
+    supabase.from("profiles").select("raison_sociale, taux_horaire, marge_materiaux_pct, tva_default, marge_default").eq("id", user.id).single(),
+    supabase.from("prestations_catalogue").select("*").eq("artisan_id", user.id).eq("actif", true),
+  ]);
+
+  const catalogue: CatalogueContext = { prestations: (prestations as PrestationCatalogue[]) ?? [] };
+  const tvaSuggestion = determineTvaRate({ typeBatiment: "logement_existant", typeTravaux: "renovation_standard" });
+
+  const artisanCtx: ArtisanContext = {
+    raisonSociale: profile?.raison_sociale ?? "L'artisan",
+    metier: "plaquiste",
+    tauxHoraire: profile?.taux_horaire ?? 45,
+    margeMateriauxPct: profile?.marge_materiaux_pct ?? profile?.marge_default ?? 20,
+    tvaSuggestion,
+  };
+
+  const systemPrompt = buildSystemPromptChatbot(artisanCtx, catalogue);
+
+  // Construire le contexte du devis pour le message système
+  const devisContext = `\n\n## DEVIS ACTUEL (N°${devisRow.numero})\n\n${JSON.stringify(devisActuel, null, 2)}`;
+
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
+
+  // Appel Claude avec tool_use
+  const messages: Anthropic.MessageParam[] = [
+    ...body.history.map((m) => ({ role: m.role, content: m.content } as Anthropic.MessageParam)),
+    { role: "user", content: body.message },
+  ];
+
+  const response = await client.messages.create({
+    model: MODEL,
+    max_tokens: 2048,
+    system: systemPrompt + devisContext,
+    tools: CHAT_TOOLS,
+    messages,
+  });
+
+  // Extraire le texte et les tool_use
+  let replyText = "";
+  const toolOps: Array<{ tool: string; input: Record<string, unknown>; result?: string }> = [];
+  const catalogResults: ChatResponse["catalogResults"] = [];
+
+  for (const block of response.content) {
+    if (block.type === "text") {
+      replyText += block.text;
+    } else if (block.type === "tool_use") {
+      const input = block.input as Record<string, unknown>;
+
+      // Gestion search_catalog en temps réel
+      if (block.name === "search_catalog") {
+        const query = (input.query as string).toLowerCase();
+        const results = catalogue.prestations
+          .filter((p) => p.nom.toLowerCase().includes(query) || p.description?.toLowerCase().includes(query))
+          .slice(0, 5)
+          .map((p) => ({
+            nom: p.nom,
+            prix: p.prix_mo_unitaire_ht
+              ? `${p.prix_mo_unitaire_ht}€HT`
+              : p.temps_minutes_par_unite
+              ? `≈${((artisanCtx.tauxHoraire * p.temps_minutes_par_unite) / 60).toFixed(2)}€HT`
+              : "prix non défini",
+            unite: p.unite,
+          }));
+        catalogResults.push(...results);
+        toolOps.push({ tool: block.name, input, result: JSON.stringify(results) });
+      } else {
+        toolOps.push({ tool: block.name, input });
+      }
+    }
+  }
+
+  // Calculer le devis candidat (dry-run)
+  let candidateDevis: DevisContenu | undefined;
+  let diff: ReturnType<typeof computeDiff> | undefined;
+
+  const modifyingOps = toolOps.filter((op) => op.tool !== "search_catalog");
+
+  if (modifyingOps.length > 0) {
+    candidateDevis = applyToolOps(devisActuel, modifyingOps, catalogue.prestations);
+    diff = computeDiff(devisActuel, candidateDevis);
+  }
+
+  // Si apply=true, persiste en base + crée une version
+  let applied = false;
+  let versionNum: number | undefined;
+
+  if (body.apply && candidateDevis) {
+    // Récupérer la dernière version
+    const { data: lastVersion } = await supabase
+      .from("devis_versions")
+      .select("version_num")
+      .eq("devis_id", devisId)
+      .order("version_num", { ascending: false })
+      .limit(1)
+      .single();
+
+    versionNum = (lastVersion?.version_num ?? 0) + 1;
+
+    // Snapshot de l'ancienne version
+    await supabase.from("devis_versions").insert({
+      devis_id: devisId,
+      version_num: versionNum,
+      snapshot: devisActuel,
+      modified_by: "ai",
+      modification_summary: body.message.slice(0, 200),
+    });
+
+    // Update le devis
+    await supabase
+      .from("devis")
+      .update({
+        contenu: candidateDevis,
+        total_ht: candidateDevis.total_ht,
+        total_ttc: candidateDevis.total_ttc,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", devisId);
+
+    applied = true;
+  }
+
+  // Log agent_run
+  await supabase.from("agent_runs").insert({
+    artisan_id: user.id,
+    devis_id: devisId,
+    mode: "chat_modify_quote",
+    model: MODEL,
+    input_tokens: response.usage.input_tokens,
+    output_tokens: response.usage.output_tokens,
+    status: "success",
+    duration_ms: 0,
+  });
+
+  const result: ChatResponse = {
+    reply: replyText || (toolOps.length > 0 ? "J'ai analysé ta demande. Voici ce que je propose :" : ""),
+    toolOps: toolOps.length > 0 ? toolOps : undefined,
+    candidateDevis,
+    diff,
+    applied,
+    versionNum,
+    catalogResults: catalogResults.length > 0 ? catalogResults : undefined,
+  };
+
+  return NextResponse.json(result);
+}
