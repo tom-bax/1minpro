@@ -1,10 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Middleware minimal — la protection auth est gérée dans src/app/(app)/layout.tsx
-export function middleware(_request: NextRequest) {
+export function middleware(request: NextRequest) {
+  const isAppRoute = request.nextUrl.pathname.startsWith("/app");
+
+  if (isAppRoute) {
+    const hasSession = request.cookies.getAll().some(
+      (c) => c.name.includes("auth-token") || c.name.includes("sb-access-token")
+    );
+
+    if (!hasSession) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: [],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
