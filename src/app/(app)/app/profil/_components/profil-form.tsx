@@ -192,7 +192,7 @@ export function ProfilForm({ initial }: Props) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="tva_default">TVA par défaut</Label>
-            <Select value={tvaDefault} onValueChange={setTvaDefault}>
+            <Select value={tvaDefault} onValueChange={(v) => setTvaDefault(v ?? "10")}>
               <SelectTrigger id="tva_default">
                 <SelectValue />
               </SelectTrigger>
