@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Download } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { DevisContenu } from "@/types/devis";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 
 const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
   brouillon: { label: "Brouillon", variant: "secondary" },
@@ -13,17 +17,16 @@ const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secon
 export default async function DevisDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
 
   const { data: devis } = await supabase
     .from("devis")
     .select("*")
-    .eq("id", params.id)
+    .eq("id", id)
     .eq("artisan_id", user!.id)
     .single();
 
@@ -39,7 +42,13 @@ export default async function DevisDetailPage({
           <p className="text-sm text-slate-500">{devis.numero}</p>
           <h1 className="text-2xl font-bold text-slate-900">{contenu.titre}</h1>
         </div>
-        <Badge variant={statut.variant}>{statut.label}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant={statut.variant}>{statut.label}</Badge>
+          <a href={`/api/pdf/${id}`} download className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+            <Download className="h-4 w-4 mr-2" />
+            PDF
+          </a>
+        </div>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -94,6 +103,13 @@ export default async function DevisDetailPage({
           Validité : <span className="font-medium">{contenu.validite_jours} jours</span>
         </p>
       )}
+
+      {/* Chatbot IA — modification en langage naturel */}
+      <ChatPanel
+        devisId={id}
+        devisActuel={contenu}
+        onDevisUpdated={() => {}}
+      />
     </div>
   );
 }

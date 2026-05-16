@@ -6,13 +6,32 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
+
+type Mode = "password" | "magic";
 
 export default function LoginPage() {
+  const [mode, setMode] = useState<Mode>("password");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
 
   const supabase = createClient();
+  const router = useRouter();
+
+  async function handlePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      router.push("/app");
+      router.refresh();
+    }
+  }
 
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
@@ -35,9 +54,7 @@ export default function LoginPage() {
   async function handleGoogle() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/api/auth/callback`,
-      },
+      options: { redirectTo: `${window.location.origin}/api/auth/callback` },
     });
     if (error) toast.error(error.message);
   }
@@ -70,31 +87,83 @@ export default function LoginPage() {
               </p>
             </div>
           ) : (
-            <form onSubmit={handleMagicLink} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Adresse email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="toi@exemple.fr"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-              >
-                {loading ? "Envoi en cours…" : "Recevoir un lien magique"}
-              </button>
-            </form>
-          )}
-
-          {!sent && (
             <>
+              {/* Tabs */}
+              <div className="mb-5 flex rounded-lg border border-slate-200 p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setMode("password")}
+                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "password" ? "bg-blue-600 text-white" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  Mot de passe
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("magic")}
+                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "magic" ? "bg-blue-600 text-white" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  Lien magique
+                </button>
+              </div>
+
+              {mode === "password" ? (
+                <form onSubmit={handlePassword} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email">Adresse email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="toi@exemple.fr"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      autoComplete="email"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="password">Mot de passe</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  >
+                    {loading ? "Connexion…" : "Se connecter"}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleMagicLink} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email-magic">Adresse email</Label>
+                    <Input
+                      id="email-magic"
+                      type="email"
+                      placeholder="toi@exemple.fr"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      autoComplete="email"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  >
+                    {loading ? "Envoi en cours…" : "Recevoir un lien magique"}
+                  </button>
+                </form>
+              )}
+
               <div className="my-5 flex items-center gap-3">
                 <div className="h-px flex-1 bg-slate-200" />
                 <span className="text-xs text-slate-400">ou</span>
