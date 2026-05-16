@@ -1,1 +1,95 @@
 @AGENTS.md
+
+# 1minpro — Instructions Claude Code
+
+## 📋 Projet
+
+SaaS de génération de devis IA pour artisans. Live : https://1minpro.com  
+Repo : `PapySalace/1minpro` · Branche : **`master` uniquement** · Deploy : Vercel
+
+## 🛠️ Stack
+
+| Couche | Tech |
+|--------|------|
+| Framework | Next.js 15 App Router (RSC par défaut) |
+| Auth + DB | Supabase (`@supabase/ssr` + `@supabase/supabase-js`) |
+| UI | shadcn v4 · style `base-nova` · cssVariables · lucide-react |
+| IA | `@anthropic-ai/sdk` |
+| Email | Resend |
+| Rate limit | Upstash Redis (`@upstash/ratelimit`) |
+| PDF | `@react-pdf/renderer` |
+| Tests | Vitest + coverage |
+| Erreurs | Sentry |
+| Validation | Zod + react-hook-form |
+
+## 📁 Structure clé
+
+```
+src/
+  app/
+    (app)/app/        ← routes authentifiées (devis, prestations, profil)
+    (public)/         ← pages publiques (landing, auth)
+    api/              ← route handlers
+  components/
+    ui/               ← composants shadcn
+    app/              ← composants métier
+    chat/             ← interface IA
+    marketing/        ← landing page
+    pdf/              ← templates PDF
+  lib/
+    supabase/         ← clients SSR et browser
+    ai/               ← appels Anthropic
+    airtable.ts       ← CRM Airtable
+    ratelimit.ts      ← Upstash
+    env.ts            ← variables d'env typées
+supabase/
+  migrations/         ← migrations SQL
+  schema.sql
+```
+
+## ⚡ Commandes
+
+```powershell
+$env:PATH = "C:\Program Files\nodejs;$env:APPDATA\npm;" + $env:PATH
+npm run dev          # dev local
+npm run build        # vérifier avant deploy
+npm run lint         # ESLint
+npm run test         # Vitest
+vercel --prod        # deploy production
+```
+
+## 🚨 Gotchas critiques
+
+### shadcn v4
+- Style `base-nova` avec `cssVariables: true` — utilise `bg-background`, `text-foreground`, etc.
+- **Jamais `bg-primary` en dur** → les variables CSS ne s'appliquent pas en prod → utilise `bg-blue-600` ou la variable CSS directe
+- **Pas d'`asChild`** sur les composants shadcn v4 — API différente de v3
+- Ajouter des composants : `npx shadcn add <component>` (jamais copier-coller depuis v3)
+
+### Supabase SSR
+- **Server Components / Route Handlers** → `createServerClient` depuis `@/lib/supabase/server`
+- **Client Components** → `createBrowserClient` depuis `@/lib/supabase/client`
+- Ne jamais utiliser le browser client côté serveur — les cookies ne sont pas transmis
+- Les migrations vont dans `supabase/migrations/` avec `supabase db push`
+
+### Next.js 15 App Router
+- RSC par défaut — ajouter `'use client'` uniquement si hooks/events nécessaires
+- Les Server Actions sont dans `src/app/` avec `'use server'`
+- Lire `node_modules/next/dist/docs/` en cas de doute sur une API
+
+### Anthropic SDK
+- Toujours activer le **prompt caching** sur les messages système longs
+- Streamer les réponses longues via `stream()` pour l'UX
+
+## ✅ Workflow deploy
+
+1. `npm run build` — doit passer sans erreur
+2. `npm run lint` — zéro warning bloquant
+3. `git add <fichiers> && git commit` — commits séparés par fichier
+4. `git push origin master`
+5. `vercel --prod` si besoin de forcer (sinon Vercel auto-deploy depuis GitHub)
+
+## 🧠 Mémoire
+
+Après chaque correction importante : mettre à jour la section **Gotchas** ci-dessus.  
+Décisions importantes → `obsidian:edit_note("Projets/1minpro.md")`
