@@ -1,26 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
-  const isAppRoute = request.nextUrl.pathname.startsWith("/app");
-
-  if (isAppRoute) {
-    // Vérifie la présence du cookie de session Supabase
-    const hasSession = request.cookies.getAll().some(
-      (c) => c.name.includes("auth-token") || c.name.includes("sb-access-token")
-    );
-
-    if (!hasSession) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      return NextResponse.redirect(url);
-    }
-  }
-
+// Middleware minimal — la protection auth est gérée dans src/app/(app)/layout.tsx
+export function middleware(_request: NextRequest) {
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: [],
 };
