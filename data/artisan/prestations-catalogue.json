@@ -1,0 +1,187 @@
+{
+  "_instructions": "Liste TOUTES tes prestations habituelles. Copie-colle un bloc 'prestation' et adapte. Les durées sont en MINUTES par unité (m², ml, forfait…). Les prix sont en €HT.",
+  "_aide_unites": "Unités possibles: m² (mètre carré), ml (mètre linéaire), u (unité/pièce), h (heure), forfait",
+
+  "prestations": [
+    {
+      "id": "placo_ba13_simple",
+      "_REMPLIS_MOI": "Pose de placo BA13 côté simple (1 face)",
+      "nom": "Pose placo BA13 - 1 face",
+      "categorie": "Cloison / Doublage",
+      "description": "Fourniture et pose de plaque de plâtre BA13 standard, simple peau",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 45,
+      "_temps_note": "Temps moyen pour poser 1 m² en minutes (pose seule, sans joints)",
+      "prix_mo_unitaire_ht": null,
+      "_prix_mo_calcule": "Calculé automatiquement depuis ton taux horaire × temps. Remplis seulement si tu veux forcer un prix.",
+      "materiaux_typiques": [
+        {
+          "nom": "Plaque plâtre BA13",
+          "quantite_par_unite": 1.1,
+          "_quantite_note": "Quantité de matériau par unité de prestation (ici 1.1 m² de plaque par m² posé, perte incluse)"
+        },
+        {
+          "nom": "Rail 48 / Montant 48",
+          "quantite_par_unite": 1.2,
+          "_quantite_note": "ml de rail par m² de placo (environ 1.2 ml/m²)"
+        },
+        {
+          "nom": "Vis autoperceuse",
+          "quantite_par_unite": 20,
+          "_quantite_note": "Nb de vis par m²"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "placo_ba13_double",
+      "nom": "Pose placo BA13 - 2 faces (cloison complète)",
+      "categorie": "Cloison / Doublage",
+      "description": "Fourniture et pose cloison BA13 double peau sur ossature métallique",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 75,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Plaque plâtre BA13", "quantite_par_unite": 2.2 },
+        { "nom": "Rail 48 / Montant 48", "quantite_par_unite": 1.2 },
+        { "nom": "Vis autoperceuse", "quantite_par_unite": 40 }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "placo_phonique",
+      "nom": "Cloison phonique (BA13 + laine de verre)",
+      "categorie": "Cloison / Doublage",
+      "description": "Cloison double peau avec isolant acoustique laine de verre 45mm",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 90,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Plaque plâtre BA13", "quantite_par_unite": 2.2 },
+        { "nom": "Rail 48 / Montant 48", "quantite_par_unite": 1.2 },
+        { "nom": "Laine de verre 45mm", "quantite_par_unite": 1.05 },
+        { "nom": "Vis autoperceuse", "quantite_par_unite": 40 }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "faux_plafond_standard",
+      "nom": "Faux plafond BA13 standard",
+      "categorie": "Faux plafond",
+      "description": "Faux plafond suspendu sur ossature métallique, plaque BA13",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 60,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Plaque plâtre BA13", "quantite_par_unite": 1.1 },
+        { "nom": "Rail CD60", "quantite_par_unite": 1.5 },
+        { "nom": "Rail F530", "quantite_par_unite": 0.8 },
+        { "nom": "Suspente", "quantite_par_unite": 1.5 },
+        { "nom": "Vis autoperceuse", "quantite_par_unite": 15 }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "faux_plafond_isolant",
+      "nom": "Faux plafond isolant (BA13 + isolant)",
+      "categorie": "Faux plafond",
+      "description": "Faux plafond avec isolant thermique/acoustique",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 80,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Plaque plâtre BA13", "quantite_par_unite": 1.1 },
+        { "nom": "Rail CD60", "quantite_par_unite": 1.5 },
+        { "nom": "Isolant (laine de verre 100mm)", "quantite_par_unite": 1.05 }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "joints_bandes",
+      "nom": "Joints et bandes (finition)",
+      "categorie": "Joints / Finitions",
+      "description": "Enduisage, pose de bandes, lissage — finition prête à peindre",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 30,
+      "_temps_note": "Temps par m² de surface jointoyée (3 passes)",
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Enduit à joint", "quantite_par_unite": 0.8 },
+        { "nom": "Bande à joint", "quantite_par_unite": 1.2 }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "enduit_plafond",
+      "nom": "Enduit de lissage plafond",
+      "categorie": "Joints / Finitions",
+      "description": "Enduit de finition lissé plafond, prêt à peindre",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 25,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Enduit de lissage", "quantite_par_unite": 1.0 }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "doublage_mur",
+      "nom": "Doublage mur (complexe polyuréthane)",
+      "categorie": "Isolation / Doublage",
+      "description": "Doublage thermique mur avec complexe polyuréthane collé ou sur ossature",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 50,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Complexe doublage PU", "quantite_par_unite": 1.05 },
+        { "nom": "Colle plâtre ou vis", "quantite_par_unite": 0.5 }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "depose_existant",
+      "nom": "Dépose cloison / faux plafond existant",
+      "categorie": "Démolition",
+      "description": "Dépose et évacuation d'une cloison ou faux plafond existant",
+      "unite": "m²",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 20,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [],
+      "notes": "Inclure le coût d'évacuation si applicable"
+    },
+    {
+      "id": "calfeutrement_passage",
+      "nom": "Calfeutrement passage gaines / tuyaux",
+      "categorie": "Divers",
+      "description": "Calfeutrement coupe-feu autour des passages de gaines",
+      "unite": "u",
+      "temps_minutes_par_unite": null,
+      "_temps_exemple": 30,
+      "prix_mo_unitaire_ht": null,
+      "materiaux_typiques": [
+        { "nom": "Mastic coupe-feu", "quantite_par_unite": 0.3 }
+      ],
+      "notes": ""
+    }
+  ],
+
+  "_ajout_prestation": "Pour ajouter une prestation, copie un bloc ci-dessus et modifie les valeurs. L'id doit être unique (snake_case, sans espace).",
+
+  "categories_disponibles": [
+    "Cloison / Doublage",
+    "Faux plafond",
+    "Joints / Finitions",
+    "Isolation / Doublage",
+    "Démolition",
+    "Divers"
+  ]
+}

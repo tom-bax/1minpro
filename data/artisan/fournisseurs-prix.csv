@@ -1,0 +1,29 @@
+reference,nom_materiau,categorie,fournisseur,prix_achat_ht,unite,conditionnement,notes
+,Plaque plâtre BA13 standard (250x120),Plaques,Point P,,m²,palet 50 pl,Prix plaque seule sans pose
+,Plaque plâtre BA15 standard (250x120),Plaques,Point P,,m²,palet 50 pl,
+,Plaque plâtre hydro BA13 (250x120),Plaques,Point P,,m²,palet 50 pl,Pièces humides
+,Plaque plâtre phonique,Plaques,Saint-Gobain / Placo,,m²,,
+,Rail R48 (3m),Ossature métal,Point P,,u,,Rail de sol/plafond
+,Montant M48 (2.60m),Ossature métal,Point P,,u,,Montant vertical
+,Rail R70 (3m),Ossature métal,Point P,,u,,
+,Montant M70 (2.60m),Ossature métal,Point P,,u,,
+,Rail CD60 (3m),Ossature faux plafond,Point P,,u,,
+,Rail F530 (3m),Ossature faux plafond,Point P,,u,,
+,Suspente réglable,Ossature faux plafond,Point P,,u,,
+,Nonius haut + bas,Ossature faux plafond,Point P,,jeu,,
+,Vis autoperceuse TB 3.5x25 (boîte 1000),Fixations,Point P,,boite,,
+,Vis autoperceuse TF 3.5x35 (boîte 500),Fixations,Point P,,boite,,
+,Cheville à frapper,Fixations,Point P,,boite,,
+,Enduit à joint PROGY (seau 25L),Finitions,Knauf,,seau,,Temps de travail 30-45min
+,Enduit à joint KNAUF (seau 25L),Finitions,Knauf,,seau,,
+,Bande à joint papier (rouleau 150m),Finitions,Point P,,rouleau,,
+,Bande armée fibre de verre (50m),Finitions,Point P,,rouleau,,
+,Enduit de lissage (seau 20kg),Finitions,Point P,,seau,,
+,Laine de verre 45mm (rouleau),Isolation acoustique,Isover,,m²,,Ex: Isoconfort 45
+,Laine de verre 100mm (rouleau),Isolation thermique,Isover,,m²,,
+,Laine de roche 50mm,Isolation acoustique,Rockwool,,m²,,
+,Complexe doublage PU 40mm+BA13,Isolation thermique collée,Knauf,,m²,,
+,Complexe doublage PU 60mm+BA13,Isolation thermique collée,Knauf,,m²,,
+,Mastic coupe-feu (tube 300ml),Coupe-feu,Hilti,,tube,,
+,Bande résiliente 4/5mm,Acoustique,Placo,,ml,,Sous rail
+,Joint mousse,Divers,Point P,,ml,,

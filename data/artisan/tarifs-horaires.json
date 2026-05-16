@@ -1,0 +1,40 @@
+{
+  "_instructions": "Remplis chaque champ. Les durées sont en MINUTES. Les prix sont en EUROS HT.",
+  "taux_horaire_mo": null,
+  "_taux_horaire_mo_exemple": 45,
+  "_taux_horaire_mo_note": "Ton taux horaire main d'œuvre brut, hors charges (€/h). Ex: 45€/h",
+
+  "marge_materiaux_pct": null,
+  "_marge_materiaux_pct_exemple": 20,
+  "_marge_materiaux_pct_note": "Pourcentage que tu appliques sur le prix d'achat des matériaux. Ex: 20 = +20%",
+
+  "tva_defaut": null,
+  "_tva_defaut_exemple": 10,
+  "_tva_defaut_note": "Taux TVA que tu appliques le plus souvent (5.5, 10, ou 20). La TVA à 10% s'applique aux rénovations de logements >2 ans.",
+
+  "zone_intervention": {
+    "departements": [],
+    "_departements_exemple": ["69", "01", "42"],
+    "codes_postaux_principaux": [],
+    "_codes_postaux_exemple": ["69001", "69003", "69007"]
+  },
+
+  "temps_deplacement_facture": null,
+  "_temps_deplacement_facture_note": "Est-ce que tu factures le déplacement ? (true/false)",
+
+  "forfait_deplacement_ht": null,
+  "_forfait_deplacement_exemple": 35,
+  "_forfait_deplacement_note": "Si oui, montant forfaitaire déplacement en €HT. Laisser null si au temps.",
+
+  "coefficient_urgence": null,
+  "_coefficient_urgence_exemple": 1.3,
+  "_coefficient_urgence_note": "Multiplicateur si chantier urgent (ex: 1.3 = +30%). Laisser null si tu ne majores pas.",
+
+  "acompte_pct": null,
+  "_acompte_pct_exemple": 30,
+  "_acompte_pct_note": "Pourcentage d'acompte demandé à la signature. Ex: 30 = 30%",
+
+  "delai_paiement_jours": null,
+  "_delai_paiement_exemple": 30,
+  "_delai_paiement_note": "Délai de paiement en jours après réception facture. Ex: 30"
+}
