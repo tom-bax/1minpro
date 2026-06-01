@@ -10,6 +10,7 @@ import {
   LogOut,
   BookOpen,
   UserCircle,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -21,6 +22,7 @@ const navItems = [
   { href: "/app/clients", label: "Clients", icon: Users },
   { href: "/app/prestations", label: "Catalogue", icon: BookOpen },
   { href: "/app/profil", label: "Mon profil", icon: UserCircle },
+  { href: "/app/abonnement", label: "Abonnement", icon: CreditCard },
   { href: "/app/parametres", label: "Paramètres", icon: Settings },
 ];
 

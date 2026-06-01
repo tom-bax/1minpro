@@ -11,6 +11,7 @@ import {
   type CatalogueContext,
 } from "@/lib/ai/prompts";
 import { determineTvaRate, type TypeBatiment, type TypeTravaux } from "@/lib/tva/rules";
+import { canCreateDevis, TRIAL_DEVIS_LIMIT } from "@/lib/subscription";
 import type { PrestationCatalogue } from "@/types/catalogue";
 
 const MODEL = "claude-sonnet-4-6";
@@ -25,7 +26,7 @@ export type GenerateInput = {
 
 type GenerateResult =
   | { success: true; devis: DevisContenu; inputTokens: number; outputTokens: number }
-  | { success: false; error: string; code?: "rate_limit" | "auth" | "ai" | "validation" };
+  | { success: false; error: string; code?: "rate_limit" | "auth" | "ai" | "validation" | "trial_limit" };
 
 export async function generateDevis(input: GenerateInput | string): Promise<GenerateResult> {
   // Compatibilité ascendante : accepte une string simple ou l'objet complet
@@ -48,9 +49,24 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
   // ── Profil artisan ────────────────────────────────────────────────────────
   const { data: profile } = await supabase
     .from("profiles")
-    .select("metier, raison_sociale, tva_default, marge_default, taux_horaire, marge_materiaux_pct")
+    .select("metier, raison_sociale, tva_default, marge_default, taux_horaire, marge_materiaux_pct, abonnement_status")
     .eq("id", user.id)
     .single();
+
+  // ── Gating abonnement (essai gratuit limité) ───────────────────────────────
+  const { count: devisCount } = await supabase
+    .from("devis")
+    .select("*", { count: "exact", head: true })
+    .eq("artisan_id", user.id);
+
+  const gate = canCreateDevis(profile?.abonnement_status, devisCount ?? 0);
+  if (!gate.allowed) {
+    return {
+      success: false,
+      error: `Limite de l'essai gratuit atteinte (${TRIAL_DEVIS_LIMIT} devis). Passe au plan Pro pour générer des devis illimités.`,
+      code: "trial_limit",
+    };
+  }
 
   // ── Catalogue plaquiste (si disponible) ───────────────────────────────────
   const { data: prestations } = await supabase
