@@ -64,7 +64,6 @@ export async function GET(
   };
 
   // Générer le PDF
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pdfBuffer = await renderToBuffer(
     createElement(DevisPDF, {
       devis: {
@@ -74,6 +73,7 @@ export async function GET(
       },
       artisan,
       client,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any
   );
 
