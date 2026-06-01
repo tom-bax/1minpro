@@ -55,12 +55,23 @@ Le domaine d'envoi `RESEND_FROM` doit être **vérifié dans Resend** (SPF/DKIM)
 
 ---
 
-## 🔜 Prochaines phases
+## ✅ Phase 2 — Monétisation (Stripe) — LIVRÉE
 
-### Phase 2 — Monétisation (Stripe)
-- Checkout + webhook → `abonnement_status`, `stripe_customer_id` (colonnes déjà présentes)
-- Gating trial 14 j → limite de devis → upgrade
-- Page `/app/parametres` : gestion de l'abonnement
+- **Checkout** : `createCheckoutSession()` (mode subscription, codes promo activés)
+- **Portail de facturation** : `createPortalSession()` (gérer / résilier)
+- **Webhook** `/api/stripe/webhook` : signature vérifiée, gère `checkout.session.completed`,
+  `customer.subscription.created|updated|deleted`, `invoice.payment_failed`
+- **Gating** : essai gratuit limité à `TRIAL_DEVIS_LIMIT` (5) devis, puis upgrade requis
+  (appliqué dans `generateDevis`)
+- **Page** `/app/abonnement` : plan courant, quota restant, upgrade / gestion
+- Migration **003** (appliquée en prod) : `stripe_subscription_id`, `subscription_period_end`
+- Logique pure 100% testée (`lib/subscription.ts` — 19 tests)
+
+**À configurer côté Stripe (manuel)** : créer un produit + prix récurrent → `STRIPE_PRICE_ID`,
+un webhook vers `/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET`, et `STRIPE_SECRET_KEY`.
+Sans ces variables, l'app fonctionne (bouton désactivé, skip gracieux).
+
+## 🔜 Prochaines phases
 
 ### Phase 3 — Robustesse & croissance
 - Réintégrer **Sentry** proprement (retiré en Next 16/Turbopack ; OK en Next 15/webpack)
