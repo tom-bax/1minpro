@@ -1,0 +1,141 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import {
+  generateShareToken,
+  computeShareExpiry,
+  buildShareUrl,
+  SHARE_DEFAULT_VALIDITE_JOURS,
+} from "@/lib/share";
+import { getSiteOrigin } from "@/lib/url";
+import { sendDevisShareEmail } from "@/lib/email";
+import type { DevisContenu } from "@/types/devis";
+
+const ShareInputSchema = z.object({
+  devisId: z.string().uuid("Identifiant de devis invalide."),
+  email: z.string().email("Adresse email du client invalide."),
+  message: z.string().max(1000).optional(),
+});
+
+export type ShareInput = z.infer<typeof ShareInputSchema>;
+
+export type ShareResult =
+  | { success: true; shareUrl: string; emailSent: boolean; emailSkipped: boolean }
+  | { success: false; error: string };
+
+/**
+ * Partage un devis avec son client :
+ *  1. génère (ou réutilise) un `share_token`,
+ *  2. fixe l'expiration et passe le statut à « envoyé »,
+ *  3. envoie l'email contenant le lien public.
+ *
+ * Idempotent sur le token : un devis déjà partagé conserve son lien existant
+ * pour ne pas invalider une URL déjà transmise.
+ */
+export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
+  const parsed = ShareInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Données invalides." };
+  }
+  const { devisId, email, message } = parsed.data;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return { success: false, error: "Non authentifié." };
+  }
+
+  // RLS garantit que l'artisan n'accède qu'à ses propres devis
+  const { data: devis, error: devisError } = await supabase
+    .from("devis")
+    .select("id, numero, contenu, statut, share_token, share_expires_at, client_id")
+    .eq("id", devisId)
+    .eq("artisan_id", user.id)
+    .single();
+
+  if (devisError || !devis) {
+    return { success: false, error: "Devis introuvable." };
+  }
+
+  const contenu = devis.contenu as unknown as DevisContenu;
+  const validiteJours = contenu.validite_jours ?? SHARE_DEFAULT_VALIDITE_JOURS;
+
+  // Réutilise le token existant si présent (les liens déjà envoyés restent valides)
+  const token = devis.share_token ?? generateShareToken();
+  const expiresAt = computeShareExpiry(validiteJours).toISOString();
+
+  const { error: updateError } = await supabase
+    .from("devis")
+    .update({
+      share_token: token,
+      share_expires_at: expiresAt,
+      statut: "envoye",
+      envoye_le: new Date().toISOString(),
+    })
+    .eq("id", devisId)
+    .eq("artisan_id", user.id);
+
+  if (updateError) {
+    console.error("[shareDevis] update error:", updateError);
+    return { success: false, error: "Impossible d'enregistrer le partage." };
+  }
+
+  // Profil artisan (pour personnaliser l'email) + nom du client
+  const [{ data: profile }, clientNom] = await Promise.all([
+    supabase.from("profiles").select("raison_sociale").eq("id", user.id).single(),
+    (async () => {
+      if (!devis.client_id) return "Cher client";
+      const { data: c } = await supabase
+        .from("clients")
+        .select("nom")
+        .eq("id", devis.client_id)
+        .single();
+      return c?.nom ?? "Cher client";
+    })(),
+  ]);
+
+  const origin = await getSiteOrigin();
+  const shareUrl = buildShareUrl(origin, token);
+
+  const emailResult = await sendDevisShareEmail({
+    to: email,
+    clientNom,
+    artisanNom: profile?.raison_sociale ?? "Votre artisan",
+    numero: devis.numero,
+    totalTtc: contenu.total_ttc,
+    shareUrl,
+    validiteJours,
+    message,
+  });
+
+  // Trace l'opération (best-effort, ne bloque jamais le retour)
+  await supabase
+    .from("agent_runs")
+    .insert({
+      artisan_id: user.id,
+      devis_id: devisId,
+      mode: "share_devis",
+      status: emailResult.sent ? "success" : "skipped",
+      error_message: "error" in emailResult ? emailResult.error : null,
+    })
+    .then(() => {}, () => {});
+
+  revalidatePath(`/app/devis/${devisId}`);
+
+  if (!emailResult.sent && "error" in emailResult && emailResult.error) {
+    // Le partage est enregistré, mais l'email a échoué : on remonte l'info.
+    return { success: false, error: `Lien créé mais l'email n'a pas pu être envoyé : ${emailResult.error}` };
+  }
+
+  return {
+    success: true,
+    shareUrl,
+    emailSent: emailResult.sent,
+    emailSkipped: !emailResult.sent && "skipped" in emailResult && emailResult.skipped === true,
+  };
+}

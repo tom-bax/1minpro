@@ -1,0 +1,149 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Send, Copy, Check, Link as LinkIcon } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { shareDevis } from "../_actions/share";
+
+interface Props {
+  devisId: string;
+  numero: string;
+  defaultEmail?: string | null;
+  artisanNom?: string | null;
+  /** Lien déjà existant si le devis a déjà été partagé. */
+  existingShareUrl?: string | null;
+}
+
+export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUrl }: Props) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(defaultEmail ?? "");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(existingShareUrl ?? null);
+  const [copied, setCopied] = useState(false);
+
+  async function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    const result = await shareDevis({ devisId, email, message: message || undefined });
+    setLoading(false);
+
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
+
+    setShareUrl(result.shareUrl);
+    if (result.emailSkipped) {
+      toast.success("Lien de partage créé. Email non envoyé (Resend non configuré en local).");
+    } else if (result.emailSent) {
+      toast.success(`Devis envoyé à ${email} ✉️`);
+    }
+    router.refresh();
+  }
+
+  async function copyLink() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      toast.success("Lien copié");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Impossible de copier le lien");
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+      >
+        <Send className="h-4 w-4" />
+        Envoyer au client
+      </button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Envoyer le devis {numero}</DialogTitle>
+            <DialogDescription>
+              Le client recevra un lien sécurisé pour consulter, accepter ou refuser le devis en ligne.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSend} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="share-email">Email du client</Label>
+              <Input
+                id="share-email"
+                type="email"
+                required
+                placeholder="client@exemple.fr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="share-message">Message (optionnel)</Label>
+              <Textarea
+                id="share-message"
+                placeholder="Bonjour, voici le devis pour vos travaux comme convenu…"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={3}
+                maxLength={1000}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+            >
+              {loading ? "Envoi…" : "Envoyer le devis"}
+            </button>
+          </form>
+
+          {shareUrl && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <LinkIcon className="h-3.5 w-3.5" />
+                Lien public
+              </div>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 truncate rounded bg-white px-2 py-1.5 text-xs text-slate-600 ring-1 ring-slate-200">
+                  {shareUrl}
+                </code>
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-700"
+                  aria-label="Copier le lien"
+                >
+                  {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

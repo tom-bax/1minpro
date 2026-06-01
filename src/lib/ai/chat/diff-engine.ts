@@ -75,7 +75,7 @@ export function computeDiff(before: DevisContenu, after: DevisContenu): DevisDif
 export function applyToolOps(
   devis: DevisContenu,
   ops: Array<{ tool: string; input: Record<string, unknown> }>,
-  catalogue?: Array<{ nom: string; prix_mo_unitaire_ht: number | null; unite: string }>
+  _catalogue?: Array<{ nom: string; prix_mo_unitaire_ht: number | null; unite: string }>
 ): DevisContenu {
   let lignes = [...devis.lignes];
   let conditions = devis.conditions;
@@ -164,7 +164,13 @@ export function applyToolOps(
 
   // Recalcul des totaux côté serveur
   const { lignesWithTotals, total_ht, total_tva, total_ttc } = computeTotals(
-    lignes.map(({ total_ht: _t, ...l }) => l)
+    lignes.map((l) => ({
+      description: l.description,
+      quantite: l.quantite,
+      unite: l.unite,
+      prix_unitaire_ht: l.prix_unitaire_ht,
+      tva: l.tva,
+    }))
   );
 
   return {

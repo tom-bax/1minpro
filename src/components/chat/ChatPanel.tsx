@@ -37,7 +37,7 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
   const [input, setInput] = useState("");
   const [pending, startTransition] = useTransition();
   const [pendingProposal, setPendingProposal] = useState<{ devis: DevisContenu; diff: ChatResponse["diff"]; msgIndex: number } | null>(null);
-  const [currentDevis, setCurrentDevis] = useState(devisActuel);
+  const [, setCurrentDevis] = useState(devisActuel);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -119,7 +119,7 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
           className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-blue-700 transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
-          Modifier avec l'IA
+          Modifier avec l’IA
         </button>
       )}
 
@@ -144,7 +144,7 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
               <div className="text-center text-muted-foreground text-sm py-8">
                 <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-30" />
                 <p>Dis-moi ce que tu veux modifier sur ce devis.</p>
-                <p className="text-xs mt-1">Je proposerai un aperçu avant d'appliquer.</p>
+                <p className="text-xs mt-1">Je proposerai un aperçu avant d’appliquer.</p>
               </div>
             )}
 

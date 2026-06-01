@@ -7,7 +7,6 @@ import {
   Text,
   View,
   StyleSheet,
-  Font,
 } from "@react-pdf/renderer";
 import type { DevisContenu } from "@/types/devis";
 
@@ -139,7 +138,7 @@ export function DevisPDF({ devis, artisan, client }: DevisPDFProps) {
             <Text style={s.devisTitle}>DEVIS</Text>
             <Text style={s.devisNum}>N° {numero}</Text>
             <Text style={{ fontSize: 8, color: "#64748b", marginTop: 4 }}>Date : {formatDate(created_at)}</Text>
-            <Text style={{ fontSize: 8, color: "#64748b" }}>Valable jusqu'au : {addDays(created_at, validiteJours)}</Text>
+            <Text style={{ fontSize: 8, color: "#64748b" }}>Valable jusqu’au : {addDays(created_at, validiteJours)}</Text>
           </View>
         </View>
 
@@ -167,7 +166,7 @@ export function DevisPDF({ devis, artisan, client }: DevisPDFProps) {
             <Text style={{ fontSize: 8.5, color: "#475569", lineHeight: 1.4 }}>{contenu.description_travaux}</Text>
           )}
           {contenu.delai_realisation && (
-            <Text style={{ fontSize: 8, color: "#64748b", marginTop: 3 }}>Délai d'exécution estimé : {contenu.delai_realisation}</Text>
+            <Text style={{ fontSize: 8, color: "#64748b", marginTop: 3 }}>Délai d’exécution estimé : {contenu.delai_realisation}</Text>
           )}
         </View>
 
@@ -228,7 +227,7 @@ export function DevisPDF({ devis, artisan, client }: DevisPDFProps) {
           <Text style={[s.conditionsText, { color: "#475569" }]}>
             {artisan.acompte_pct ? `Acompte de ${artisan.acompte_pct}% à la signature du devis. ` : ""}
             Solde payable sous {artisan.delai_paiement_jours ?? 30} jours à réception de la facture.
-            Tout retard de paiement entraîne l'application de pénalités de retard au taux légal en vigueur.
+            Tout retard de paiement entraîne l’application de pénalités de retard au taux légal en vigueur.
             Indemnité forfaitaire de recouvrement : 40€ (décret n°2012-1115).
           </Text>
         </View>
@@ -237,7 +236,7 @@ export function DevisPDF({ devis, artisan, client }: DevisPDFProps) {
         <View style={s.signaturesRow}>
           <View style={s.signatureBox}>
             <Text style={s.signatureLabel}>Bon pour accord — Client</Text>
-            <Text style={{ fontSize: 7, color: "#94a3b8", marginTop: 2 }}>Date et signature précédées de la mention "Bon pour accord"</Text>
+            <Text style={{ fontSize: 7, color: "#94a3b8", marginTop: 2 }}>Date et signature précédées de la mention “Bon pour accord”</Text>
           </View>
           <View style={s.signatureBox}>
             <Text style={s.signatureLabel}>Signature du prestataire</Text>

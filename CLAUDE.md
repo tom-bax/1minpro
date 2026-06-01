@@ -81,6 +81,18 @@ vercel --prod        # deploy production
 - Toujours activer le **prompt caching** sur les messages système longs
 - Streamer les réponses longues via `stream()` pour l'UX
 
+### Partage public de devis (sans auth)
+- Les pages/routes publiques `(/devis/[token]`, `/api/public/...`) utilisent le **client service_role**
+  (`lib/supabase/admin.ts`) — jamais côté navigateur. Sécurité = validation stricte du `share_token`
+  + expiration + statut, **pas** une RLS anonyme en écriture.
+- `lib/url.ts::getSiteOrigin()` pour construire les liens absolus (env `NEXT_PUBLIC_SITE_URL` → headers → fallback).
+- `lib/email.ts` suit le pattern « skip gracieux » : sans `RESEND_API_KEY`, l'envoi est simulé (pas de crash).
+
+### Lint appliqué au build
+- `npm run lint` doit rester à **0 erreur** : le lint est ré-activé dans `next.config.ts`
+  (plus de `ignoreDuringBuilds`). Un identifiant volontairement inutilisé se préfixe par `_`.
+- Tests : `npm run test` (Vitest). La logique pure (totaux, TVA, diff, partage, email) est couverte.
+
 ## ✅ Workflow deploy
 
 1. `npm run build` — doit passer sans erreur
