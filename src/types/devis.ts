@@ -27,6 +27,26 @@ export const DevisContenuSchema = z.object({
 export type LigneDevis = z.infer<typeof LigneDevisSchema>;
 export type DevisContenu = z.infer<typeof DevisContenuSchema>;
 
+/** Nombre maximum de lignes acceptées dans une sortie IA (garde-fou anti-abus). */
+export const MAX_LIGNES_DEVIS = 100;
+
+/**
+ * Sortie brute de l'outil `create_devis` renvoyée par le modèle, **avant** calcul
+ * serveur des totaux. Validée à l'exécution (Zod) pour ne jamais chiffrer un devis
+ * à partir de valeurs aberrantes (prix négatif, TVA hors barème, quantité nulle).
+ * Les `total_*` ne sont volontairement PAS acceptés : ils sont recalculés serveur.
+ */
+export const DevisToolOutputSchema = z.object({
+  titre: z.string().min(1),
+  description_travaux: z.string(),
+  lignes: z.array(LigneDevisSchema.omit({ total_ht: true })).min(1).max(MAX_LIGNES_DEVIS),
+  conditions: z.string().optional(),
+  delai_realisation: z.string().optional(),
+  validite_jours: z.number().int().positive().optional(),
+});
+
+export type DevisToolOutput = z.infer<typeof DevisToolOutputSchema>;
+
 // Outil Anthropic (input schema for tool_use)
 export const ANTHROPIC_TOOL_INPUT_SCHEMA = {
   type: "object" as const,

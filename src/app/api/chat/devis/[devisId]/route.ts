@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/ratelimit";
 import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
 import { computeDiff, applyToolOps } from "@/lib/ai/chat/diff-engine";
 import { buildSystemPromptChatbot } from "@/lib/ai/prompts";
@@ -10,6 +11,9 @@ import type { PrestationCatalogue } from "@/types/catalogue";
 import type { ArtisanContext, CatalogueContext } from "@/lib/ai/prompts";
 
 const MODEL = "claude-sonnet-4-6";
+
+/** Nombre max de messages d'historique renvoyés au modèle (garde-fou coût tokens). */
+const MAX_HISTORY_MESSAGES = 20;
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -39,9 +43,33 @@ export async function POST(
   const { devisId } = await params;
   const body = (await req.json()) as ChatRequest;
 
+  // Validation d'entrée : message obligatoire, historique borné et bien formé.
+  const message = typeof body?.message === "string" ? body.message.trim() : "";
+  if (!message) {
+    return NextResponse.json({ error: "Message vide" }, { status: 400 });
+  }
+  const history: ChatMessage[] = (Array.isArray(body?.history) ? body.history : [])
+    .filter(
+      (m): m is ChatMessage =>
+        !!m &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string"
+    )
+    .slice(-MAX_HISTORY_MESSAGES);
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+
+  // Rate limit : le chat consomme des appels Anthropic → même budget IA que la
+  // génération (20 / 24h glissantes par artisan). Protège contre l'abus/coût.
+  const { allowed } = await checkRateLimit(user.id);
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Limite d'utilisation IA atteinte (20 / 24h). Réessaie demain." },
+      { status: 429 }
+    );
+  }
 
   // Charger le devis
   const { data: devisRow } = await supabase
@@ -51,6 +79,11 @@ export async function POST(
     .single();
 
   if (!devisRow) return NextResponse.json({ error: "Devis introuvable" }, { status: 404 });
+
+  // Défense en profondeur : ne pas dépendre uniquement de la RLS pour l'ownership.
+  if (devisRow.artisan_id !== user.id) {
+    return NextResponse.json({ error: "Accès refusé" }, { status: 404 });
+  }
 
   const devisActuel = devisRow.contenu as DevisContenu;
 
@@ -80,14 +113,19 @@ export async function POST(
 
   // Appel Claude avec tool_use
   const messages: Anthropic.MessageParam[] = [
-    ...body.history.map((m) => ({ role: m.role, content: m.content } as Anthropic.MessageParam)),
-    { role: "user", content: body.message },
+    ...history.map((m) => ({ role: m.role, content: m.content } as Anthropic.MessageParam)),
+    { role: "user", content: message },
   ];
 
   const response = await client.messages.create({
     model: MODEL,
     max_tokens: 2048,
-    system: systemPrompt + devisContext,
+    // Prompt caching : le system prompt (catalogue) est stable sur une session de
+    // chat → mis en cache. Le contexte du devis, volatile, reste un bloc non caché.
+    system: [
+      { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
+      { type: "text", text: devisContext },
+    ],
     tools: CHAT_TOOLS,
     messages,
   });
@@ -159,7 +197,7 @@ export async function POST(
       version_num: versionNum,
       snapshot: devisActuel,
       modified_by: "ai",
-      modification_summary: body.message.slice(0, 200),
+      modification_summary: message.slice(0, 200),
     });
 
     // Update le devis
