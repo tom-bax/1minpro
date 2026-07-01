@@ -12,7 +12,7 @@ import type { ArtisanInfo } from "@/components/pdf/DevisPDF";
  * via le `share_token`. Borné par la validité du lien (expiration).
  */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
@@ -20,7 +20,7 @@ export async function GET(
 
   const { data: devis, error } = await admin
     .from("devis")
-    .select("id, numero, contenu, created_at, share_expires_at, artisan_id, client_id")
+    .select("id, numero, contenu, created_at, updated_at, share_expires_at, artisan_id, client_id")
     .eq("share_token", token)
     .single();
 
@@ -29,6 +29,16 @@ export async function GET(
   }
   if (!isShareValid(devis.share_expires_at)) {
     return Response.json({ error: "Lien expiré" }, { status: 410 });
+  }
+
+  // Cache conditionnel : le PDF ne change que si le devis change. On évite le
+  // re-render coûteux (renderToBuffer) quand le client a déjà la bonne version.
+  const etag = `"devis-${devis.id}-${devis.updated_at ?? devis.created_at}"`;
+  if (req.headers.get("if-none-match") === etag) {
+    return new Response(null, {
+      status: 304,
+      headers: { ETag: etag, "Cache-Control": "private, max-age=0, must-revalidate" },
+    });
   }
 
   const { data: profile } = await admin
@@ -80,7 +90,10 @@ export async function GET(
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="devis-${devis.numero}.pdf"`,
-      "Cache-Control": "private, no-cache",
+      // Contenu privé (données client/artisan) : jamais mis en cache partagé.
+      // Le navigateur revalide via l'ETag → 304 si inchangé, sans re-render.
+      "Cache-Control": "private, max-age=0, must-revalidate",
+      ETag: etag,
     },
   });
 }
