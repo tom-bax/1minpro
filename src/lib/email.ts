@@ -148,6 +148,63 @@ export function renderDevisDecisionEmail(p: DevisAcceptedEmailParams): string {
 </body></html>`;
 }
 
+export interface DevisRelanceEmailParams {
+  to: string;
+  clientNom: string;
+  artisanNom: string;
+  numero: string;
+  totalTtc: number;
+  shareUrl: string;
+  relanceNum: number; // 1 = première relance, 2 = seconde, …
+}
+
+/** Rendu HTML de l'email de relance d'un devis sans réponse. Exporté pour tests. */
+export function renderDevisRelanceEmail(p: DevisRelanceEmailParams): string {
+  return `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);">
+        <tr><td style="background:#2563eb;padding:22px 28px;">
+          <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-.5px;">1minpro</span>
+        </td></tr>
+        <tr><td style="padding:28px 28px 8px;">
+          <h1 style="margin:0 0 6px;font-size:19px;color:#0f172a;">Petit rappel, ${escapeHtml(p.clientNom)} 👋</h1>
+          <p style="margin:0;color:#475569;font-size:15px;line-height:1.55;">
+            Le devis <strong>${escapeHtml(p.numero)}</strong> de
+            <strong>${escapeHtml(p.artisanNom)}</strong> est toujours disponible et
+            attend votre réponse.
+          </p>
+        </td></tr>
+        <tr><td style="padding:20px 28px 4px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border-radius:10px;">
+            <tr><td style="padding:16px 18px;">
+              <div style="color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.4px;">Montant total TTC</div>
+              <div style="color:#0f172a;font-size:26px;font-weight:800;margin-top:2px;">${eur(p.totalTtc)}</div>
+            </td></tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:22px 28px;" align="center">
+          <a href="${p.shareUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 30px;border-radius:9px;">
+            Consulter &amp; répondre
+          </a>
+          <p style="margin:14px 0 0;color:#94a3b8;font-size:12px;">
+            Vous pouvez l'accepter ou le refuser en ligne en un clic.
+          </p>
+        </td></tr>
+        <tr><td style="padding:16px 28px 26px;border-top:1px solid #f1f5f9;">
+          <p style="margin:0;color:#94a3b8;font-size:11px;line-height:1.5;">
+            Rappel envoyé via 1minpro pour le compte de ${escapeHtml(p.artisanNom)}.
+            Si vous avez déjà répondu ou n'êtes pas concerné, ignorez ce message.
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
 // ── Envoi ────────────────────────────────────────────────────────────────────
 
 export async function sendDevisShareEmail(p: DevisShareEmailParams): Promise<SendResult> {
@@ -162,6 +219,26 @@ export async function sendDevisShareEmail(p: DevisShareEmailParams): Promise<Sen
       to: p.to,
       subject: `Votre devis ${p.numero} — ${p.artisanNom}`,
       html: renderDevisShareEmail(p),
+    });
+    if (error) return { sent: false, error: error.message };
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function sendDevisRelanceEmail(p: DevisRelanceEmailParams): Promise<SendResult> {
+  const resend = getResend();
+  if (!resend) {
+    console.warn(`[email] RESEND_API_KEY absent — relance simulée pour ${p.to} (devis ${p.numero}).`);
+    return { sent: false, skipped: true };
+  }
+  try {
+    const { error } = await resend.emails.send({
+      from: FROM,
+      to: p.to,
+      subject: `Rappel — votre devis ${p.numero} de ${p.artisanNom}`,
+      html: renderDevisRelanceEmail(p),
     });
     if (error) return { sent: false, error: error.message };
     return { sent: true };
