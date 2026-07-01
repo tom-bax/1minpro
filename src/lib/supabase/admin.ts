@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getEnv } from "@/lib/env";
 
 /**
  * Client Supabase « admin » utilisant la clé service_role.
@@ -11,12 +12,13 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
  * et de son expiration, jamais par la RLS dans ce contexte.
  */
 export function createAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: serviceKey } = getEnv();
 
-  if (!url || !serviceKey) {
+  // service_role est optionnel dans le schéma (skip gracieux ailleurs) : ici il
+  // est indispensable → erreur explicite si absent.
+  if (!serviceKey) {
     throw new Error(
-      "Supabase admin non configuré — NEXT_PUBLIC_SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY manquant."
+      "Supabase admin non configuré — SUPABASE_SERVICE_ROLE_KEY manquant."
     );
   }
 
