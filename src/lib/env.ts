@@ -29,6 +29,7 @@ export const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
   NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
   SENTRY_DSN: z.string().url().optional(),
+  CRON_SECRET: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -58,6 +59,7 @@ export function getEnv(): Env {
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     SENTRY_DSN: process.env.SENTRY_DSN,
+    CRON_SECRET: process.env.CRON_SECRET,
   });
   return cached;
 }
