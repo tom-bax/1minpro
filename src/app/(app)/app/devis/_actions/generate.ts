@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { ANTHROPIC_TOOL_INPUT_SCHEMA, DevisContenu, computeTotals } from "@/types/devis";
+import { ANTHROPIC_TOOL_INPUT_SCHEMA, DevisContenu, DevisToolOutputSchema, computeTotals } from "@/types/devis";
 import {
   buildSystemPromptPlaquiste,
   buildUserPromptDevis,
@@ -46,19 +46,27 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
     return { success: false, error: "Limite atteinte — 20 générations par 24h. Réessaie demain.", code: "rate_limit" };
   }
 
-  // ── Profil artisan ────────────────────────────────────────────────────────
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("metier, raison_sociale, tva_default, marge_default, taux_horaire, marge_materiaux_pct, abonnement_status")
-    .eq("id", user.id)
-    .single();
+  // ── Chargement parallèle : profil + compteur de devis + catalogue ──────────
+  // Ces trois requêtes sont indépendantes → une seule latence au lieu de trois.
+  const [{ data: profile }, { count: devisCount }, { data: prestations }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("metier, raison_sociale, tva_default, marge_default, taux_horaire, marge_materiaux_pct, abonnement_status")
+      .eq("id", user.id)
+      .single(),
+    supabase
+      .from("devis")
+      .select("*", { count: "exact", head: true })
+      .eq("artisan_id", user.id),
+    supabase
+      .from("prestations_catalogue")
+      .select("*")
+      .eq("artisan_id", user.id)
+      .eq("actif", true)
+      .order("categorie"),
+  ]);
 
   // ── Gating abonnement (essai gratuit limité) ───────────────────────────────
-  const { count: devisCount } = await supabase
-    .from("devis")
-    .select("*", { count: "exact", head: true })
-    .eq("artisan_id", user.id);
-
   const gate = canCreateDevis(profile?.abonnement_status, devisCount ?? 0);
   if (!gate.allowed) {
     return {
@@ -67,14 +75,6 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
       code: "trial_limit",
     };
   }
-
-  // ── Catalogue plaquiste (si disponible) ───────────────────────────────────
-  const { data: prestations } = await supabase
-    .from("prestations_catalogue")
-    .select("*")
-    .eq("artisan_id", user.id)
-    .eq("actif", true)
-    .order("categorie");
 
   const catalogue: CatalogueContext = { prestations: (prestations as PrestationCatalogue[]) ?? [] };
 
@@ -134,7 +134,9 @@ Règles :
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 4096,
-      system: systemPrompt,
+      // Prompt caching : le system prompt (calibré sur le catalogue de l'artisan)
+      // est stable entre générations → mis en cache pour réduire les tokens facturés.
+      system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } }],
       tools: [{ name: "create_devis", description: "Génère un devis structuré à partir de la description des travaux", input_schema: ANTHROPIC_TOOL_INPUT_SCHEMA }],
       tool_choice: { type: "tool", name: "create_devis" },
       messages: [{ role: "user", content: userMessage }],
@@ -148,24 +150,19 @@ Règles :
       throw new Error("L'IA n'a pas retourné de devis structuré");
     }
 
-    const raw = toolBlock.input as {
-      titre: string;
-      description_travaux: string;
-      lignes: Array<{ description: string; quantite: number; unite: string; prix_unitaire_ht: number; tva: number }>;
-      conditions?: string;
-      delai_realisation?: string;
-      validite_jours?: number;
-    };
+    // Validation runtime de la sortie du modèle AVANT tout chiffrage : on refuse
+    // les valeurs aberrantes (prix négatif, TVA hors barème, quantité nulle, > MAX lignes)
+    // plutôt que de produire un devis faux. Les totaux restent calculés serveur.
+    const parsed = DevisToolOutputSchema.safeParse(toolBlock.input);
+    if (!parsed.success) {
+      const detail = parsed.error.issues
+        .map((i) => `${i.path.join(".") || "(racine)"}: ${i.message}`)
+        .join(" · ");
+      throw Object.assign(new Error(`Sortie IA invalide — ${detail}`), { _validation: true });
+    }
+    const raw = parsed.data;
 
-    const { lignesWithTotals, total_ht, total_tva, total_ttc } = computeTotals(
-      raw.lignes.map((l) => ({
-        description: l.description,
-        quantite: l.quantite,
-        unite: l.unite as DevisContenu["lignes"][number]["unite"],
-        prix_unitaire_ht: l.prix_unitaire_ht,
-        tva: l.tva as DevisContenu["lignes"][number]["tva"],
-      }))
-    );
+    const { lignesWithTotals, total_ht, total_tva, total_ttc } = computeTotals(raw.lignes);
 
     const devis: DevisContenu = {
       titre: raw.titre,
@@ -205,6 +202,9 @@ Règles :
       error_message: msg,
     });
     console.error("[generateDevis] error:", msg);
-    return { success: false, error: "Erreur lors de la génération. Réessaie dans un instant.", code: "ai" };
+    const isValidation = err instanceof Error && (err as { _validation?: boolean })._validation === true;
+    return isValidation
+      ? { success: false, error: "L'IA a renvoyé un devis mal formé. Reformule ta demande et réessaie.", code: "validation" }
+      : { success: false, error: "Erreur lors de la génération. Réessaie dans un instant.", code: "ai" };
   }
 }
