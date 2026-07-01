@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { computeTotals, DevisContenuSchema, type LigneDevis } from "./devis";
+import {
+  computeTotals,
+  DevisContenuSchema,
+  DevisToolOutputSchema,
+  MAX_LIGNES_DEVIS,
+  type LigneDevis,
+} from "./devis";
 
 type Input = Omit<LigneDevis, "total_ht">;
 
@@ -59,5 +65,65 @@ describe("computeTotals", () => {
       validite_jours: 30,
     });
     expect(parsed.success).toBe(true);
+  });
+});
+
+describe("DevisToolOutputSchema — validation runtime de la sortie IA", () => {
+  const ligneOk = {
+    description: "Pose de plaques BA13",
+    quantite: 20,
+    unite: "m²",
+    prix_unitaire_ht: 35,
+    tva: 10,
+  };
+  const outputOk = {
+    titre: "Cloison placo",
+    description_travaux: "Montage d'une cloison",
+    lignes: [ligneOk],
+  };
+
+  it("accepte une sortie bien formée", () => {
+    expect(DevisToolOutputSchema.safeParse(outputOk).success).toBe(true);
+  });
+
+  it("rejette un prix unitaire négatif", () => {
+    expect(
+      DevisToolOutputSchema.safeParse({ ...outputOk, lignes: [{ ...ligneOk, prix_unitaire_ht: -10 }] }).success
+    ).toBe(false);
+  });
+
+  it("rejette une quantité nulle ou négative", () => {
+    expect(DevisToolOutputSchema.safeParse({ ...outputOk, lignes: [{ ...ligneOk, quantite: 0 }] }).success).toBe(false);
+    expect(DevisToolOutputSchema.safeParse({ ...outputOk, lignes: [{ ...ligneOk, quantite: -5 }] }).success).toBe(false);
+  });
+
+  it("rejette un taux de TVA hors barème légal", () => {
+    expect(DevisToolOutputSchema.safeParse({ ...outputOk, lignes: [{ ...ligneOk, tva: 7 }] }).success).toBe(false);
+  });
+
+  it("rejette une unité inconnue", () => {
+    expect(
+      DevisToolOutputSchema.safeParse({ ...outputOk, lignes: [{ ...ligneOk, unite: "palette" }] }).success
+    ).toBe(false);
+  });
+
+  it("rejette une liste de lignes vide", () => {
+    expect(DevisToolOutputSchema.safeParse({ ...outputOk, lignes: [] }).success).toBe(false);
+  });
+
+  it("rejette au-delà de MAX_LIGNES_DEVIS lignes (garde-fou anti-abus)", () => {
+    const lignes = Array.from({ length: MAX_LIGNES_DEVIS + 1 }, () => ({ ...ligneOk }));
+    expect(DevisToolOutputSchema.safeParse({ ...outputOk, lignes }).success).toBe(false);
+  });
+
+  it("ne fait jamais confiance aux total_* du modèle (recalcul serveur)", () => {
+    const res = DevisToolOutputSchema.safeParse({
+      ...outputOk,
+      lignes: [{ ...ligneOk, total_ht: 99999 }],
+    });
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(computeTotals(res.data.lignes).total_ht).toBe(700); // 20 × 35
+    }
   });
 });
