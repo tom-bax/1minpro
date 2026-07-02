@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { computeTotals } from "@/lib/devis/totals";
 import {
-  computeTotals,
   DevisContenuSchema,
   DevisToolOutputSchema,
   MAX_LIGNES_DEVIS,
