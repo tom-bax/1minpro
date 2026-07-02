@@ -9,11 +9,7 @@ import { determineTvaRate } from "@/lib/tva/rules";
 import type { DevisContenu } from "@/types/devis";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import type { ArtisanContext, CatalogueContext } from "@/lib/ai/prompts";
-
-const MODEL = "claude-sonnet-4-6";
-
-/** Nombre max de messages d'historique renvoyés au modèle (garde-fou coût tokens). */
-const MAX_HISTORY_MESSAGES = 20;
+import { AI_MODEL, AI_MAX_TOKENS, AI_CHAT_MAX_HISTORY } from "@/lib/ai/config";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -55,7 +51,7 @@ export async function POST(
         (m.role === "user" || m.role === "assistant") &&
         typeof m.content === "string"
     )
-    .slice(-MAX_HISTORY_MESSAGES);
+    .slice(-AI_CHAT_MAX_HISTORY);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -118,8 +114,8 @@ export async function POST(
   ];
 
   const response = await client.messages.create({
-    model: MODEL,
-    max_tokens: 2048,
+    model: AI_MODEL,
+    max_tokens: AI_MAX_TOKENS.chatDevis,
     // Prompt caching : le system prompt (catalogue) est stable sur une session de
     // chat → mis en cache. Le contexte du devis, volatile, reste un bloc non caché.
     system: [
@@ -219,7 +215,7 @@ export async function POST(
     artisan_id: user.id,
     devis_id: devisId,
     mode: "chat_modify_quote",
-    model: MODEL,
+    model: AI_MODEL,
     input_tokens: response.usage.input_tokens,
     output_tokens: response.usage.output_tokens,
     status: "success",
