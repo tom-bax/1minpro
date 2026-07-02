@@ -1,0 +1,21 @@
+/**
+ * Configuration IA — **source unique** pour le modèle et les budgets de tokens.
+ *
+ * Avant ce module, `MODEL` était dupliqué dans `generate.ts` et la route chat :
+ * un changement de modèle demandait deux edits synchronisés (et la CI vérifie
+ * la cohérence). Tout passage à un nouveau modèle se fait ici, une fois.
+ */
+
+/** Modèle utilisé pour toutes les features IA du produit. */
+export const AI_MODEL = "claude-sonnet-4-6";
+
+/** Budget de tokens de sortie par usage. */
+export const AI_MAX_TOKENS = {
+  /** Génération complète d'un devis structuré (tool_use forcé). */
+  generateDevis: 4096,
+  /** Tour de chat de modification d'un devis existant. */
+  chatDevis: 2048,
+} as const;
+
+/** Nombre max de messages d'historique renvoyés au chat (garde-fou coût). */
+export const AI_CHAT_MAX_HISTORY = 20;

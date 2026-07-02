@@ -3,7 +3,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { ANTHROPIC_TOOL_INPUT_SCHEMA, DevisContenu, DevisToolOutputSchema, computeTotals } from "@/types/devis";
+import { ANTHROPIC_TOOL_INPUT_SCHEMA, DevisContenu, DevisToolOutputSchema } from "@/types/devis";
+import { computeTotals } from "@/lib/devis/totals";
+import { AI_MODEL, AI_MAX_TOKENS } from "@/lib/ai/config";
 import {
   buildSystemPromptPlaquiste,
   buildUserPromptDevis,
@@ -11,10 +13,8 @@ import {
   type CatalogueContext,
 } from "@/lib/ai/prompts";
 import { determineTvaRate, type TypeBatiment, type TypeTravaux } from "@/lib/tva/rules";
-import { canCreateDevis, TRIAL_DEVIS_LIMIT } from "@/lib/subscription";
+import { canCreateDevis, TRIAL_DEVIS_LIMIT } from "@/lib/billing/subscription";
 import type { PrestationCatalogue } from "@/types/catalogue";
-
-const MODEL = "claude-sonnet-4-6";
 
 export type GenerateInput = {
   description: string;
@@ -132,8 +132,8 @@ Règles :
     });
 
     const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 4096,
+      model: AI_MODEL,
+      max_tokens: AI_MAX_TOKENS.generateDevis,
       // Prompt caching : le system prompt (calibré sur le catalogue de l'artisan)
       // est stable entre générations → mis en cache pour réduire les tokens facturés.
       system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } }],
@@ -179,7 +179,7 @@ Règles :
     await supabase.from("agent_runs").insert({
       artisan_id: user.id,
       mode: "generate_devis",
-      model: MODEL,
+      model: AI_MODEL,
       input_tokens: inputTokens,
       output_tokens: outputTokens,
       duration_ms: Date.now() - startedAt,
@@ -194,7 +194,7 @@ Règles :
     await supabase.from("agent_runs").insert({
       artisan_id: user.id,
       mode: "generate_devis",
-      model: MODEL,
+      model: AI_MODEL,
       input_tokens: inputTokens,
       output_tokens: outputTokens,
       duration_ms: Date.now() - startedAt,
