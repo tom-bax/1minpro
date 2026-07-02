@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getStripe, getProPriceId } from "@/lib/stripe";
+import { getStripe, getProPriceId } from "@/lib/billing/stripe";
 import { getSiteOrigin } from "@/lib/url";
 
 export type BillingResult = { success: true; url: string } | { success: false; error: string };

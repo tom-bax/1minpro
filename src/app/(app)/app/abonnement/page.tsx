@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { planLabel, isActive, TRIAL_DEVIS_LIMIT, canCreateDevis } from "@/lib/subscription";
-import { isBillingConfigured } from "@/lib/stripe";
+import { planLabel, isActive, TRIAL_DEVIS_LIMIT, canCreateDevis } from "@/lib/billing/subscription";
+import { isBillingConfigured } from "@/lib/billing/stripe";
 import { UpgradeButton, ManageButton } from "./_components/billing-actions";
 import { CheckCircle2, Sparkles, Clock } from "lucide-react";
 
