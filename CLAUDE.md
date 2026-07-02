@@ -24,26 +24,26 @@ Repo : `PapySalace/1minpro` · Branche : **`master` uniquement** · Deploy : Ver
 
 ## 📁 Structure clé
 
+> Carte complète, invariants et roadmap : **`docs/ARCHITECTURE.md`** (à lire avant tout gros chantier).
+
 ```
 src/
   app/
-    (app)/app/        ← routes authentifiées (devis, prestations, profil)
-    (public)/         ← pages publiques (landing, auth)
-    api/              ← route handlers
+    (app)/app/        ← routes authentifiées (devis, prestations, profil, abonnement)
+    (public)/         ← pages publiques (landing, auth, /devis/[token])
+    api/              ← route handlers (chat, pdf, stripe, cron, public)
   components/
-    ui/               ← composants shadcn
-    app/              ← composants métier
-    chat/             ← interface IA
-    marketing/        ← landing page
-    pdf/              ← templates PDF
-  lib/
-    supabase/         ← clients SSR et browser
-    ai/               ← appels Anthropic
-    airtable.ts       ← CRM Airtable
-    ratelimit.ts      ← Upstash
-    env.ts            ← variables d'env typées
+    ui/ · app/ · chat/ · marketing/ · pdf/
+  lib/                ← logique métier PAR DOMAINE
+    ai/               ← config.ts (modèle+tokens, source unique) · prompts · chat/
+    devis/            ← totals.ts (calcul serveur) · statuts.ts (cycle de vie) · share · relance
+    billing/          ← stripe.ts · subscription.ts (gating)
+    tva/              ← règles légales françaises
+    supabase/         ← server (SSR) · client (browser) · admin (service_role)
+    env.ts · email.ts · ratelimit.ts · url.ts · utils.ts · airtable.ts
+  types/              ← types + schémas Zod UNIQUEMENT (jamais de logique)
 supabase/
-  migrations/         ← migrations SQL
+  migrations/         ← migrations SQL numérotées
   schema.sql
 ```
 
