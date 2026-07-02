@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { selectDevisToRelance, RELANCE_MAX } from "@/lib/relance";
+import { selectDevisToRelance, RELANCE_MAX } from "@/lib/devis/relance";
+import { STATUT } from "@/lib/devis/statuts";
 import { sendDevisRelanceEmail } from "@/lib/email";
-import { buildShareUrl } from "@/lib/share";
+import { buildShareUrl } from "@/lib/devis/share";
 import { getSiteOrigin } from "@/lib/url";
 
 // Envoi d'emails + service_role → runtime Node, pas l'edge.
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest) {
     .select(
       "id, numero, total_ttc, share_token, share_expires_at, statut, envoye_le, relances_count, derniere_relance_le, artisan_id, client_id"
     )
-    .eq("statut", "envoye")
+    .eq("statut", STATUT.ENVOYE)
     .not("envoye_le", "is", null)
     .not("share_token", "is", null)
     .lt("relances_count", RELANCE_MAX)
@@ -93,7 +94,7 @@ export async function GET(req: NextRequest) {
         .from("devis")
         .update({ relances_count: relanceNum, derniere_relance_le: now.toISOString() })
         .eq("id", d.id)
-        .eq("statut", "envoye");
+        .eq("statut", STATUT.ENVOYE);
       if (upErr) errors.push(`update ${d.id}: ${upErr.message}`);
       else relaunched++;
     } else if ("skipped" in res && res.skipped) {

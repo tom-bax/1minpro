@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isShareValid } from "@/lib/share";
+import { isShareValid } from "@/lib/devis/share";
 import { DevisPDF } from "@/components/pdf/DevisPDF";
 import type { DevisContenu } from "@/types/devis";
 import type { ArtisanInfo } from "@/components/pdf/DevisPDF";
