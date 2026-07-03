@@ -39,6 +39,21 @@ Live : **https://1minpro.com** · Repo : `PapySalace/1minpro` · Deploy : Vercel
 
 ## 🔴 Action manuelle requise (hors code)
 
+### ⏳ Migrations DB à appliquer (relances + facturation)
+Pas de Supabase CLI local → **SQL Editor du dashboard Supabase** (New query → coller → Run) :
+1. `supabase/migrations/004_relances.sql` — colonnes `relances_count`, `derniere_relance_le` + index
+2. `supabase/migrations/005_facturation.sql` — table `factures`, `facture_compteurs`,
+   fonction `next_facture_numero()`, trigger d'immuabilité, RLS
+
+Les deux sont idempotents (`if not exists` / `create or replace`). **Tant que 005 n'est pas
+appliquée, la facturation (actions PR 2/2) ne fonctionnera pas** (table absente).
+
+### ⏳ Activer les relances automatiques (Vercel)
+- Ajouter la variable `CRON_SECRET` (chaîne aléatoire longue) dans Vercel → Settings → Environment Variables
+- Vérifier **Settings → Cron Jobs** (le plan doit autoriser au moins 1 cron/jour) — le cron
+  `/api/cron/relances` (09:00 UTC) est déjà déclaré dans `vercel.json`
+- Redeploy
+
 ### DNS — `1minpro.com/signup` peut renvoyer 404
 Le domaine peut encore pointer vers un site **Hostinger Horizons** qui intercepte le trafic
 avant Vercel. **À faire dans le panneau Hostinger** :
