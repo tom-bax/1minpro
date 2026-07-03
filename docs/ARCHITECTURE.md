@@ -26,7 +26,8 @@ supabase/migrations/    Migrations SQL numérotées (001…)
 | Domaine | Contenu | Extension prévue (roadmap) |
 |---|---|---|
 | `ai/` | `config.ts` (**source unique** modèle + budgets tokens), `prompts.ts`, `chat/` (diff-engine, tools) | Multi-métiers : un prompt par métier, sélectionné par `profiles.metier` |
-| `devis/` | `totals.ts` (calcul serveur), `statuts.ts` (cycle de vie), `share.ts` (partage public), `relance.ts` (relances auto) | **`facturation/` naîtra en frère** : acompte / situations / solde, Factur-X (échéance légale 2026-2027) |
+| `devis/` | `totals.ts` (calcul serveur), `statuts.ts` (cycle de vie), `share.ts` (partage public), `relance.ts` (relances auto) | — |
+| `facturation/` | `types.ts`, `statuts.ts` (cycle facture), `from-devis.ts` (acompte/solde/avoir — TVA préservée), `numerotation.ts`, `mentions.ts` (mentions légales) | **Situations** d'avancement ; **Factur-X** (PDF/A-3 + XML, échéance légale 2026-2027) ; actions + PDF + UI |
 | `billing/` | `stripe.ts` (client), `subscription.ts` (gating essai/Pro) | Tier Équipe (sièges, coût horaire par ouvrier) |
 | `tva/` | `rules.ts` — règles légales françaises (5,5 / 10 / 20 %) | Attestation TVA simplifiée signée ; autoliquidation sous-traitance |
 | `supabase/` | `server.ts` (SSR), `client.ts` (browser), `admin.ts` (service_role) | — |
