@@ -8,7 +8,7 @@ import {
   computeShareExpiry,
   buildShareUrl,
   SHARE_DEFAULT_VALIDITE_JOURS,
-} from "@/lib/share";
+} from "@/lib/devis/share";
 import { getSiteOrigin } from "@/lib/url";
 import { sendDevisShareEmail } from "@/lib/email";
 import type { DevisContenu } from "@/types/devis";

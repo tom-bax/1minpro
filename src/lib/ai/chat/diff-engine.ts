@@ -2,7 +2,7 @@
 // Utilisé pour l'aperçu visuel avant/après dans le chatbot.
 
 import type { DevisContenu, LigneDevis } from "@/types/devis";
-import { computeTotals } from "@/types/devis";
+import { computeTotals } from "@/lib/devis/totals";
 
 export type DiffType = "added" | "removed" | "modified" | "unchanged";
 

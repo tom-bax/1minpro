@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import type Stripe from "stripe";
-import { getStripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/billing/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { mapStripeStatus } from "@/lib/subscription";
+import { mapStripeStatus } from "@/lib/billing/subscription";
 
 // Stripe SDK nécessite le runtime Node (signature + crypto), pas l'edge.
 export const runtime = "nodejs";

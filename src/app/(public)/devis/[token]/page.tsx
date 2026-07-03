@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isShareValid } from "@/lib/share";
+import { isShareValid } from "@/lib/devis/share";
 import type { DevisContenu } from "@/types/devis";
 import { DevisPublicActions } from "./_components/devis-public-actions";
 import { CheckCircle2, XCircle, Download, Clock } from "lucide-react";

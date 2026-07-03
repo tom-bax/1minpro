@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isShareValid } from "@/lib/share";
+import { isShareValid } from "@/lib/devis/share";
 import { getSiteOrigin } from "@/lib/url";
 import { sendDevisDecisionEmail } from "@/lib/email";
 import type { DevisContenu } from "@/types/devis";

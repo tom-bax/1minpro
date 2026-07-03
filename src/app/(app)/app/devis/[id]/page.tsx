@@ -8,7 +8,7 @@ import { DevisContenu } from "@/types/devis";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { SendDevisDialog } from "./_components/send-devis-dialog";
 import { getSiteOrigin } from "@/lib/url";
-import { buildShareUrl } from "@/lib/share";
+import { buildShareUrl } from "@/lib/devis/share";
 
 const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
   brouillon: { label: "Brouillon", variant: "secondary" },

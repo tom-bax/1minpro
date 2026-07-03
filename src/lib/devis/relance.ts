@@ -1,4 +1,5 @@
 import { isShareValid } from "./share";
+import { STATUT } from "./statuts";
 
 /**
  * Logique de relance automatique des devis — **pure et testable** (aucune
@@ -34,7 +35,7 @@ export interface RelanceCandidate {
  *  - délai écoulé depuis l'envoi OU la dernière relance.
  */
 export function shouldRelance(d: RelanceCandidate, now: Date = new Date()): boolean {
-  if (d.statut !== "envoye") return false;
+  if (d.statut !== STATUT.ENVOYE) return false;
   if (!d.envoye_le) return false;
   if ((d.relances_count ?? 0) >= RELANCE_MAX) return false;
   if (!isShareValid(d.share_expires_at, now)) return false;
