@@ -26,8 +26,8 @@ export default async function DevisPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Mes devis</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-foreground">Mes devis</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             {devisList?.length ?? 0} devis au total
           </p>
         </div>
@@ -38,12 +38,12 @@ export default async function DevisPage() {
       </div>
 
       {!devisList?.length ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50">
-            <FileText className="h-6 w-6 text-blue-600" />
+        <div className="rounded-xl border border-dashed border-border bg-card p-12 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+            <FileText className="h-6 w-6 text-primary" />
           </div>
-          <h2 className="text-lg font-semibold text-slate-900">Aucun devis pour l&apos;instant</h2>
-          <p className="mt-2 text-sm text-slate-500">
+          <h2 className="text-lg font-semibold text-foreground">Aucun devis pour l&apos;instant</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
             Génère ton premier devis en moins d&apos;une minute.
           </p>
           <Link href="/app/devis/nouveau" className={cn(buttonVariants(), "mt-6 gap-2")}>
@@ -52,15 +52,15 @@ export default async function DevisPage() {
           </Link>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50 text-left">
-                <th className="px-4 py-3 font-medium text-slate-500">Numéro</th>
-                <th className="px-4 py-3 font-medium text-slate-500">Objet</th>
-                <th className="px-4 py-3 font-medium text-slate-500">Statut</th>
-                <th className="px-4 py-3 font-medium text-slate-500 text-right">Total TTC</th>
-                <th className="px-4 py-3 font-medium text-slate-500">Date</th>
+              <tr className="border-b border-border bg-card text-left">
+                <th className="px-4 py-3 font-medium text-muted-foreground">Numéro</th>
+                <th className="px-4 py-3 font-medium text-muted-foreground">Objet</th>
+                <th className="px-4 py-3 font-medium text-muted-foreground">Statut</th>
+                <th className="px-4 py-3 font-medium text-muted-foreground text-right">Total TTC</th>
+                <th className="px-4 py-3 font-medium text-muted-foreground">Date</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -73,20 +73,20 @@ export default async function DevisPage() {
                   year: "numeric",
                 });
                 return (
-                  <tr key={d.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={d.id} className="hover:bg-card transition-colors">
                     <td className="px-4 py-3">
-                      <Link href={`/app/devis/${d.id}`} className="font-mono text-blue-600 hover:underline">
+                      <Link href={`/app/devis/${d.id}`} className="font-mono text-primary hover:underline">
                         {d.numero}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-slate-700 max-w-xs truncate">{titre}</td>
+                    <td className="px-4 py-3 text-foreground max-w-xs truncate">{titre}</td>
                     <td className="px-4 py-3">
                       <Badge variant={statut.variant}>{statut.label}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-900">
+                    <td className="px-4 py-3 text-right font-medium text-foreground">
                       {d.total_ttc.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}
                     </td>
-                    <td className="px-4 py-3 text-slate-500">{date}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{date}</td>
                   </tr>
                 );
               })}

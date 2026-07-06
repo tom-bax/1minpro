@@ -7,17 +7,17 @@ export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col">
       {/* Header sticky */}
-      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-sm">
+      <header className="sticky top-0 z-50 border-b border-border bg-card/90 backdrop-blur-sm">
         <div className="container mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="text-xl font-extrabold text-blue-600">
+          <Link href="/" className="text-xl font-extrabold text-primary">
             1minpro
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-            <Link href="#fonctionnalites" className="hover:text-slate-900">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
+            <Link href="#fonctionnalites" className="hover:text-foreground">
               Fonctionnalités
             </Link>
-            <Link href="#comment-ca-marche" className="hover:text-slate-900">
+            <Link href="#comment-ca-marche" className="hover:text-foreground">
               Tarifs
             </Link>
           </nav>
@@ -25,13 +25,13 @@ export default function LandingPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors"
             >
               Se connecter
             </Link>
             <Link
               href="/signup"
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               Essai gratuit
             </Link>

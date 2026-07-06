@@ -71,28 +71,28 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-card px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <Link href="/" className="text-2xl font-extrabold text-blue-600">
+          <Link href="/" className="text-2xl font-extrabold text-primary">
             1minpro
           </Link>
-          <h1 className="mt-4 text-xl font-semibold text-slate-900">
+          <h1 className="mt-4 text-xl font-semibold text-foreground">
             Essai gratuit 14 jours
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             Déjà un compte ?{" "}
-            <Link href="/login" className="text-blue-600 hover:underline">
+            <Link href="/login" className="text-primary hover:underline">
               Se connecter
             </Link>
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
           {sent ? (
             <div className="py-4 text-center">
-              <p className="font-medium text-slate-700">📬 Vérifie ta boîte mail</p>
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="font-medium text-foreground">📬 Vérifie ta boîte mail</p>
+              <p className="mt-2 text-sm text-muted-foreground">
                 Un lien d&apos;activation a été envoyé à{" "}
                 <span className="font-medium">{email}</span>
               </p>
@@ -100,18 +100,18 @@ export default function SignupPage() {
           ) : (
             <>
               {/* Tabs */}
-              <div className="mb-5 flex rounded-lg border border-slate-200 p-1 gap-1">
+              <div className="mb-5 flex rounded-lg border border-border p-1 gap-1">
                 <button
                   type="button"
                   onClick={() => setMode("password")}
-                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "password" ? "bg-blue-600 text-white" : "text-slate-500 hover:text-slate-700"}`}
+                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "password" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   Mot de passe
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode("magic")}
-                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "magic" ? "bg-blue-600 text-white" : "text-slate-500 hover:text-slate-700"}`}
+                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "magic" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   Lien magique
                 </button>
@@ -158,11 +158,11 @@ export default function SignupPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                    className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                   >
                     {loading ? "Création…" : "Créer mon compte gratuit"}
                   </button>
-                  <p className="text-center text-xs text-slate-400">Sans carte bancaire</p>
+                  <p className="text-center text-xs text-muted-foreground">Sans carte bancaire</p>
                 </form>
               ) : (
                 <form onSubmit={handleMagicLink} className="space-y-4">
@@ -181,7 +181,7 @@ export default function SignupPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                    className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                   >
                     {loading ? "Envoi…" : "Recevoir un lien d'activation"}
                   </button>
@@ -189,15 +189,15 @@ export default function SignupPage() {
               )}
 
               <div className="my-5 flex items-center gap-3">
-                <div className="h-px flex-1 bg-slate-200" />
-                <span className="text-xs text-slate-400">ou</span>
-                <div className="h-px flex-1 bg-slate-200" />
+                <div className="h-px flex-1 bg-secondary" />
+                <span className="text-xs text-muted-foreground">ou</span>
+                <div className="h-px flex-1 bg-secondary" />
               </div>
 
               <button
                 type="button"
                 onClick={handleGoogle}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-card transition-colors"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden>
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />

@@ -53,9 +53,9 @@ export function DevisPublicActions({ token }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-base font-semibold text-slate-900">Votre décision</h2>
-      <p className="mt-1 text-sm text-slate-500">
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+      <h2 className="text-base font-semibold text-foreground">Votre décision</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
         Acceptez le devis en ligne (valeur d&apos;engagement « Bon pour accord ») ou refusez-le.
       </p>
 
@@ -73,7 +73,7 @@ export function DevisPublicActions({ token }: Props) {
             type="button"
             onClick={refuse}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-card disabled:opacity-50"
           >
             {phase === "refusing" ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
             Refuser
@@ -82,7 +82,7 @@ export function DevisPublicActions({ token }: Props) {
       ) : (
         <div className="mt-4 space-y-3">
           <div className="space-y-1.5">
-            <label htmlFor="sign" className="text-sm font-medium text-slate-700">
+            <label htmlFor="sign" className="text-sm font-medium text-foreground">
               Nom et prénom (signature)
             </label>
             <input
@@ -92,9 +92,9 @@ export function DevisPublicActions({ token }: Props) {
               onChange={(e) => setSignature(e.target.value)}
               placeholder="Jean Dupont"
               autoComplete="name"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"
+              className="w-full rounded-lg border border-border px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
             />
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               En signant, vous acceptez le devis et ses conditions — équivaut à la mention manuscrite « Bon pour accord ».
             </p>
           </div>
@@ -112,7 +112,7 @@ export function DevisPublicActions({ token }: Props) {
               type="button"
               onClick={() => setShowSign(false)}
               disabled={loading}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card disabled:opacity-50"
             >
               Annuler
             </button>

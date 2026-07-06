@@ -116,7 +116,7 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-blue-700 transition-colors"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-lg hover:bg-primary/90 transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
           Modifier avec l’IA
@@ -125,11 +125,11 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
 
       {/* Panneau latéral */}
       {open && (
-        <div className="fixed right-0 top-0 bottom-0 z-50 flex w-[420px] flex-col border-l bg-white shadow-2xl">
+        <div className="fixed right-0 top-0 bottom-0 z-50 flex w-[420px] flex-col border-l bg-card shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b px-4 py-3">
             <div className="flex items-center gap-2">
-              <MessageCircle className="h-4 w-4 text-blue-600" />
+              <MessageCircle className="h-4 w-4 text-primary" />
               <span className="font-semibold text-sm">Assistant IA</span>
               <Badge variant="outline" className="text-xs">plaquiste-v1</Badge>
             </div>
@@ -154,7 +154,7 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
                   className={cn(
                     "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
                     msg.role === "user"
-                      ? "bg-blue-600 text-white rounded-tr-sm"
+                      ? "bg-primary text-primary-foreground rounded-tr-sm"
                       : "bg-muted rounded-tl-sm"
                   )}
                 >
@@ -162,19 +162,19 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
 
                   {/* Aperçu diff */}
                   {msg.diff?.hasChanges && !msg.applied && (
-                    <div className="mt-2 rounded-lg border bg-white text-foreground text-xs overflow-hidden">
+                    <div className="mt-2 rounded-lg border bg-card text-foreground text-xs overflow-hidden">
                       <div className="bg-amber-50 border-b px-2 py-1 font-medium text-amber-800">Modifications proposées</div>
                       <div className="divide-y max-h-48 overflow-y-auto">
                         {msg.diff.lignes.filter((l) => l.type !== "unchanged").map((l, j) => (
-                          <div key={j} className={cn("px-2 py-1 flex items-start gap-1", l.type === "added" ? "bg-green-50" : l.type === "removed" ? "bg-red-50" : "bg-blue-50")}>
-                            <span className={cn("font-mono font-bold shrink-0", l.type === "added" ? "text-green-700" : l.type === "removed" ? "text-red-700" : "text-blue-700")}>
+                          <div key={j} className={cn("px-2 py-1 flex items-start gap-1", l.type === "added" ? "bg-green-50" : l.type === "removed" ? "bg-red-50" : "bg-primary/10")}>
+                            <span className={cn("font-mono font-bold shrink-0", l.type === "added" ? "text-green-700" : l.type === "removed" ? "text-red-700" : "text-primary")}>
                               {l.type === "added" ? "+" : l.type === "removed" ? "−" : "~"}
                             </span>
                             <span className="truncate">{(l.after ?? l.before)?.description}</span>
                           </div>
                         ))}
                       </div>
-                      <div className="px-2 py-1 flex justify-between text-xs bg-slate-50 font-mono">
+                      <div className="px-2 py-1 flex justify-between text-xs bg-card font-mono">
                         <span className="text-muted-foreground">{msg.diff.totalHTBefore.toFixed(2)} €HT</span>
                         <span className="font-semibold">{msg.diff.totalHTAfter.toFixed(2)} €HT</span>
                       </div>
@@ -228,7 +228,7 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
                 <button
                   key={s}
                   onClick={() => sendMessage(s)}
-                  className="text-xs bg-slate-100 hover:bg-slate-200 rounded-full px-2 py-1 transition-colors"
+                  className="text-xs bg-secondary hover:bg-secondary rounded-full px-2 py-1 transition-colors"
                 >
                   {s}
                 </button>

@@ -73,8 +73,8 @@ export default async function DevisDetailPage({
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">{devis.numero}</p>
-          <h1 className="text-2xl font-bold text-slate-900">{contenu.titre}</h1>
+          <p className="text-sm text-muted-foreground">{devis.numero}</p>
+          <h1 className="text-2xl font-bold text-foreground">{contenu.titre}</h1>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={statut.variant}>{statut.label}</Badge>
@@ -93,30 +93,30 @@ export default async function DevisDetailPage({
 
       {/* Timeline de statut */}
       {(envoyeLe || accepteLe || refuseLe) && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 text-sm">
           {envoyeLe && (
-            <span className="flex items-center gap-1.5 text-slate-600">
-              <Send className="h-4 w-4 text-blue-600" />
-              Envoyé le <span className="font-medium text-slate-900">{envoyeLe}</span>
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Send className="h-4 w-4 text-primary" />
+              Envoyé le <span className="font-medium text-foreground">{envoyeLe}</span>
             </span>
           )}
           {accepteLe && (
-            <span className="flex items-center gap-1.5 text-slate-600">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
               <CheckCircle2 className="h-4 w-4 text-green-600" />
-              Accepté le <span className="font-medium text-slate-900">{accepteLe}</span>
+              Accepté le <span className="font-medium text-foreground">{accepteLe}</span>
               {devis.signature_client && (
-                <span className="text-slate-400">· signé {devis.signature_client}</span>
+                <span className="text-muted-foreground">· signé {devis.signature_client}</span>
               )}
             </span>
           )}
           {refuseLe && (
-            <span className="flex items-center gap-1.5 text-slate-600">
-              <XCircle className="h-4 w-4 text-slate-400" />
-              Refusé le <span className="font-medium text-slate-900">{refuseLe}</span>
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <XCircle className="h-4 w-4 text-muted-foreground" />
+              Refusé le <span className="font-medium text-foreground">{refuseLe}</span>
             </span>
           )}
           {devis.statut === "envoye" && !accepteLe && !refuseLe && (
-            <span className="flex items-center gap-1.5 text-slate-400">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
               <Clock className="h-4 w-4" />
               En attente de réponse du client
             </span>
@@ -124,8 +124,8 @@ export default async function DevisDetailPage({
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500 uppercase tracking-wide">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 bg-card border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wide">
           <span>Description</span>
           <span className="text-right">Qté</span>
           <span>Unité</span>
@@ -136,16 +136,16 @@ export default async function DevisDetailPage({
         {contenu.lignes.map((l, i) => (
           <div
             key={i}
-            className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 items-center border-b border-slate-100 last:border-0 text-sm"
+            className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 items-center border-b border-border last:border-0 text-sm"
           >
-            <span className="text-slate-900">{l.description}</span>
-            <span className="text-right text-slate-700">{l.quantite}</span>
-            <span className="text-slate-500">{l.unite}</span>
-            <span className="text-right text-slate-700">
+            <span className="text-foreground">{l.description}</span>
+            <span className="text-right text-foreground">{l.quantite}</span>
+            <span className="text-muted-foreground">{l.unite}</span>
+            <span className="text-right text-foreground">
               {l.prix_unitaire_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
             </span>
-            <span className="text-right text-slate-500">{l.tva}%</span>
-            <span className="text-right font-medium text-slate-900">
+            <span className="text-right text-muted-foreground">{l.tva}%</span>
+            <span className="text-right font-medium text-foreground">
               {l.total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
             </span>
           </div>
@@ -153,16 +153,16 @@ export default async function DevisDetailPage({
       </div>
 
       <div className="flex justify-end">
-        <div className="w-64 rounded-xl border border-slate-200 bg-white p-4 space-y-2 text-sm">
-          <div className="flex justify-between text-slate-600">
+        <div className="w-64 rounded-xl border border-border bg-card p-4 space-y-2 text-sm">
+          <div className="flex justify-between text-muted-foreground">
             <span>Total HT</span>
             <span>{contenu.total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
           </div>
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-muted-foreground">
             <span>TVA</span>
             <span>{contenu.total_tva.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
           </div>
-          <div className="flex justify-between font-bold text-slate-900 text-base border-t pt-2 mt-2">
+          <div className="flex justify-between font-bold text-foreground text-base border-t pt-2 mt-2">
             <span>Total TTC</span>
             <span>{contenu.total_ttc.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
           </div>
@@ -170,7 +170,7 @@ export default async function DevisDetailPage({
       </div>
 
       {contenu.delai_realisation && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           Délai : <span className="font-medium">{contenu.delai_realisation}</span>
           {" · "}
           Validité : <span className="font-medium">{contenu.validite_jours} jours</span>
@@ -180,7 +180,7 @@ export default async function DevisDetailPage({
       {/* Chatbot IA — modification en langage naturel.
           Désactivé une fois le devis accepté/refusé pour préserver l'intégrité. */}
       {estFige ? (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+        <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           Ce devis est {devis.statut === "accepte" ? "accepté" : "refusé"} : il ne peut plus être modifié.
         </p>
       ) : (

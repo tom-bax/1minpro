@@ -98,8 +98,8 @@ export function ProfilForm({ initial }: Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       {/* Section 1 — Identité */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Identité professionnelle</h2>
+      <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+        <h2 className="text-base font-semibold text-foreground">Identité professionnelle</h2>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -160,9 +160,9 @@ export function ProfilForm({ initial }: Props) {
       </section>
 
       {/* Section 2 — Tarification */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Tarification</h2>
-        <p className="text-xs text-slate-500">Ces données calibrent le moteur IA pour générer des devis précis.</p>
+      <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+        <h2 className="text-base font-semibold text-foreground">Tarification</h2>
+        <p className="text-xs text-muted-foreground">Ces données calibrent le moteur IA pour générer des devis précis.</p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -232,9 +232,9 @@ export function ProfilForm({ initial }: Props) {
       </section>
 
       {/* Section 3 — Assurance décennale */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Assurance décennale</h2>
-        <p className="text-xs text-slate-500">Mentionnée obligatoirement sur chaque devis.</p>
+      <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+        <h2 className="text-base font-semibold text-foreground">Assurance décennale</h2>
+        <p className="text-xs text-muted-foreground">Mentionnée obligatoirement sur chaque devis.</p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
@@ -268,28 +268,28 @@ export function ProfilForm({ initial }: Props) {
       </section>
 
       {/* Section 4 — Certifications */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Certifications & Labels</h2>
+      <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+        <h2 className="text-base font-semibold text-foreground">Certifications & Labels</h2>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {CERTIF_OPTIONS.map((opt) => (
-            <label key={opt.value} className="flex items-center gap-3 cursor-pointer rounded-lg border border-slate-200 px-3 py-2.5 hover:bg-slate-50 transition-colors">
+            <label key={opt.value} className="flex items-center gap-3 cursor-pointer rounded-lg border border-border px-3 py-2.5 hover:bg-card transition-colors">
               <input
                 type="checkbox"
                 checked={certifs.has(opt.value)}
                 onChange={() => toggleCertif(opt.value)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                className="h-4 w-4 rounded border-border text-primary"
               />
-              <span className="text-sm text-slate-700">{opt.label}</span>
+              <span className="text-sm text-foreground">{opt.label}</span>
             </label>
           ))}
         </div>
       </section>
 
       {/* Section 5 — Médiateur */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Médiateur de la consommation</h2>
-        <p className="text-xs text-slate-500">Mention légale obligatoire sur les devis (art. L.612-1 Code conso.).</p>
+      <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+        <h2 className="text-base font-semibold text-foreground">Médiateur de la consommation</h2>
+        <p className="text-xs text-muted-foreground">Mention légale obligatoire sur les devis (art. L.612-1 Code conso.).</p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -318,7 +318,7 @@ export function ProfilForm({ initial }: Props) {
         <button
           type="submit"
           disabled={loading}
-          className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
         >
           {loading ? "Enregistrement…" : "Enregistrer le profil"}
         </button>

@@ -26,10 +26,10 @@ export default async function DashboardLayout({
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 items-center justify-end border-b border-slate-200 bg-white px-4">
+        <header className="flex h-14 items-center justify-end border-b border-border bg-card px-4">
           <UserMenu displayName={displayName} email={email} />
         </header>
-        <main className="flex-1 overflow-auto bg-slate-50 p-6">
+        <main className="flex-1 overflow-auto bg-card p-6">
           {children}
         </main>
       </div>

@@ -71,7 +71,7 @@ export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUr
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
       >
         <Send className="h-4 w-4" />
         Envoyer au client
@@ -115,26 +115,26 @@ export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUr
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+              className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {loading ? "Envoi…" : "Envoyer le devis"}
             </button>
           </form>
 
           {shareUrl && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <div className="rounded-lg border border-border bg-card p-3">
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <LinkIcon className="h-3.5 w-3.5" />
                 Lien public
               </div>
               <div className="flex items-center gap-2">
-                <code className="flex-1 truncate rounded bg-white px-2 py-1.5 text-xs text-slate-600 ring-1 ring-slate-200">
+                <code className="flex-1 truncate rounded bg-card px-2 py-1.5 text-xs text-muted-foreground ring-1 ring-border">
                   {shareUrl}
                 </code>
                 <button
                   type="button"
                   onClick={copyLink}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-700"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                   aria-label="Copier le lien"
                 >
                   {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
