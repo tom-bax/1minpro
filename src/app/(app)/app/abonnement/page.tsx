@@ -39,8 +39,8 @@ export default async function AbonnementPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Abonnement</h1>
-        <p className="mt-1 text-sm text-slate-500">Gère ton plan et ta facturation.</p>
+        <h1 className="text-2xl font-bold text-foreground">Abonnement</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Gère ton plan et ta facturation.</p>
       </div>
 
       {checkout === "success" && (
@@ -50,19 +50,19 @@ export default async function AbonnementPage({
         </div>
       )}
       {checkout === "cancel" && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           Paiement annulé — aucun montant n’a été débité.
         </div>
       )}
 
       {/* Plan courant */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+      <div className="rounded-2xl border border-border bg-card p-6">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Plan actuel</p>
-            <p className="mt-1 text-xl font-bold text-slate-900">{planLabel(status)}</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Plan actuel</p>
+            <p className="mt-1 text-xl font-bold text-foreground">{planLabel(status)}</p>
             {active && periodEnd && (
-              <p className="mt-1 text-sm text-slate-500">Renouvellement le {periodEnd}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Renouvellement le {periodEnd}</p>
             )}
           </div>
           {active ? (
@@ -70,16 +70,16 @@ export default async function AbonnementPage({
               <CheckCircle2 className="h-3.5 w-3.5" /> Actif
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground">
               <Clock className="h-3.5 w-3.5" /> Gratuit
             </span>
           )}
         </div>
 
         {!active && (
-          <div className="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          <div className="mt-4 rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground">
             {gate.allowed ? (
-              <>Il te reste <strong className="text-slate-900">{gate.remaining}</strong> devis sur ton essai gratuit ({devisCount}/{TRIAL_DEVIS_LIMIT} utilisés).</>
+              <>Il te reste <strong className="text-foreground">{gate.remaining}</strong> devis sur ton essai gratuit ({devisCount}/{TRIAL_DEVIS_LIMIT} utilisés).</>
             ) : (
               <>Tu as atteint la limite de l’essai gratuit ({TRIAL_DEVIS_LIMIT} devis). Passe au plan Pro pour continuer.</>
             )}
@@ -99,15 +99,15 @@ export default async function AbonnementPage({
 
       {/* Détail du plan Pro */}
       {!active && (
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/40 p-6">
+        <div className="rounded-2xl border border-primary bg-primary/10/40 p-6">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Plan Pro</h2>
+            <Sparkles className="h-5 w-5 text-primary" />
+            <h2 className="text-base font-semibold text-foreground">Plan Pro</h2>
           </div>
           <ul className="mt-4 space-y-2">
             {PRO_FEATURES.map((f) => (
-              <li key={f} className="flex items-center gap-2 text-sm text-slate-700">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-blue-600" />
+              <li key={f} className="flex items-center gap-2 text-sm text-foreground">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
                 {f}
               </li>
             ))}

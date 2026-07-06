@@ -93,16 +93,16 @@ export function GenerateForm({ metier }: Props) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Nouveau devis</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-foreground">Nouveau devis</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Décris les travaux en langage naturel — l&apos;IA génère le devis complet.
             {metier && (
-              <span className="ml-1 font-medium text-blue-600">{metier}</span>
+              <span className="ml-1 font-medium text-primary">{metier}</span>
             )}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="description">Description des travaux</Label>
             <Textarea
@@ -114,7 +114,7 @@ export function GenerateForm({ metier }: Props) {
               disabled={isGenerating}
               autoFocus
             />
-            <p className="text-xs text-slate-400 text-right">{description.length} caractères</p>
+            <p className="text-xs text-muted-foreground text-right">{description.length} caractères</p>
           </div>
 
           <Button
@@ -138,7 +138,7 @@ export function GenerateForm({ metier }: Props) {
 
         {/* Exemples */}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Exemples rapides
           </p>
           <div className="flex flex-wrap gap-2">
@@ -146,7 +146,7 @@ export function GenerateForm({ metier }: Props) {
               <button
                 key={ex}
                 onClick={() => setDescription(ex)}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 hover:border-blue-300 hover:text-blue-700 transition-colors"
+                className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors"
               >
                 {ex}
               </button>
@@ -168,9 +168,9 @@ export function GenerateForm({ metier }: Props) {
           <Input
             value={editedDevis.titre}
             onChange={(e) => updateField("titre", e.target.value)}
-            className="text-xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 focus-visible:border-blue-400 bg-transparent"
+            className="text-xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary bg-transparent"
           />
-          <p className="mt-1 text-sm text-slate-400 flex items-center gap-1">
+          <p className="mt-1 text-sm text-muted-foreground flex items-center gap-1">
             <Pencil className="h-3 w-3" />
             Clique sur un champ pour le modifier
           </p>
@@ -202,8 +202,8 @@ export function GenerateForm({ metier }: Props) {
       </div>
 
       {/* Description travaux */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <Label className="text-xs text-slate-500 uppercase tracking-wide mb-2 block">
+      <div className="rounded-xl border border-border bg-card p-4">
+        <Label className="text-xs text-muted-foreground uppercase tracking-wide mb-2 block">
           Description des travaux
         </Label>
         <Textarea
@@ -215,9 +215,9 @@ export function GenerateForm({ metier }: Props) {
       </div>
 
       {/* Lignes */}
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         {/* En-têtes */}
-        <div className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500 uppercase tracking-wide">
+        <div className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 bg-card border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wide">
           <span>Description</span>
           <span className="text-right">Qté</span>
           <span>Unité</span>
@@ -232,15 +232,15 @@ export function GenerateForm({ metier }: Props) {
             key={i}
             className={cn(
               "grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 items-center",
-              i % 2 === 0 ? "bg-white" : "bg-slate-50/50",
-              "border-b border-slate-100 last:border-0"
+              i % 2 === 0 ? "bg-card" : "bg-card/50",
+              "border-b border-border last:border-0"
             )}
           >
             {/* Description */}
             <input
               value={ligne.description}
               onChange={(e) => updateLigne(i, "description", e.target.value)}
-              className="w-full text-sm text-slate-900 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded px-1"
+              className="w-full text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1"
             />
             {/* Quantité */}
             <input
@@ -249,13 +249,13 @@ export function GenerateForm({ metier }: Props) {
               step="0.01"
               value={ligne.quantite}
               onChange={(e) => updateLigne(i, "quantite", parseFloat(e.target.value) || 0)}
-              className="w-full text-sm text-right text-slate-900 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded px-1"
+              className="w-full text-sm text-right text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1"
             />
             {/* Unité */}
             <select
               value={ligne.unite}
               onChange={(e) => updateLigne(i, "unite", e.target.value)}
-              className="text-sm text-slate-700 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded cursor-pointer"
+              className="text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded cursor-pointer"
             >
               {UNITES.map((u) => (
                 <option key={u} value={u}>{u}</option>
@@ -270,20 +270,20 @@ export function GenerateForm({ metier }: Props) {
               onChange={(e) =>
                 updateLigne(i, "prix_unitaire_ht", parseFloat(e.target.value) || 0)
               }
-              className="w-full text-sm text-right text-slate-900 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded px-1"
+              className="w-full text-sm text-right text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1"
             />
             {/* TVA */}
             <select
               value={ligne.tva}
               onChange={(e) => updateLigne(i, "tva", parseFloat(e.target.value) as LigneDevis["tva"])}
-              className="text-sm text-slate-700 bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:rounded cursor-pointer"
+              className="text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded cursor-pointer"
             >
               {TVA_RATES.map((t) => (
                 <option key={t} value={t}>{t}%</option>
               ))}
             </select>
             {/* Total HT */}
-            <span className="text-sm text-right font-medium text-slate-900">
+            <span className="text-sm text-right font-medium text-foreground">
               {ligne.total_ht.toLocaleString("fr-FR", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
@@ -295,17 +295,17 @@ export function GenerateForm({ metier }: Props) {
 
       {/* Totaux */}
       <div className="flex justify-end">
-        <div className="w-64 rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-          <div className="flex justify-between text-sm text-slate-600">
+        <div className="w-64 rounded-xl border border-border bg-card p-4 space-y-2">
+          <div className="flex justify-between text-sm text-muted-foreground">
             <span>Total HT</span>
             <span className="font-medium">{editedDevis.total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
           </div>
-          <div className="flex justify-between text-sm text-slate-600">
+          <div className="flex justify-between text-sm text-muted-foreground">
             <span>TVA</span>
             <span className="font-medium">{editedDevis.total_tva.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
           </div>
           <Separator />
-          <div className="flex justify-between text-base font-bold text-slate-900">
+          <div className="flex justify-between text-base font-bold text-foreground">
             <span>Total TTC</span>
             <span>{editedDevis.total_ttc.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
           </div>
@@ -314,19 +314,19 @@ export function GenerateForm({ metier }: Props) {
 
       {/* Conditions + métadonnées */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
-          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+        <div className="rounded-xl border border-border bg-card p-4 space-y-1.5">
+          <Label className="text-xs text-muted-foreground uppercase tracking-wide">
             Délai de réalisation
           </Label>
           <input
             value={editedDevis.delai_realisation ?? ""}
             onChange={(e) => updateField("delai_realisation", e.target.value)}
             placeholder="Ex: 3 jours"
-            className="w-full text-sm text-slate-900 bg-transparent border-0 focus:outline-none"
+            className="w-full text-sm text-foreground bg-transparent border-0 focus:outline-none"
           />
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
-          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+        <div className="rounded-xl border border-border bg-card p-4 space-y-1.5">
+          <Label className="text-xs text-muted-foreground uppercase tracking-wide">
             Validité (jours)
           </Label>
           <input
@@ -334,11 +334,11 @@ export function GenerateForm({ metier }: Props) {
             min="1"
             value={editedDevis.validite_jours}
             onChange={(e) => updateField("validite_jours", parseInt(e.target.value) || 30)}
-            className="w-full text-sm text-slate-900 bg-transparent border-0 focus:outline-none"
+            className="w-full text-sm text-foreground bg-transparent border-0 focus:outline-none"
           />
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5 sm:col-span-1">
-          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+        <div className="rounded-xl border border-border bg-card p-4 space-y-1.5 sm:col-span-1">
+          <Label className="text-xs text-muted-foreground uppercase tracking-wide">
             Statut
           </Label>
           <Badge variant="secondary" className="text-xs">Brouillon</Badge>
@@ -346,8 +346,8 @@ export function GenerateForm({ metier }: Props) {
       </div>
 
       {editedDevis.conditions && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
-          <Label className="text-xs text-slate-500 uppercase tracking-wide">
+        <div className="rounded-xl border border-border bg-card p-4 space-y-1.5">
+          <Label className="text-xs text-muted-foreground uppercase tracking-wide">
             Conditions particulières
           </Label>
           <Textarea
@@ -361,7 +361,7 @@ export function GenerateForm({ metier }: Props) {
 
       {/* Tokens info (debug discret) */}
       {devis && (
-        <p className="text-xs text-slate-300 text-right">
+        <p className="text-xs text-muted-foreground text-right">
           Généré avec claude-sonnet-4-6
         </p>
       )}

@@ -1,0 +1,41 @@
+/* 1minpro - Brand tokens */
+:root {
+  --1minpro-midnight: #0A0F1C;
+  --1minpro-velocity-mint: #00E5B8;
+  --1minpro-automation-cyan: #00CEC9;
+  --1minpro-graphite: #1E232E;
+  --1minpro-cloud: #F8FAFC;
+  --1minpro-white: #FFFFFF;
+
+  --1minpro-gradient-speed: linear-gradient(90deg, #00E5B8 0%, #00CEC9 100%);
+  --1minpro-gradient-dark: linear-gradient(135deg, #0A0F1C 0%, #1E232E 100%);
+
+  --1minpro-font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --1minpro-font-body: Inter, system-ui, sans-serif;
+
+  --1minpro-radius-sm: 8px;
+  --1minpro-radius-md: 16px;
+  --1minpro-radius-lg: 24px;
+  --1minpro-shadow-soft: 0 12px 40px rgba(0, 229, 184, 0.12);
+  --1minpro-space-unit: 8px;
+}
+
+.button-primary {
+  background: var(--1minpro-gradient-speed);
+  color: var(--1minpro-midnight);
+  border: 0;
+  border-radius: var(--1minpro-radius-md);
+  font-family: var(--1minpro-font-body);
+  font-weight: 700;
+  padding: 14px 22px;
+}
+
+.button-secondary {
+  background: transparent;
+  color: var(--1minpro-cloud);
+  border: 1px solid rgba(248, 250, 252, 0.25);
+  border-radius: var(--1minpro-radius-md);
+  font-family: var(--1minpro-font-body);
+  font-weight: 600;
+  padding: 14px 22px;
+}

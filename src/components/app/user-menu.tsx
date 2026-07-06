@@ -35,15 +35,15 @@ export function UserMenu({ displayName, email }: UserMenuProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-slate-100 transition-colors outline-none">
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-secondary transition-colors outline-none">
         <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-blue-100 text-blue-700 text-xs font-semibold">
+          <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
             {initials || "?"}
           </AvatarFallback>
         </Avatar>
         <div className="hidden sm:block text-left">
-          <p className="text-sm font-medium text-slate-800 leading-none">{displayName}</p>
-          <p className="text-xs text-slate-400 mt-0.5 leading-none">{email}</p>
+          <p className="text-sm font-medium text-foreground leading-none">{displayName}</p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-none">{email}</p>
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

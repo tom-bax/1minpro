@@ -21,7 +21,7 @@ function fmtDate(iso: string | null): string | null {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-slate-100 px-4 py-8 sm:py-12">
+    <div className="min-h-screen bg-secondary px-4 py-8 sm:py-12">
       <div className="mx-auto w-full max-w-3xl">{children}</div>
     </div>
   );
@@ -30,10 +30,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 function ErrorState({ title, message }: { title: string; message: string }) {
   return (
     <Shell>
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-        <p className="mt-2 text-sm text-slate-500">{message}</p>
-        <a href="https://1minpro.com" className="mt-6 inline-block text-sm font-medium text-blue-600 hover:underline">
+      <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+        <h1 className="text-xl font-bold text-foreground">{title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+        <a href="https://1minpro.com" className="mt-6 inline-block text-sm font-medium text-primary hover:underline">
           Propulsé par 1minpro
         </a>
       </div>
@@ -90,12 +90,12 @@ export default async function DevisPublicPage({
       {/* En-tête artisan */}
       <div className="mb-4 flex items-start justify-between">
         <div>
-          <p className="text-lg font-extrabold tracking-tight text-blue-600">1minpro</p>
-          <p className="mt-0.5 text-sm text-slate-500">Devis présenté par {artisan?.raison_sociale ?? "votre artisan"}</p>
+          <p className="text-lg font-extrabold tracking-tight text-primary">1minpro</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">Devis présenté par {artisan?.raison_sociale ?? "votre artisan"}</p>
         </div>
         <a
           href={pdfUrl}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-card"
         >
           <Download className="h-4 w-4" />
           PDF
@@ -113,56 +113,56 @@ export default async function DevisPublicPage({
         </div>
       )}
       {devis.statut === "refuse" && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          <XCircle className="h-5 w-5 text-slate-400" />
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+          <XCircle className="h-5 w-5 text-muted-foreground" />
           <span>Devis refusé{refuseLe ? ` le ${refuseLe}` : ""}.</span>
         </div>
       )}
 
       {/* Carte devis */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         {/* Bandeau */}
-        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between border-b border-border px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Devis</p>
-            <h1 className="text-xl font-bold text-slate-900">{contenu.titre}</h1>
-            <p className="mt-0.5 text-sm text-slate-500">N° {devis.numero}</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Devis</p>
+            <h1 className="text-xl font-bold text-foreground">{contenu.titre}</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">N° {devis.numero}</p>
           </div>
-          <div className="text-right text-xs text-slate-500">
+          <div className="text-right text-xs text-muted-foreground">
             {fmtDate(devis.created_at) && <p>Émis le {fmtDate(devis.created_at)}</p>}
             <p>Validité : {contenu.validite_jours} jours</p>
           </div>
         </div>
 
         {/* Parties */}
-        <div className="grid gap-4 border-b border-slate-100 px-5 py-4 sm:grid-cols-2 sm:px-6">
+        <div className="grid gap-4 border-b border-border px-5 py-4 sm:grid-cols-2 sm:px-6">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Prestataire</p>
-            <p className="mt-1 text-sm font-medium text-slate-900">{artisan?.raison_sociale}</p>
-            {artisan?.adresse_complete && <p className="text-sm text-slate-500">{artisan.adresse_complete}</p>}
-            {artisan?.telephone && <p className="text-sm text-slate-500">{artisan.telephone}</p>}
-            {artisan?.siret && <p className="mt-0.5 text-xs text-slate-400">SIRET {artisan.siret}</p>}
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Prestataire</p>
+            <p className="mt-1 text-sm font-medium text-foreground">{artisan?.raison_sociale}</p>
+            {artisan?.adresse_complete && <p className="text-sm text-muted-foreground">{artisan.adresse_complete}</p>}
+            {artisan?.telephone && <p className="text-sm text-muted-foreground">{artisan.telephone}</p>}
+            {artisan?.siret && <p className="mt-0.5 text-xs text-muted-foreground">SIRET {artisan.siret}</p>}
           </div>
           {client && (
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Client</p>
-              <p className="mt-1 text-sm font-medium text-slate-900">{client.nom}</p>
-              {client.adresse && <p className="text-sm text-slate-500">{client.adresse}</p>}
-              {client.telephone && <p className="text-sm text-slate-500">{client.telephone}</p>}
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Client</p>
+              <p className="mt-1 text-sm font-medium text-foreground">{client.nom}</p>
+              {client.adresse && <p className="text-sm text-muted-foreground">{client.adresse}</p>}
+              {client.telephone && <p className="text-sm text-muted-foreground">{client.telephone}</p>}
             </div>
           )}
         </div>
 
         {/* Description */}
         {contenu.description_travaux && (
-          <div className="border-b border-slate-100 px-5 py-3 text-sm text-slate-600 sm:px-6">
+          <div className="border-b border-border px-5 py-3 text-sm text-muted-foreground sm:px-6">
             {contenu.description_travaux}
           </div>
         )}
 
         {/* Lignes */}
         <div className="px-2 py-2 sm:px-3">
-          <div className="hidden grid-cols-[1fr_60px_70px_90px_60px_90px] gap-2 px-3 py-2 text-xs font-medium uppercase tracking-wide text-slate-400 sm:grid">
+          <div className="hidden grid-cols-[1fr_60px_70px_90px_60px_90px] gap-2 px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:grid">
             <span>Désignation</span>
             <span className="text-right">Qté</span>
             <span>Unité</span>
@@ -173,37 +173,37 @@ export default async function DevisPublicPage({
           {contenu.lignes.map((l, i) => (
             <div
               key={i}
-              className="grid grid-cols-2 items-center gap-1 border-t border-slate-50 px-3 py-2.5 text-sm sm:grid-cols-[1fr_60px_70px_90px_60px_90px] sm:gap-2"
+              className="grid grid-cols-2 items-center gap-1 border-t border-border px-3 py-2.5 text-sm sm:grid-cols-[1fr_60px_70px_90px_60px_90px] sm:gap-2"
             >
-              <span className="col-span-2 text-slate-900 sm:col-span-1">{l.description}</span>
-              <span className="text-slate-500 sm:text-right sm:text-slate-700">
-                <span className="text-slate-400 sm:hidden">Qté </span>{l.quantite}
+              <span className="col-span-2 text-foreground sm:col-span-1">{l.description}</span>
+              <span className="text-muted-foreground sm:text-right sm:text-foreground">
+                <span className="text-muted-foreground sm:hidden">Qté </span>{l.quantite}
               </span>
-              <span className="text-slate-500">{l.unite}</span>
-              <span className="text-slate-500 sm:text-right sm:text-slate-700">{eur(l.prix_unitaire_ht)}</span>
-              <span className="text-slate-400 sm:text-right">{l.tva}%</span>
-              <span className="text-right font-medium text-slate-900">{eur(l.total_ht)}</span>
+              <span className="text-muted-foreground">{l.unite}</span>
+              <span className="text-muted-foreground sm:text-right sm:text-foreground">{eur(l.prix_unitaire_ht)}</span>
+              <span className="text-muted-foreground sm:text-right">{l.tva}%</span>
+              <span className="text-right font-medium text-foreground">{eur(l.total_ht)}</span>
             </div>
           ))}
         </div>
 
         {/* Totaux */}
-        <div className="flex justify-end border-t border-slate-100 px-5 py-4 sm:px-6">
+        <div className="flex justify-end border-t border-border px-5 py-4 sm:px-6">
           <div className="w-full max-w-xs space-y-1.5 text-sm">
-            <div className="flex justify-between text-slate-500">
+            <div className="flex justify-between text-muted-foreground">
               <span>Total HT</span>
               <span>{eur(contenu.total_ht)}</span>
             </div>
-            <div className="flex justify-between text-slate-500">
+            <div className="flex justify-between text-muted-foreground">
               <span>TVA</span>
               <span>{eur(contenu.total_tva)}</span>
             </div>
-            <div className="flex justify-between border-t pt-2 text-base font-bold text-slate-900">
+            <div className="flex justify-between border-t pt-2 text-base font-bold text-foreground">
               <span>Total TTC</span>
               <span>{eur(contenu.total_ttc)}</span>
             </div>
             {(artisan?.acompte_pct ?? 0) > 0 && (
-              <div className="flex justify-between pt-1 text-xs text-blue-600">
+              <div className="flex justify-between pt-1 text-xs text-primary">
                 <span>Acompte à la signature ({artisan!.acompte_pct}%)</span>
                 <span>{eur(contenu.total_ttc * (artisan!.acompte_pct! / 100))}</span>
               </div>
@@ -213,8 +213,8 @@ export default async function DevisPublicPage({
 
         {/* Conditions */}
         {contenu.conditions && (
-          <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs leading-relaxed text-slate-500 sm:px-6">
-            <span className="font-medium text-slate-600">Conditions : </span>
+          <div className="border-t border-border bg-card/60 px-5 py-3 text-xs leading-relaxed text-muted-foreground sm:px-6">
+            <span className="font-medium text-muted-foreground">Conditions : </span>
             {contenu.conditions}
           </div>
         )}
@@ -225,7 +225,7 @@ export default async function DevisPublicPage({
         {devis.statut === "envoye" ? (
           <DevisPublicActions token={token} />
         ) : devis.statut === "brouillon" ? (
-          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+          <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
             <Clock className="h-4 w-4" />
             Ce devis n&apos;est pas encore finalisé par l&apos;artisan.
           </div>
@@ -233,7 +233,7 @@ export default async function DevisPublicPage({
       </div>
 
       {/* Pied légal */}
-      <div className="mt-6 text-center text-xs text-slate-400">
+      <div className="mt-6 text-center text-xs text-muted-foreground">
         {artisan?.mediateur_nom && (
           <p>
             Médiateur de la consommation : {artisan.mediateur_nom}
@@ -242,7 +242,7 @@ export default async function DevisPublicPage({
         )}
         <p className="mt-1">
           Devis sécurisé ·{" "}
-          <a href="https://1minpro.com" className="font-medium text-blue-600 hover:underline">
+          <a href="https://1minpro.com" className="font-medium text-primary hover:underline">
             Propulsé par 1minpro
           </a>
         </p>

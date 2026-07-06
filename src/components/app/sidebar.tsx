@@ -38,9 +38,9 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="flex h-full w-56 flex-col border-r border-slate-200 bg-white">
-      <div className="flex h-14 items-center border-b border-slate-200 px-4">
-        <Link href="/app" className="text-lg font-extrabold text-blue-600">
+    <aside className="flex h-full w-56 flex-col border-r border-border bg-card">
+      <div className="flex h-14 items-center border-b border-border px-4">
+        <Link href="/app" className="text-lg font-extrabold text-primary">
           1minpro
         </Link>
       </div>
@@ -53,8 +53,8 @@ export function Sidebar() {
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               pathname === item.href
-                ? "bg-blue-50 text-blue-700"
-                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-card hover:text-foreground"
             )}
           >
             <item.icon className="h-4 w-4" />
@@ -63,10 +63,10 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="border-t border-slate-200 p-3">
+      <div className="border-t border-border p-3">
         <button
           onClick={handleSignOut}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-card hover:text-foreground transition-colors"
         >
           <LogOut className="h-4 w-4" />
           Déconnexion
