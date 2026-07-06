@@ -52,7 +52,7 @@ export interface DevisShareEmailParams {
 export function renderDevisShareEmail(p: DevisShareEmailParams): string {
   const message = p.message?.trim()
     ? `<tr><td style="padding:16px 0 0;">
-         <div style="background:#f8fafc;border-left:3px solid #2563eb;border-radius:6px;padding:12px 16px;color:#334155;font-size:14px;line-height:1.5;">
+         <div style="background:#f8fafc;border-left:3px solid #00E5B8;border-radius:6px;padding:12px 16px;color:#334155;font-size:14px;line-height:1.5;">
            ${escapeHtml(p.message).replace(/\n/g, "<br>")}
          </div>
        </td></tr>`
@@ -64,7 +64,7 @@ export function renderDevisShareEmail(p: DevisShareEmailParams): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 12px;">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);">
-        <tr><td style="background:#2563eb;padding:22px 28px;">
+        <tr><td style="background:#0A0F1C;padding:22px 28px;">
           <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-.5px;">1minpro</span>
         </td></tr>
         <tr><td style="padding:28px 28px 8px;">
@@ -84,7 +84,7 @@ export function renderDevisShareEmail(p: DevisShareEmailParams): string {
           </table>
         </td></tr>
         <tr><td style="padding:22px 28px;" align="center">
-          <a href="${p.shareUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 30px;border-radius:9px;">
+          <a href="${p.shareUrl}" style="display:inline-block;background:#00E5B8;color:#0A0F1C;text-decoration:none;font-weight:700;font-size:15px;padding:13px 30px;border-radius:9px;">
             Consulter &amp; signer le devis
           </a>
           <p style="margin:14px 0 0;color:#94a3b8;font-size:12px;">
@@ -138,7 +138,7 @@ export function renderDevisDecisionEmail(p: DevisAcceptedEmailParams): string {
           <div style="color:#64748b;font-size:13px;">Montant : <strong style="color:#0f172a;">${eur(p.totalTtc)}</strong></div>
         </td></tr>
         <tr><td style="padding:22px 28px 28px;">
-          <a href="${p.dashboardUrl}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 24px;border-radius:9px;">
+          <a href="${p.dashboardUrl}" style="display:inline-block;background:#0A0F1C;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 24px;border-radius:9px;">
             Ouvrir le devis
           </a>
         </td></tr>
@@ -166,7 +166,7 @@ export function renderDevisRelanceEmail(p: DevisRelanceEmailParams): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 12px;">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);">
-        <tr><td style="background:#2563eb;padding:22px 28px;">
+        <tr><td style="background:#0A0F1C;padding:22px 28px;">
           <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-.5px;">1minpro</span>
         </td></tr>
         <tr><td style="padding:28px 28px 8px;">
@@ -186,7 +186,7 @@ export function renderDevisRelanceEmail(p: DevisRelanceEmailParams): string {
           </table>
         </td></tr>
         <tr><td style="padding:22px 28px;" align="center">
-          <a href="${p.shareUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 30px;border-radius:9px;">
+          <a href="${p.shareUrl}" style="display:inline-block;background:#00E5B8;color:#0A0F1C;text-decoration:none;font-weight:700;font-size:15px;padding:13px 30px;border-radius:9px;">
             Consulter &amp; répondre
           </a>
           <p style="margin:14px 0 0;color:#94a3b8;font-size:12px;">
