@@ -51,7 +51,7 @@ const s = StyleSheet.create({
   artisanBlock: { flex: 1 },
   devisBlock: { alignItems: "flex-end" },
   raisonSociale: { fontSize: 14, fontFamily: "Helvetica-Bold", marginBottom: 4 },
-  devisTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#1d4ed8" },
+  devisTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#0A0F1C" },
   devisNum: { fontSize: 10, color: "#64748b", marginTop: 2 },
   // Parties
   partiesRow: { flexDirection: "row", gap: 16, marginBottom: 20 },
@@ -59,7 +59,7 @@ const s = StyleSheet.create({
   partieTitle: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: "#64748b", textTransform: "uppercase", marginBottom: 4 },
   partieText: { fontSize: 8.5, lineHeight: 1.4 },
   // Tableau lignes
-  tableHeader: { flexDirection: "row", backgroundColor: "#1e293b", color: "#fff", paddingVertical: 5, paddingHorizontal: 4, borderRadius: 2, marginBottom: 1 },
+  tableHeader: { flexDirection: "row", backgroundColor: "#0A0F1C", color: "#fff", paddingVertical: 5, paddingHorizontal: 4, borderRadius: 2, marginBottom: 1 },
   tableRow: { flexDirection: "row", paddingVertical: 4, paddingHorizontal: 4, borderBottom: "0.5px solid #e2e8f0" },
   tableRowAlt: { backgroundColor: "#f8fafc" },
   colDesc: { flex: 4 },
@@ -75,13 +75,13 @@ const s = StyleSheet.create({
   totauxRow: { flexDirection: "row", width: 220, justifyContent: "space-between", paddingVertical: 2 },
   totauxLabel: { fontSize: 8.5, color: "#64748b" },
   totauxValue: { fontSize: 8.5, fontFamily: "Helvetica-Bold" },
-  totauxTTC: { flexDirection: "row", width: 220, justifyContent: "space-between", paddingVertical: 5, paddingHorizontal: 6, backgroundColor: "#1e293b", borderRadius: 3, marginTop: 4 },
-  totauxTTCLabel: { fontSize: 10, fontFamily: "Helvetica-Bold", color: "#fff" },
-  totauxTTCValue: { fontSize: 10, fontFamily: "Helvetica-Bold", color: "#fff" },
+  totauxTTC: { flexDirection: "row", width: 220, justifyContent: "space-between", paddingVertical: 5, paddingHorizontal: 6, backgroundColor: "#00E5B8", borderRadius: 3, marginTop: 4 },
+  totauxTTCLabel: { fontSize: 10, fontFamily: "Helvetica-Bold", color: "#0A0F1C" },
+  totauxTTCValue: { fontSize: 10, fontFamily: "Helvetica-Bold", color: "#0A0F1C" },
   // Conditions & validité
-  conditionsBox: { marginBottom: 14, padding: 10, backgroundColor: "#f0f9ff", borderRadius: 4, borderLeft: "3px solid #0ea5e9" },
-  conditionsTitle: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: "#0369a1", textTransform: "uppercase", marginBottom: 3 },
-  conditionsText: { fontSize: 8, lineHeight: 1.4, color: "#1e3a5f" },
+  conditionsBox: { marginBottom: 14, padding: 10, backgroundColor: "#f0fdfa", borderRadius: 4, borderLeft: "3px solid #00E5B8" },
+  conditionsTitle: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: "#0A0F1C", textTransform: "uppercase", marginBottom: 3 },
+  conditionsText: { fontSize: 8, lineHeight: 1.4, color: "#1e293b" },
   // Signatures
   signaturesRow: { flexDirection: "row", gap: 16, marginBottom: 16 },
   signatureBox: { flex: 1, height: 60, borderTop: "1px solid #94a3b8", paddingTop: 6 },
@@ -207,8 +207,8 @@ export function DevisPDF({ devis, artisan, client }: DevisPDFProps) {
           </View>
           {(artisan.acompte_pct ?? 0) > 0 && (
             <View style={{ ...s.totauxRow, marginTop: 4 }}>
-              <Text style={{ ...s.totauxLabel, color: "#0369a1" }}>Acompte à la signature ({artisan.acompte_pct}%)</Text>
-              <Text style={{ ...s.totauxValue, color: "#0369a1" }}>{eur(contenu.total_ttc * (artisan.acompte_pct! / 100))}</Text>
+              <Text style={{ ...s.totauxLabel, color: "#0A0F1C" }}>Acompte à la signature ({artisan.acompte_pct}%)</Text>
+              <Text style={{ ...s.totauxValue, color: "#0A0F1C" }}>{eur(contenu.total_ttc * (artisan.acompte_pct! / 100))}</Text>
             </View>
           )}
         </View>
