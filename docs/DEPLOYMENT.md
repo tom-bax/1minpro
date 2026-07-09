@@ -1,0 +1,60 @@
+# 🚀 Déploiement & étapes manuelles — 1minpro
+
+Source **unique** des actions hors-code nécessaires en production (migrations,
+variables, cron, DNS). À tenir à jour quand une nouvelle étape manuelle apparaît.
+
+Déploiement du code : automatique via Vercel à chaque push sur `master`.
+
+---
+
+## ⏳ Migrations DB en attente
+
+Pas de Supabase CLI en local → **SQL Editor du dashboard Supabase** (New query → coller → Run).
+Scripts idempotents (`if not exists` / `create or replace`), ré-exécutables sans risque.
+
+| Migration | Effet | Statut |
+|---|---|---|
+| `supabase/migrations/004_relances.sql` | Colonnes `relances_count`, `derniere_relance_le` + index | ⏳ à appliquer |
+| `supabase/migrations/005_facturation.sql` | Table `factures`, `facture_compteurs`, `next_facture_numero()`, trigger d'immuabilité, RLS | ⏳ à appliquer |
+
+> Tant que **005** n'est pas appliquée, les server actions de facturation échoueront (table absente).
+
+Vérification post-migration :
+```sql
+select column_name from information_schema.columns
+  where table_name='devis' and column_name in ('relances_count','derniere_relance_le'); -- 2 lignes
+select table_name from information_schema.tables
+  where table_schema='public' and table_name in ('factures','facture_compteurs');        -- 2 lignes
+select routine_name from information_schema.routines where routine_name='next_facture_numero'; -- 1 ligne
+```
+
+---
+
+## ⏳ Activer les relances automatiques (Vercel)
+
+Le cron `/api/cron/relances` (09:00 UTC) est déjà déclaré dans `vercel.json`.
+- Ajouter `CRON_SECRET` (chaîne aléatoire longue, ex. `openssl rand -hex 32`) dans **Settings → Environment Variables**
+- Vérifier **Settings → Cron Jobs** (le plan doit autoriser ≥ 1 cron/jour)
+- Redéployer
+
+Test manuel : `curl -H "Authorization: Bearer <CRON_SECRET>" https://1minpro.com/api/cron/relances`
+→ JSON `{scanned, relaunched, ...}`. Sans le bon secret : `401`.
+
+---
+
+## Variables d'environnement Vercel (prod)
+
+Requises : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`.
+Optionnelles (skip gracieux si absentes) : `RESEND_API_KEY`, `RESEND_FROM`, `NEXT_PUBLIC_SITE_URL`,
+`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`,
+`STRIPE_WEBHOOK_SECRET`, `CRON_SECRET`, `SENTRY_DSN`.
+> `RESEND_FROM` doit être un domaine **vérifié dans Resend** (SPF/DKIM). Contrat requis/optionnel : `src/lib/env.ts`.
+
+## Stripe (manuel)
+Créer un produit + prix récurrent → `STRIPE_PRICE_ID` ; webhook vers `/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET` ; `STRIPE_SECRET_KEY`.
+Sans ces variables, le paiement est désactivé proprement (bouton off).
+
+## DNS — `1minpro.com/signup` peut renvoyer 404
+Le domaine peut encore pointer vers un site **Hostinger Horizons** qui intercepte avant Vercel.
+Dans Hostinger : désactiver le site Horizons **ou** basculer les nameservers sur `ns1.vercel-dns.com` / `ns2.vercel-dns.com`.
+Le code (`/signup`, build) est correct.

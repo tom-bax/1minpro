@@ -28,6 +28,16 @@ npm run dev
 
 L'app sera disponible sur [http://localhost:3000](http://localhost:3000).
 
+## 📚 Documentation
+
+Toute la doc de référence est dans **[`docs/`](./docs/README.md)** :
+[Architecture & invariants](./docs/ARCHITECTURE.md) ·
+[Roadmap](./docs/ROADMAP.md) ·
+[Déploiement & étapes manuelles](./docs/DEPLOYMENT.md) ·
+[Workflow de session](./docs/SESSION-WORKFLOW.md).
+
+> Instructions pour agents IA : `CLAUDE.md` (+ `AGENTS.md`).
+
 ## Configurer Supabase
 
 1. Crée un projet sur [supabase.com](https://supabase.com)
@@ -52,31 +62,7 @@ Voir [`.env.local.example`](./.env.local.example) pour la liste complète.
 | `UPSTASH_REDIS_REST_TOKEN` | console.upstash.com |
 | `SENTRY_DSN` | sentry.io > Project Settings |
 
-## Structure du projet
+## Structure & roadmap
 
-```
-src/
-  app/
-    (public)/          → Landing, login, signup, devis public
-    (app)/app/         → Dashboard artisan (protégé)
-    api/auth/callback/ → Handler OAuth Supabase
-  components/
-    ui/                → shadcn/ui
-    marketing/         → Hero, Features, Footer
-    app/               → Sidebar
-  lib/
-    supabase/          → Clients server/client/middleware
-    env.ts             → Validation env vars (zod)
-  types/
-    database.ts        → Types Supabase (à régénérer)
-supabase/
-  schema.sql           → Schéma Postgres complet
-middleware.ts          → Protection routes /app/*
-```
-
-## Roadmap
-
-- **Semaine 1** ✅ Fondation (auth, BDD, landing)
-- **Semaine 2** — Moteur IA + génération devis
-- **Semaine 3** — Export PDF (@react-pdf/renderer)
-- **Semaine 4** — Stripe + déploiement prod
+Le code est organisé **par domaines métier** dans `src/lib/{ai,devis,billing,tva}`.
+Carte complète, invariants et roadmap dans [`docs/`](./docs/README.md).
