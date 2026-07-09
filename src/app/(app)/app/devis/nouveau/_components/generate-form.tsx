@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Loader2, Sparkles, RotateCcw, Save, Pencil } from "lucide-react";
+import { Loader2, Sparkles, RotateCcw, Save, Pencil, ImagePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { generateDevis } from "@/app/(app)/app/devis/_actions/generate";
+import { MAX_DEVIS_IMAGES, type DevisImage } from "@/lib/ai/config";
 import { saveDevis } from "@/app/(app)/app/devis/_actions/save";
 import { DevisContenu, LigneDevis, UNITES, TVA_RATES } from "@/types/devis";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,39 @@ const EXEMPLES = [
 
 type Step = "form" | "preview";
 
+/** Dimension max d'une photo avant envoi (réduit le coût vision et le poids). */
+const MAX_IMG_DIM = 1280;
+
+type PhotoDevis = DevisImage & { preview: string };
+
+/** Redimensionne une photo côté client et renvoie son base64 JPEG + un aperçu. */
+async function fileToPhoto(file: File): Promise<PhotoDevis> {
+  const dataUrl: string = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("Lecture du fichier échouée"));
+    reader.readAsDataURL(file);
+  });
+  const img: HTMLImageElement = await new Promise((resolve, reject) => {
+    const image = new window.Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Image invalide"));
+    image.src = dataUrl;
+  });
+  let { width, height } = img;
+  if (width > MAX_IMG_DIM || height > MAX_IMG_DIM) {
+    const ratio = Math.min(MAX_IMG_DIM / width, MAX_IMG_DIM / height);
+    width = Math.round(width * ratio);
+    height = Math.round(height * ratio);
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d")?.drawImage(img, 0, 0, width, height);
+  const jpeg = canvas.toDataURL("image/jpeg", 0.72);
+  return { mediaType: "image/jpeg", data: jpeg.split(",")[1] ?? "", preview: jpeg };
+}
+
 interface Props {
   metier?: string | null;
 }
@@ -30,19 +64,48 @@ interface Props {
 export function GenerateForm({ metier }: Props) {
   const [step, setStep] = useState<Step>("form");
   const [description, setDescription] = useState("");
+  const [photos, setPhotos] = useState<PhotoDevis[]>([]);
+  const [processingPhotos, setProcessingPhotos] = useState(false);
   const [devis, setDevis] = useState<DevisContenu | null>(null);
   const [editedDevis, setEditedDevis] = useState<DevisContenu | null>(null);
   const [isGenerating, startGenerating] = useTransition();
   const [isSaving, startSaving] = useTransition();
 
   // ── Génération ──────────────────────────────────────────────────────────────
+  async function handleAddPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    const room = MAX_DEVIS_IMAGES - photos.length;
+    if (room <= 0) {
+      toast.error(`Maximum ${MAX_DEVIS_IMAGES} photos`);
+      return;
+    }
+    setProcessingPhotos(true);
+    try {
+      const processed = await Promise.all(Array.from(files).slice(0, room).map(fileToPhoto));
+      setPhotos((prev) => [...prev, ...processed]);
+    } catch {
+      toast.error("Une photo n'a pas pu être traitée");
+    } finally {
+      setProcessingPhotos(false);
+    }
+  }
+
+  function removePhoto(index: number) {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  }
+
   function handleGenerate() {
-    if (!description.trim()) {
-      toast.error("Décris les travaux avant de générer");
+    if (!description.trim() && photos.length === 0) {
+      toast.error("Décris les travaux ou ajoute une photo");
       return;
     }
     startGenerating(async () => {
-      const result = await generateDevis(description.trim());
+      const result = await generateDevis({
+        description: description.trim(),
+        images: photos.length
+          ? photos.map(({ mediaType, data }): DevisImage => ({ mediaType, data }))
+          : undefined,
+      });
       if (!result.success) {
         toast.error(result.error);
         return;
@@ -95,7 +158,7 @@ export function GenerateForm({ metier }: Props) {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Nouveau devis</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Décris les travaux en langage naturel — l&apos;IA génère le devis complet.
+            Décris les travaux — ou prends une photo du chantier — l&apos;IA génère le devis complet.
             {metier && (
               <span className="ml-1 font-medium text-primary">{metier}</span>
             )}
@@ -117,9 +180,56 @@ export function GenerateForm({ metier }: Props) {
             <p className="text-xs text-muted-foreground text-right">{description.length} caractères</p>
           </div>
 
+          {/* Photo → devis : la vision de Claude analyse les photos du chantier. */}
+          <div className="space-y-2">
+            <Label>Photos du chantier (optionnel)</Label>
+            <div className="flex flex-wrap gap-2">
+              {photos.map((photo, i) => (
+                <div key={i} className="relative h-20 w-20 overflow-hidden rounded-lg border border-border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo.preview} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(i)}
+                    className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-background/80 text-foreground hover:bg-destructive hover:text-white"
+                    aria-label="Retirer la photo"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {photos.length < MAX_DEVIS_IMAGES && (
+                <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary">
+                  {processingPhotos ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <>
+                      <ImagePlus className="h-5 w-5" />
+                      <span className="text-[10px]">Ajouter</span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    disabled={isGenerating || processingPhotos}
+                    onChange={(e) => {
+                      handleAddPhotos(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Jusqu&apos;à {MAX_DEVIS_IMAGES} photos — l&apos;IA estime surfaces et travaux à partir des images.
+            </p>
+          </div>
+
           <Button
             onClick={handleGenerate}
-            disabled={isGenerating || !description.trim()}
+            disabled={isGenerating || processingPhotos || (!description.trim() && photos.length === 0)}
             className="w-full gap-2"
           >
             {isGenerating ? (
