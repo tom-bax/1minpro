@@ -80,9 +80,7 @@ function JsonLd() {
 
 export default function LandingPage() {
   return (
-    <div className="lp-grain relative flex min-h-screen flex-col">
-      {/* Atmosphère : grille de plan d'architecte en fond de la zone haute. */}
-      <div aria-hidden className="lp-blueprint pointer-events-none absolute inset-x-0 top-0 h-[900px]" />
+    <div className="lp-light flex min-h-screen flex-col bg-background text-foreground">
       <JsonLd />
       <div className="relative">
         <LandingHeader />
