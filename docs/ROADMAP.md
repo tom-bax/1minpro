@@ -5,6 +5,22 @@ Live : **https://1minpro.com** · Repo `PapySalace/1minpro` · branche `master` 
 
 > Étapes manuelles (migrations, Vercel, DNS) → [DEPLOYMENT.md](DEPLOYMENT.md).
 > Carte du code & invariants → [ARCHITECTURE.md](ARCHITECTURE.md).
+> Analyse concurrentielle complète → [COMPETITION.md](COMPETITION.md).
+
+---
+
+## 🧭 Positionnement (issu de l'analyse concurrentielle)
+
+**Le « devis IA en 1 min » n'est PAS un différenciateur** — Obat (leader), Vertuoza,
+Devizly, Costructor le font déjà. Le marché a convergé vers *devis IA + facturation +
+paiement + mobile*. Le fossé de 1minpro doit venir d'un **wedge net**, pas de la parité.
+
+**Wedge visé** : *« le devis IA calibré sur TES prix, depuis une photo, signé et payé
+— pour LE plaquiste »*, puis élargir métier par métier.
+
+Cela réoriente les priorités : **mobile/offline**, **photo→devis** et **freemium**
+remontent ; le multi-métiers et le chantier attendent qu'un vertical soit gagné.
+Menaces à surveiller : **Costructor** (freemium IA, 140k users), **Obat**, **Vertuoza**.
 
 ---
 
@@ -38,14 +54,21 @@ Qualité : **103 tests** Vitest, lint 0 appliqué au build, CI verte.
 Server actions d'émission (via RPC `next_facture_numero`), génération **PDF facture**, UI `/app/factures`, bouton « Facturer » sur devis accepté. *Prérequis : migration 005 appliquée.*
 Puis **Factur-X** (PDF/A-3 + XML) pour l'échéance légale 2026/2027.
 
-### Autres (priorisées — cf. audit produit)
-- **Attestation TVA simplifiée** signée avec le devis (10 % / 5,5 %) — feature à fort levier
-- **Sentry** proprement réintégré (Next 15/webpack)
-- **Paiement d'acompte en ligne** (virement / open banking, pas la CB)
-- 4 stats simples (CA signé, taux d'acceptation, panier moyen, délai de réponse)
-- **Multi-métiers** via bibliothèques de prix (à différer : nailer d'abord la conversion plaquiste)
-- Tier Équipe (ouvriers + coût horaire chargé), rentabilité chantier, assistant pré-comptable
-- Exp : pack visibilité (site + logo + print) — service productisé à tester sur 10 clients
+### Priorités réorientées (audit produit + analyse concurrentielle)
+
+**Le wedge d'abord** (ce qui différencie vraiment) :
+- **Photo → devis** mis en avant (la vision, quand tous font la voix) — atout déjà en démo
+- **Mobile-first + offline** — attaque la faiblesse du leader (Obat n'a pas l'offline) ; table-stakes terrain
+- **Freemium d'acquisition** (tier gratuit limité) — Costructor/Devizly prouvent que la gratuité = barrière d'entrée nulle
+- Message **« l'IA qui connaît TES prix »** (calibrage réel vs biblios statiques)
+
+**Boucle argent (continuer)** :
+- Facturation partie 2/2 · **Attestation TVA simplifiée** signée · **Paiement d'acompte en ligne** (virement/open banking) · facture électronique 2026 dans l'offre de base
+- **Sentry** · 4 stats simples (CA signé, taux d'acceptation, panier moyen, délai de réponse)
+
+**À différer (après avoir gagné le vertical plaquiste)** :
+- Multi-métiers, tier Équipe (ouvriers + coût horaire), rentabilité chantier, assistant pré-comptable
+- Exp : pack visibilité (site + logo + print)
 
 ---
 

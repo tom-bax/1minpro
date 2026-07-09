@@ -7,6 +7,7 @@ Point d'entrée unique de la documentation du projet. La racine ne garde que
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Carte du code par domaines, **7 invariants à ne jamais casser**, structure `lib/` |
 | [ROADMAP.md](ROADMAP.md) | Ce qui est livré, en cours, et à venir (priorisé) |
+| [COMPETITION.md](COMPETITION.md) | **Analyse concurrentielle** (Obat, Tolteck, Costructor…), positionnement, wedge |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | **Étapes manuelles** hors-code : migrations DB, variables Vercel, cron, DNS |
 | [SESSION-WORKFLOW.md](SESSION-WORKFLOW.md) | Workflow de fin de session token-cheap (`npm run preflight` / `wrap`) |
 
