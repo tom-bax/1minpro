@@ -1,0 +1,16 @@
+# 📚 Documentation — 1minpro
+
+Point d'entrée unique de la documentation du projet. La racine ne garde que
+`README.md` (démarrage), `CLAUDE.md` + `AGENTS.md` (instructions agents).
+
+| Document | Contenu |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Carte du code par domaines, **7 invariants à ne jamais casser**, structure `lib/` |
+| [ROADMAP.md](ROADMAP.md) | Ce qui est livré, en cours, et à venir (priorisé) |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | **Étapes manuelles** hors-code : migrations DB, variables Vercel, cron, DNS |
+| [SESSION-WORKFLOW.md](SESSION-WORKFLOW.md) | Workflow de fin de session token-cheap (`npm run preflight` / `wrap`) |
+
+## Repères rapides
+- **Live** : https://1minpro.com · **Repo** : `PapySalace/1minpro` · branche `master` · déploiement Vercel
+- **Stack** : Next.js 15 (App Router, RSC) · Supabase (auth + Postgres + RLS) · Anthropic · Stripe · Resend · Upstash
+- **Deux dépôts** : `PapySalace/1minpro` = **le produit** (cette app Next.js). `1minpro-mvp` = ancien MVP HTML statique, **archivé**, non déployé.
