@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Camera, Sparkles, ArrowRight, Check } from "lucide-react";
+import { Camera, ArrowRight, Check } from "lucide-react";
 
 export function Hero() {
   return (
@@ -13,12 +13,7 @@ export function Hero() {
       <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
         {/* Colonne texte */}
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-            Propulsé par l&apos;IA Claude d&apos;Anthropic
-          </span>
-
-          <h1 className="mt-5 font-heading text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
+          <h1 className="font-heading text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
             Le devis en 1 minute.{" "}
             <span className="text-primary">Depuis une simple photo.</span>
           </h1>
