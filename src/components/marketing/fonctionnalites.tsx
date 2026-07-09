@@ -54,10 +54,10 @@ export function Fonctionnalites() {
         {FEATURES.map((f) => (
           <article
             key={f.titre}
-            className={`rounded-2xl border p-6 transition-colors ${
+            className={`lp-card rounded-2xl border p-6 ${
               f.highlight
                 ? "border-primary/50 bg-primary/5 sm:col-span-2 lg:col-span-1 lg:row-span-1"
-                : "border-border bg-card hover:border-primary/40"
+                : "border-border bg-card"
             }`}
           >
             <span

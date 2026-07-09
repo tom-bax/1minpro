@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./landing.css";
 import { LandingHeader } from "@/components/marketing/landing-header";
 import { Hero } from "@/components/marketing/hero";
 import { Preuve } from "@/components/marketing/preuve";
@@ -79,10 +80,13 @@ function JsonLd() {
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="lp-grain relative flex min-h-screen flex-col">
+      {/* Atmosphère : grille de plan d'architecte en fond de la zone haute. */}
+      <div aria-hidden className="lp-blueprint pointer-events-none absolute inset-x-0 top-0 h-[900px]" />
       <JsonLd />
-      <LandingHeader />
-      <main className="flex-1">
+      <div className="relative">
+        <LandingHeader />
+        <main className="flex-1">
         <Hero />
         <Preuve />
         <ProblemeSolution />
@@ -91,8 +95,9 @@ export default function LandingPage() {
         <Tarifs />
         <FAQ />
         <CtaFinal />
-      </main>
-      <Footer />
+        </main>
+        <Footer />
+      </div>
     </div>
   );
 }

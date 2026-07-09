@@ -1,0 +1,64 @@
+/* ── Landing 1minpro — atmosphère « dark cinématique / blueprint BTP » ──────── */
+
+/* Grille de plan d'architecte (motif signature, contextuel bâtiment). */
+.lp-blueprint {
+  background-image:
+    linear-gradient(to right, rgba(0, 229, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 229, 184, 0.045) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+}
+
+/* Grain fin pour la profondeur (SVG turbulence inline). */
+.lp-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Halo lumineux (Velocity Mint). */
+.lp-glow {
+  background: radial-gradient(circle, rgba(0, 229, 184, 0.22) 0%, transparent 70%);
+  filter: blur(60px);
+}
+
+/* Révélation au chargement — décalée via --d. */
+@keyframes lpFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.lp-reveal {
+  opacity: 0;
+  animation: lpFadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Ligne de scan lumineuse (transformation photo → devis). */
+@keyframes lpScan {
+  0% { transform: translateY(-10%); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { transform: translateY(320%); opacity: 0; }
+}
+.lp-scan {
+  animation: lpScan 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Bordure qui s'illumine au survol. */
+.lp-card {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+.lp-card:hover {
+  border-color: rgba(0, 229, 184, 0.45);
+  box-shadow: 0 0 0 1px rgba(0, 229, 184, 0.2), 0 20px 50px -20px rgba(0, 229, 184, 0.25);
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal { opacity: 1; animation: none; }
+  .lp-scan { animation: none; }
+  .lp-card:hover { transform: none; }
+}

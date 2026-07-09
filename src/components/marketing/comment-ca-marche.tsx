@@ -40,7 +40,7 @@ export function CommentCaMarche() {
 
         <ol className="mt-12 grid gap-6 md:grid-cols-3">
           {ETAPES.map((e) => (
-            <li key={e.n} className="relative rounded-2xl border border-border bg-card p-6">
+            <li key={e.n} className="lp-card relative rounded-2xl border border-border bg-card p-6">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">
                   {e.n}

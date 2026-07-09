@@ -51,7 +51,7 @@ export function Tarifs() {
         {PLANS.map((plan) => (
           <div
             key={plan.nom}
-            className={`relative rounded-2xl border p-8 ${
+            className={`lp-card relative rounded-2xl border p-8 ${
               plan.featured ? "border-primary bg-primary/5" : "border-border bg-card"
             }`}
           >
