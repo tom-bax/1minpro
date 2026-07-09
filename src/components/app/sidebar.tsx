@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   FileText,
+  ReceiptText,
   Users,
   Settings,
   LogOut,
@@ -19,6 +20,7 @@ import { useRouter } from "next/navigation";
 const navItems = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard },
   { href: "/app/devis", label: "Devis", icon: FileText },
+  { href: "/app/factures", label: "Factures", icon: ReceiptText },
   { href: "/app/clients", label: "Clients", icon: Users },
   { href: "/app/prestations", label: "Catalogue", icon: BookOpen },
   { href: "/app/profil", label: "Mon profil", icon: UserCircle },

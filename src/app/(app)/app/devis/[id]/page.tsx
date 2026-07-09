@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { DevisContenu } from "@/types/devis";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { SendDevisDialog } from "./_components/send-devis-dialog";
+import { FacturerDialog } from "./_components/facturer-dialog";
 import { getSiteOrigin } from "@/lib/url";
 import { buildShareUrl } from "@/lib/devis/share";
 
@@ -64,6 +65,14 @@ export default async function DevisDetailPage({
     ? buildShareUrl(await getSiteOrigin(), devis.share_token)
     : null;
 
+  // Pourcentage d'acompte par défaut (pré-remplit le dialog de facturation).
+  const { data: profilFacturation } = await supabase
+    .from("profiles")
+    .select("acompte_pct")
+    .eq("id", user!.id)
+    .single();
+  const acomptePctDefault = profilFacturation?.acompte_pct ?? 30;
+
   const envoyeLe = formatDateTime(devis.envoye_le);
   const accepteLe = formatDateTime(devis.accepte_le);
   const refuseLe = formatDateTime(devis.refuse_le);
@@ -88,6 +97,9 @@ export default async function DevisDetailPage({
             defaultEmail={clientEmail}
             existingShareUrl={existingShareUrl}
           />
+          {devis.statut === "accepte" && (
+            <FacturerDialog devisId={id} numero={devis.numero} defaultAcomptePct={acomptePctDefault} />
+          )}
         </div>
       </div>
 
