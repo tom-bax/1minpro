@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { ANTHROPIC_TOOL_INPUT_SCHEMA, DevisContenu, DevisToolOutputSchema } from "@/types/devis";
 import { computeTotals } from "@/lib/devis/totals";
-import { AI_MODEL, AI_MAX_TOKENS } from "@/lib/ai/config";
+import { AI_MODEL, AI_MAX_TOKENS, MAX_DEVIS_IMAGES, type DevisImage } from "@/lib/ai/config";
 import {
   buildSystemPromptPlaquiste,
   buildUserPromptDevis,
@@ -22,6 +22,8 @@ export type GenerateInput = {
   adresseClient?: string;
   typeBatiment?: TypeBatiment;
   typeTravaux?: TypeTravaux;
+  /** Photos du chantier — analysées par la vision de Claude (photo → devis). */
+  images?: DevisImage[];
 };
 
 type GenerateResult =
@@ -32,6 +34,11 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
   // Compatibilité ascendante : accepte une string simple ou l'objet complet
   const ctx: GenerateInput =
     typeof input === "string" ? { description: input } : input;
+
+  // Photo → devis : on peut générer à partir des seules photos (description facultative).
+  if (!ctx.description?.trim() && ctx.images?.length) {
+    ctx.description = "Génère le devis à partir des photos du chantier jointes.";
+  }
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   const supabase = await createClient();
@@ -131,6 +138,22 @@ Règles :
       adresseClient: ctx.adresseClient,
     });
 
+    // Photo → devis : si des photos sont jointes, on les passe en blocs image à la
+    // vision de Claude, avec une consigne d'analyse (surfaces, quantités, travaux visibles).
+    const images = (ctx.images ?? []).slice(0, MAX_DEVIS_IMAGES);
+    const userContent: Anthropic.ContentBlockParam[] = [
+      ...images.map((img) => ({
+        type: "image" as const,
+        source: { type: "base64" as const, media_type: img.mediaType, data: img.data },
+      })),
+      {
+        type: "text" as const,
+        text: images.length
+          ? `${userMessage}\n\nAnalyse les photos du chantier ci-jointes : identifie les travaux visibles, estime les surfaces et quantités à partir des repères visuels, et intègre-les au devis. Si une mesure est incertaine, choisis une estimation raisonnable et reste cohérent.`
+          : userMessage,
+      },
+    ];
+
     const response = await client.messages.create({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS.generateDevis,
@@ -139,7 +162,7 @@ Règles :
       system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } }],
       tools: [{ name: "create_devis", description: "Génère un devis structuré à partir de la description des travaux", input_schema: ANTHROPIC_TOOL_INPUT_SCHEMA }],
       tool_choice: { type: "tool", name: "create_devis" },
-      messages: [{ role: "user", content: userMessage }],
+      messages: [{ role: "user", content: images.length ? userContent : userMessage }],
     });
 
     inputTokens = response.usage.input_tokens;

@@ -19,3 +19,12 @@ export const AI_MAX_TOKENS = {
 
 /** Nombre max de messages d'historique renvoyés au chat (garde-fou coût). */
 export const AI_CHAT_MAX_HISTORY = 20;
+
+/** Nombre maximum de photos jointes à une génération (garde-fou coût vision). */
+export const MAX_DEVIS_IMAGES = 3;
+
+/** Photo de chantier jointe : `data` = base64 sans le préfixe `data:`. */
+export type DevisImage = {
+  mediaType: "image/jpeg" | "image/png" | "image/webp";
+  data: string;
+};
