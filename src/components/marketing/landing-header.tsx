@@ -13,7 +13,7 @@ export function LandingHeader() {
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" aria-label="Accueil 1minpro">
-          <Logo priority />
+          <Logo />
         </Link>
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-7 md:flex">
