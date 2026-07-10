@@ -10,6 +10,7 @@ import type { DevisContenu } from "@/types/devis";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import type { ArtisanContext, CatalogueContext } from "@/lib/ai/prompts";
 import { AI_MODEL, AI_MAX_TOKENS, AI_CHAT_MAX_HISTORY } from "@/lib/ai/config";
+import { canModifyDevis, FREE_MODIFS_PER_DEVIS } from "@/lib/billing/subscription";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -83,11 +84,28 @@ export async function POST(
 
   const devisActuel = devisRow.contenu as DevisContenu;
 
-  // Charger profil + catalogue
-  const [{ data: profile }, { data: prestations }] = await Promise.all([
-    supabase.from("profiles").select("raison_sociale, taux_horaire, marge_materiaux_pct, tva_default, marge_default").eq("id", user.id).single(),
+  // Charger profil + catalogue + nombre de modifications IA déjà appliquées à ce devis
+  const [{ data: profile }, { data: prestations }, { count: aiModifCount }] = await Promise.all([
+    supabase.from("profiles").select("raison_sociale, taux_horaire, marge_materiaux_pct, tva_default, marge_default, abonnement_status").eq("id", user.id).single(),
     supabase.from("prestations_catalogue").select("*").eq("artisan_id", user.id).eq("actif", true),
+    supabase.from("devis_versions").select("*", { count: "exact", head: true }).eq("devis_id", devisId).eq("modified_by", "ai"),
   ]);
+
+  // Freemium : sur l'offre gratuite, 2 modifications IA appliquées par devis.
+  // On bloque AVANT l'appel Anthropic quand l'artisan tente d'APPLIQUER au-delà
+  // du quota — les questions et aperçus (apply=false) restent libres.
+  if (body.apply) {
+    const modifGate = canModifyDevis(profile?.abonnement_status, aiModifCount ?? 0);
+    if (!modifGate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Offre gratuite : ${FREE_MODIFS_PER_DEVIS} modifications par devis. Passe au plan Pro pour modifier sans limite.`,
+          code: "modif_limit",
+        },
+        { status: 402 }
+      );
+    }
+  }
 
   const catalogue: CatalogueContext = { prestations: (prestations as PrestationCatalogue[]) ?? [] };
   const tvaSuggestion = determineTvaRate({ typeBatiment: "logement_existant", typeTravaux: "renovation_standard" });

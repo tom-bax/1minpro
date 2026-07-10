@@ -2,9 +2,11 @@ import { describe, it, expect } from "vitest";
 import {
   isActive,
   canCreateDevis,
+  canModifyDevis,
   mapStripeStatus,
   planLabel,
-  TRIAL_DEVIS_LIMIT,
+  FREE_DEVIS_PER_MONTH,
+  FREE_MODIFS_PER_DEVIS,
 } from "./subscription";
 
 describe("isActive", () => {
@@ -17,34 +19,55 @@ describe("isActive", () => {
   });
 });
 
-describe("canCreateDevis", () => {
+describe("canCreateDevis (3 devis / mois)", () => {
   it("autorise sans limite un abonné actif", () => {
     const r = canCreateDevis("active", 9999);
     expect(r.allowed).toBe(true);
     expect(r.remaining).toBe(Infinity);
   });
 
-  it("autorise un trial sous la limite et décompte le restant", () => {
+  it("autorise sous la limite mensuelle et décompte le restant", () => {
     const r = canCreateDevis("trial", 2);
     expect(r.allowed).toBe(true);
-    expect(r.remaining).toBe(TRIAL_DEVIS_LIMIT - 2);
+    expect(r.remaining).toBe(FREE_DEVIS_PER_MONTH - 2); // 1
   });
 
-  it("bloque un trial à la limite", () => {
-    const r = canCreateDevis("trial", TRIAL_DEVIS_LIMIT);
+  it("bloque à la limite mensuelle", () => {
+    const r = canCreateDevis("trial", FREE_DEVIS_PER_MONTH);
     expect(r.allowed).toBe(false);
-    expect(r.reason).toBe("trial_limit");
+    expect(r.reason).toBe("free_month_limit");
     expect(r.remaining).toBe(0);
   });
 
-  it("traite past_due et canceled comme le trial (limité)", () => {
-    expect(canCreateDevis("past_due", TRIAL_DEVIS_LIMIT).allowed).toBe(false);
+  it("traite past_due et canceled comme le gratuit (limité)", () => {
+    expect(canCreateDevis("past_due", FREE_DEVIS_PER_MONTH).allowed).toBe(false);
     expect(canCreateDevis("canceled", 0).allowed).toBe(true);
   });
 
-  it("gère un statut absent comme un trial", () => {
+  it("gère un statut absent comme le gratuit", () => {
     expect(canCreateDevis(null, 0).allowed).toBe(true);
-    expect(canCreateDevis(undefined, TRIAL_DEVIS_LIMIT).allowed).toBe(false);
+    expect(canCreateDevis(undefined, FREE_DEVIS_PER_MONTH).allowed).toBe(false);
+  });
+});
+
+describe("canModifyDevis (2 modifications / devis)", () => {
+  it("autorise sans limite un abonné actif", () => {
+    const r = canModifyDevis("active", 50);
+    expect(r.allowed).toBe(true);
+    expect(r.remaining).toBe(Infinity);
+  });
+
+  it("autorise sous la limite et décompte le restant", () => {
+    const r = canModifyDevis("trial", 1);
+    expect(r.allowed).toBe(true);
+    expect(r.remaining).toBe(FREE_MODIFS_PER_DEVIS - 1); // 1
+  });
+
+  it("bloque la 3e modification sur le gratuit", () => {
+    const r = canModifyDevis("trial", FREE_MODIFS_PER_DEVIS);
+    expect(r.allowed).toBe(false);
+    expect(r.reason).toBe("free_modif_limit");
+    expect(r.remaining).toBe(0);
   });
 });
 
@@ -72,7 +95,7 @@ describe("planLabel", () => {
     expect(planLabel("active")).toBe("Pro");
     expect(planLabel("past_due")).toContain("paiement");
     expect(planLabel("canceled")).toBe("Résilié");
-    expect(planLabel("trial")).toBe("Essai gratuit");
-    expect(planLabel(null)).toBe("Essai gratuit");
+    expect(planLabel("trial")).toBe("Gratuit");
+    expect(planLabel(null)).toBe("Gratuit");
   });
 });

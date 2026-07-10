@@ -13,7 +13,7 @@ import {
   type CatalogueContext,
 } from "@/lib/ai/prompts";
 import { determineTvaRate, type TypeBatiment, type TypeTravaux } from "@/lib/tva/rules";
-import { canCreateDevis, TRIAL_DEVIS_LIMIT } from "@/lib/billing/subscription";
+import { canCreateDevis, FREE_DEVIS_PER_MONTH } from "@/lib/billing/subscription";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import { filterPrestationsByContext } from "@/lib/ai/catalogue-filter";
 
@@ -54,7 +54,13 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
     return { success: false, error: "Limite atteinte — 20 générations par 24h. Réessaie demain.", code: "rate_limit" };
   }
 
-  // ── Chargement parallèle : profil + compteur de devis + catalogue ──────────
+  // Freemium : le quota de devis est MENSUEL (remis à zéro chaque mois calendaire).
+  const now = new Date();
+  const monthStartIso = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+  ).toISOString();
+
+  // ── Chargement parallèle : profil + compteur de devis du mois + catalogue ──
   // Ces trois requêtes sont indépendantes → une seule latence au lieu de trois.
   const [{ data: profile }, { count: devisCount }, { data: prestations }] = await Promise.all([
     supabase
@@ -65,7 +71,8 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
     supabase
       .from("devis")
       .select("*", { count: "exact", head: true })
-      .eq("artisan_id", user.id),
+      .eq("artisan_id", user.id)
+      .gte("created_at", monthStartIso),
     supabase
       .from("prestations_catalogue")
       .select("*")
@@ -74,12 +81,12 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
       .order("categorie"),
   ]);
 
-  // ── Gating abonnement (essai gratuit limité) ───────────────────────────────
+  // ── Gating abonnement (offre gratuite : 3 devis / mois) ────────────────────
   const gate = canCreateDevis(profile?.abonnement_status, devisCount ?? 0);
   if (!gate.allowed) {
     return {
       success: false,
-      error: `Limite de l'essai gratuit atteinte (${TRIAL_DEVIS_LIMIT} devis). Passe au plan Pro pour générer des devis illimités.`,
+      error: `Offre gratuite : ${FREE_DEVIS_PER_MONTH} devis par mois atteints. Passe au plan Pro pour des devis illimités.`,
       code: "trial_limit",
     };
   }

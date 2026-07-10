@@ -3,14 +3,15 @@ import { Check } from "lucide-react";
 
 const PLANS = [
   {
-    nom: "Essai gratuit",
+    nom: "Gratuit",
     prix: "0 €",
     periode: "",
     accroche: "Pour tester en conditions réelles.",
     cta: "Commencer gratuitement",
     featured: false,
     avantages: [
-      "5 devis IA offerts",
+      "3 devis IA par mois",
+      "2 modifications IA par devis",
       "Photo → devis",
       "Envoi & signature en ligne",
       "PDF conforme",

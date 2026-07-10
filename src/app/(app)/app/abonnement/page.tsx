@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { planLabel, isActive, TRIAL_DEVIS_LIMIT, canCreateDevis } from "@/lib/billing/subscription";
+import { planLabel, isActive, FREE_DEVIS_PER_MONTH, FREE_MODIFS_PER_DEVIS, canCreateDevis } from "@/lib/billing/subscription";
 import { isBillingConfigured } from "@/lib/billing/stripe";
 import { UpgradeButton, ManageButton } from "./_components/billing-actions";
 import { CheckCircle2, Sparkles, Clock } from "lucide-react";
@@ -23,9 +23,13 @@ export default async function AbonnementPage({
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Compteur MENSUEL (aligné sur l'offre gratuite : 3 devis / mois calendaire).
+  const now = new Date();
+  const monthStartIso = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+
   const [{ data: profile }, { count }] = await Promise.all([
     supabase.from("profiles").select("abonnement_status, subscription_period_end").eq("id", user!.id).single(),
-    supabase.from("devis").select("*", { count: "exact", head: true }).eq("artisan_id", user!.id),
+    supabase.from("devis").select("*", { count: "exact", head: true }).eq("artisan_id", user!.id).gte("created_at", monthStartIso),
   ]);
 
   const status = profile?.abonnement_status ?? "trial";
@@ -79,9 +83,9 @@ export default async function AbonnementPage({
         {!active && (
           <div className="mt-4 rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground">
             {gate.allowed ? (
-              <>Il te reste <strong className="text-foreground">{gate.remaining}</strong> devis sur ton essai gratuit ({devisCount}/{TRIAL_DEVIS_LIMIT} utilisés).</>
+              <>Il te reste <strong className="text-foreground">{gate.remaining}</strong> devis ce mois-ci ({devisCount}/{FREE_DEVIS_PER_MONTH} utilisés) · {FREE_MODIFS_PER_DEVIS} modifications IA par devis.</>
             ) : (
-              <>Tu as atteint la limite de l’essai gratuit ({TRIAL_DEVIS_LIMIT} devis). Passe au plan Pro pour continuer.</>
+              <>Tu as atteint la limite gratuite ({FREE_DEVIS_PER_MONTH} devis / mois). Passe au plan Pro pour des devis illimités.</>
             )}
           </div>
         )}
