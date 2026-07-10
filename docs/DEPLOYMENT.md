@@ -51,12 +51,19 @@ Test manuel : `curl -H "Authorization: Bearer <CRON_SECRET>" https://1minpro.com
 Requises : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`.
 Optionnelles (skip gracieux si absentes) : `RESEND_API_KEY`, `RESEND_FROM`, `NEXT_PUBLIC_SITE_URL`,
 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`,
-`STRIPE_WEBHOOK_SECRET`, `CRON_SECRET`, `SENTRY_DSN`.
+`STRIPE_WEBHOOK_SECRET`, `CRON_SECRET`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`.
 > `RESEND_FROM` doit être un domaine **vérifié dans Resend** (SPF/DKIM). Contrat requis/optionnel : `src/lib/env.ts`.
 
 ## Stripe (manuel)
 Créer un produit + prix récurrent → `STRIPE_PRICE_ID` ; webhook vers `/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET` ; `STRIPE_SECRET_KEY`.
 Sans ces variables, le paiement est désactivé proprement (bouton off).
+
+## Sentry (manuel)
+Monitoring skip-gracieux : **sans DSN, rien n'est envoyé** (aucun crash). Pour l'activer :
+- Créer un projet Sentry (plateforme **Next.js**) → récupérer le DSN.
+- Vercel → Environment Variables : `SENTRY_DSN` (erreurs serveur/cron) et `NEXT_PUBLIC_SENTRY_DSN` (erreurs navigateur). Souvent le même DSN.
+- **Source maps (optionnel)** — pour dé-minifier les stack traces : `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (build-time). Sans `SENTRY_AUTH_TOKEN`, l'upload est désactivé proprement, le build passe.
+- Redéployer. Test : déclencher une erreur → elle apparaît dans Sentry sous ~1 min.
 
 ## DNS — `1minpro.com/signup` peut renvoyer 404
 Le domaine peut encore pointer vers un site **Hostinger Horizons** qui intercepte avant Vercel.

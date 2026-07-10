@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
   // Le lint est propre (`npm run lint` = 0 erreur) : on l'applique au build
@@ -11,4 +12,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * Sentry — le wrapping n'ajoute que l'outillage de build (instrumentation,
+ * source maps). Il reste inoffensif sans configuration : l'upload des source
+ * maps n'est tenté que si `SENTRY_AUTH_TOKEN` est fourni, sinon il est désactivé
+ * proprement. Sans DSN, les fichiers de config Sentry sont eux-mêmes no-op.
+ */
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  silent: true,
+  disableLogger: true,
+});
