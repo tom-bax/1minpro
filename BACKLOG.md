@@ -55,3 +55,11 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
 
 > Après MVP (post-DoD) : mesure du taux d'édition des prix (R2/R3), abstraction « métier-pack »,
 > paiement d'acompte en ligne, Factur-X.
+
+## 💡 Idées (backlog long terme — ne pas entamer avant validation R1/R2)
+- **Assistant vocal « appel → devis »** (idée Tom, 2026-07-10) : agent IA qui **répond au
+  client à la place de l'artisan** quand il est sur chantier, donne une **fourchette sur SES
+  prix** (via catalogue), et **retranscrit l'appel en lead structuré + devis pré-rempli**.
+  3e input du moteur (après texte/photo) = un simple *adapter d'entrée*. Arme d'acquisition +
+  rétention. Livrer progressivement : v0 missed-call→SMS, v1 transcription messagerie, v2 voix
+  temps réel. Garde-fous : fourchettes only (jamais de devis ferme), annonce RGPD, feature Pro.
