@@ -107,9 +107,11 @@ function formatCataloguePourPrompt(
     lines.push(`### ${categorie}`);
     for (const p of items.filter((x) => x.actif)) {
       // Prix MO calculé si non forcé
+      // Prix explicite prioritaire ; sinon calcul via le taux horaire s'il est
+      // renseigné (> 0). Sans prix ni taux exploitable → « prix à définir » (jamais 0€).
       const prixMo =
         p.prix_mo_unitaire_ht ??
-        (p.temps_minutes_par_unite
+        (p.temps_minutes_par_unite && tauxHoraire > 0
           ? Math.round((tauxHoraire * (p.temps_minutes_par_unite / 60)) * 100) / 100
           : null);
 

@@ -19,9 +19,14 @@ N'y consigner que ce que le code / l'historique git ne montre pas déjà.
 - Modèle + budgets IA centralisés dans `src/lib/ai/config.ts` (source unique).
 
 ## Produit / architecture
-- **Le wedge s'active tout seul** : `generate.ts` bascule sur `buildSystemPromptPlaquiste`
-  (prix réels) dès que `profile.taux_horaire` est renseigné **et** le catalogue non vide ;
-  sinon prompt générique (prix marché). Remplir le catalogue = allumer le wedge.
+- **Le wedge s'active dès que le catalogue est non vide** : `generate.ts` bascule sur
+  `buildSystemPromptPlaquiste` (prix réels). Le taux horaire n'est **plus requis** (corrigé
+  2026-07-11) — les prestations importées portent déjà leur prix ; le taux ne sert qu'à
+  calculer le prix des prestations à *temps* seul. Catalogue vide → prompt générique.
+- 🐛 **Bug corrigé (2026-07-11)** : le gate exigeait `taux_horaire && catalogue>0` → un artisan
+  qui importait ses prix **sans** renseigner son taux obtenait des **prix génériques** (symptôme
+  Tom : « les prix ne sont pas repris »). Fix : gate sur `catalogue.length>0` seul + `tauxHoraire ?? 0`
+  + guard `formatCataloguePourPrompt` (pas de 0€) + `prompts.test.ts` de régression.
 - Invariant : **l'IA ne calcule jamais les totaux** (`computeTotals` serveur, après validation Zod).
 - Services optionnels (Resend/Stripe/Upstash/Sentry) : **skip-gracieux obligatoire**, jamais de crash sur variable absente (`src/lib/env.ts`).
 
