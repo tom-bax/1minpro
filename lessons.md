@@ -38,6 +38,12 @@ N'y consigner que ce que le code / l'historique git ne montre pas déjà.
 - **Middleware racine (`middleware.ts`)** : Edge Runtime — ne jamais importer `@/lib/...` dedans
   (logique inline). Gotcha connu côté vault.
 
+## Limites de l'agent
+- **Pas de smoke-test end-to-end** : `.env.local` local = placeholders (Supabase/Anthropic) →
+  l'agent vérifie build (CI) + tsc + lint + tests unitaires, mais **ne peut pas** exercer le
+  parcours réel (auth, génération, DB). Le smoke-test live reste une action manuelle de Tom
+  (ou via preview Vercel avec vrais env).
+
 ## Coût IA
 - `formatCataloguePourPrompt()` injecte **tout** le catalogue actif à chaque génération
   (~1000-1500 tokens si 30 prestations). Filtre contextuel prévu (BACKLOG C1).
