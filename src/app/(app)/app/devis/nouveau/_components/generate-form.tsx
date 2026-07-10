@@ -144,7 +144,9 @@ export function GenerateForm({ metier }: Props) {
   function handleSave() {
     if (!editedDevis) return;
     startSaving(async () => {
-      const result = await saveDevis(editedDevis);
+      // On passe la proposition IA d'origine (`devis`) pour mesurer l'écart avec les
+      // prix validés par l'artisan — carburant du calibrage « TES prix ».
+      const result = await saveDevis(editedDevis, undefined, { propositionIA: devis });
       if (result && !result.success) {
         toast.error(result.error);
       }

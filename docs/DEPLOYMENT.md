@@ -16,8 +16,10 @@ Scripts idempotents (`if not exists` / `create or replace`), ré-exécutables sa
 |---|---|---|
 | `supabase/migrations/004_relances.sql` | Colonnes `relances_count`, `derniere_relance_le` + index | ⏳ à appliquer |
 | `supabase/migrations/005_facturation.sql` | Table `factures`, `facture_compteurs`, `next_facture_numero()`, trigger d'immuabilité, RLS | ⏳ à appliquer |
+| `supabase/migrations/006_prix_observations.sql` | Table `prix_observations` (carburant du calibrage « TES prix ») + index + RLS | ⏳ à appliquer |
 
 > Tant que **005** n'est pas appliquée, les server actions de facturation échoueront (table absente).
+> **006** est optionnelle pour le fonctionnement : sans elle, la sauvegarde de devis marche quand même (le log de prix est skip-gracieux), mais le carburant du flywheel n'est pas collecté.
 
 Vérification post-migration :
 ```sql
@@ -26,6 +28,8 @@ select column_name from information_schema.columns
 select table_name from information_schema.tables
   where table_schema='public' and table_name in ('factures','facture_compteurs');        -- 2 lignes
 select routine_name from information_schema.routines where routine_name='next_facture_numero'; -- 1 ligne
+select table_name from information_schema.tables
+  where table_schema='public' and table_name='prix_observations';                     -- 1 ligne
 ```
 
 ---
