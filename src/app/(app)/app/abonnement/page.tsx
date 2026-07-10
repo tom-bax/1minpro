@@ -99,7 +99,7 @@ export default async function AbonnementPage({
 
       {/* Détail du plan Pro */}
       {!active && (
-        <div className="rounded-2xl border border-primary bg-primary/10/40 p-6">
+        <div className="rounded-2xl border border-primary bg-primary/10 p-6">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
             <h2 className="text-base font-semibold text-foreground">Plan Pro</h2>

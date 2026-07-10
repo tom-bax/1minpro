@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   FileText,
   Plus,
@@ -64,6 +65,14 @@ export default async function DashboardPage() {
   }
 
   const onboarding = await getOnboardingStatus();
+
+  // First-run : un compte totalement vierge (aucun taux, aucun catalogue, aucun
+  // devis) est routé directement vers l'onboarding, pour ne jamais démarrer sur
+  // un dashboard vide ni générer un premier devis avec des prix génériques.
+  // Dès qu'une étape est faite, l'artisan retrouve son dashboard (+ nudge).
+  if (onboarding && onboarding.doneCount === 0) {
+    redirect("/app/demarrer");
+  }
 
   // Aucun devis encore : garder un accueil engageant plutôt que des zéros.
   if (stats.nbDevis === 0) {
