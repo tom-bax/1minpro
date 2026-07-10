@@ -24,9 +24,9 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
   fallback anti-agressif) câblé dans `generate.ts`. N'injecte que les prestations pertinentes.
 
 ## Lot D — Verrouillage MVP
-- [ ] **D1** — Passe de vérification DoD : build+lint+tsc+tests verts sur `master`, CI verte.
-- [ ] **D2** — Déploiement **preview** + smoke test du parcours de bout en bout (SPEC).
-- [ ] **D3** — Mettre à jour `docs/DEPLOYMENT.md` + `README` si besoin ; script migrations consolidé référencé.
+- [x] **D1** — Master vert : 139 tests, `tsc`/lint 0, **CI `quality` verte** (build inclus) sur chaque commit mergé.
+- [~] **D2** — Smoke test **de bout en bout** : requiert les identifiants prod (Supabase/Anthropic) — le `.env.local` local est en placeholders, l'agent **ne peut pas** le faire. Checklist manuelle fournie au rapport ; Vercel déploie une preview à chaque push.
+- [x] **D3** — `README` pointe SPEC/BACKLOG/lessons/docs ; `docs/DEPLOYMENT.md` liste 004/005/006 + vérif.
 
 > Après MVP (post-DoD, ne pas entamer sans nouveau GO) : flow first-run à l'inscription
 > (redirect), freemium-entonnoir, photo→devis mis en avant landing, abstraction « métier-pack ».

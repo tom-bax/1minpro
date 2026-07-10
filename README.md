@@ -2,6 +2,12 @@
 
 SaaS de génération de devis IA pour artisans du bâtiment.
 
+## Documentation
+- [`SPEC.md`](SPEC.md) — périmètre MVP, utilisateur cible, **Definition of Done**.
+- [`BACKLOG.md`](BACKLOG.md) — items priorisés, cochés au fil des merges.
+- [`lessons.md`](lessons.md) — leçons de session (à relire avant de coder).
+- [`docs/`](docs/) — architecture, roadmap, concurrence, **déploiement & étapes manuelles**.
+
 ## Stack
 
 - **Framework** : Next.js 15 App Router + TypeScript strict
