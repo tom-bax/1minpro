@@ -15,6 +15,7 @@ import {
 import { determineTvaRate, type TypeBatiment, type TypeTravaux } from "@/lib/tva/rules";
 import { canCreateDevis, TRIAL_DEVIS_LIMIT } from "@/lib/billing/subscription";
 import type { PrestationCatalogue } from "@/types/catalogue";
+import { filterPrestationsByContext } from "@/lib/ai/catalogue-filter";
 
 export type GenerateInput = {
   description: string;
@@ -92,6 +93,8 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
   });
 
   let systemPrompt: string;
+  // Nombre de prestations réellement injectées au prompt (pour le log de coût).
+  let prestationsInjectees = 0;
 
   if (profile?.taux_horaire && catalogue.prestations.length > 0) {
     // Prompt plaquiste calibré avec catalogue réel
@@ -102,7 +105,14 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
       margeMateriauxPct: profile.marge_materiaux_pct ?? profile.marge_default ?? 20,
       tvaSuggestion,
     };
-    systemPrompt = buildSystemPromptPlaquiste(artisanCtx, catalogue);
+    // Filtre contextuel : n'injecter que les prestations pertinentes au chantier
+    // (réduit fortement les tokens système). Fallback = tout le catalogue si le
+    // filtre serait trop agressif — la règle « ne jamais inventer de prix » borne le risque.
+    const catalogueContextuel: CatalogueContext = {
+      prestations: filterPrestationsByContext(catalogue.prestations, ctx.description),
+    };
+    prestationsInjectees = catalogueContextuel.prestations.length;
+    systemPrompt = buildSystemPromptPlaquiste(artisanCtx, catalogueContextuel);
   } else {
     // Fallback générique (catalogue pas encore chargé)
     const metierCtx = profile?.metier ? `L'artisan est ${profile.metier}.` : "";
@@ -209,7 +219,7 @@ Règles :
       status: "success",
     });
 
-    console.log(`[generateDevis] user=${user.id.slice(0, 8)} tokens=${inputTokens}+${outputTokens} remaining=${remaining} catalogue=${catalogue.prestations.length} prestations`);
+    console.log(`[generateDevis] user=${user.id.slice(0, 8)} tokens=${inputTokens}+${outputTokens} remaining=${remaining} catalogue=${catalogue.prestations.length} injectées=${prestationsInjectees}`);
 
     return { success: true, devis, inputTokens, outputTokens };
   } catch (err) {
