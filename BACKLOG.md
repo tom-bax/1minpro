@@ -43,5 +43,15 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
   « devis IA calibré sur tes prix » (le moat) + contraste « pas une bibliothèque générique » ;
   « 1 minute » / vitesse rétrogradés en support. Reste de la landing déjà cohérent (non touché).
 
-> Après MVP (post-DoD) : freemium-entonnoir, mesure du taux d'édition des prix (R2/R3),
-> abstraction « métier-pack ».
+## Lot H — Freemium-entonnoir (Pari 1 monétisation)
+- [x] **H1** — Offre gratuite = **3 devis IA / mois** (compteur mensuel calendaire, auto-reset)
+  + **2 modifications IA / devis** ; Pro (`active`) = illimité. Décidé par Tom (2026-07-10).
+- [x] **H2** — Logique pure : `FREE_DEVIS_PER_MONTH`, `FREE_MODIFS_PER_DEVIS`, `canCreateDevis`
+  (mensuel), `canModifyDevis`. 14 tests.
+- [x] **H3** — Gating : `generate.ts` (compteur mensuel) ; route chat (bloque l'*apply* au-delà
+  de 2 modifs, avant l'appel Anthropic ; aperçus/questions libres). Ownership vérifié avant.
+- [x] **H4** — Copie : tarifs (« 3 devis/mois », « 2 modifs/devis », plan « Gratuit »),
+  page abonnement (compteur mensuel + libellés), `planLabel` → « Gratuit ».
+
+> Après MVP (post-DoD) : mesure du taux d'édition des prix (R2/R3), abstraction « métier-pack »,
+> paiement d'acompte en ligne, Factur-X.
