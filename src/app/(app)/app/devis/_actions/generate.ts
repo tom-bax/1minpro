@@ -103,13 +103,16 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
   // Nombre de prestations réellement injectées au prompt (pour le log de coût).
   let prestationsInjectees = 0;
 
-  if (profile?.taux_horaire && catalogue.prestations.length > 0) {
-    // Prompt plaquiste calibré avec catalogue réel
+  if (catalogue.prestations.length > 0) {
+    // Prompt plaquiste calibré sur le catalogue réel.
+    // Le catalogue non vide SUFFIT à activer le calibrage : les prestations importées
+    // portent déjà leur prix (`prix_mo_unitaire_ht`). Le taux horaire n'est qu'un
+    // fallback pour CALCULER le prix MO des prestations qui n'ont qu'un temps.
     const artisanCtx: ArtisanContext = {
-      raisonSociale: profile.raison_sociale ?? "L'artisan",
-      metier: profile.metier ?? "plaquiste",
-      tauxHoraire: profile.taux_horaire,
-      margeMateriauxPct: profile.marge_materiaux_pct ?? profile.marge_default ?? 20,
+      raisonSociale: profile?.raison_sociale ?? "L'artisan",
+      metier: profile?.metier ?? "plaquiste",
+      tauxHoraire: profile?.taux_horaire ?? 0,
+      margeMateriauxPct: profile?.marge_materiaux_pct ?? profile?.marge_default ?? 20,
       tvaSuggestion,
     };
     // Filtre contextuel : n'injecter que les prestations pertinentes au chantier
@@ -121,7 +124,7 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
     prestationsInjectees = catalogueContextuel.prestations.length;
     systemPrompt = buildSystemPromptPlaquiste(artisanCtx, catalogueContextuel);
   } else {
-    // Fallback générique (catalogue pas encore chargé)
+    // Fallback générique : catalogue vide → prix de marché (pas encore « TES prix »)
     const metierCtx = profile?.metier ? `L'artisan est ${profile.metier}.` : "";
     const tvaSuggestionStr = `TVA par défaut : ${tvaSuggestion.taux}% (${tvaSuggestion.baseJuridique}).`;
     systemPrompt = `Tu es un assistant expert en devis pour artisans du bâtiment français.
