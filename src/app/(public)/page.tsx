@@ -15,9 +15,9 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://1minpro.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "1minpro — Le devis en 1 minute avec l'IA, pour les artisans du bâtiment",
+  title: "1minpro — Le devis IA calibré sur tes prix, depuis une photo",
   description:
-    "Génère un devis professionnel en 1 minute depuis une photo de ton chantier. Devis IA calibré sur tes prix, signature en ligne, relances et facturation conforme. Essai gratuit, sans carte bancaire.",
+    "Le seul devis IA chiffré sur tes prix réels — pas une bibliothèque générique. Photographie ton chantier : devis pro en 1 minute, signé et facturé (conforme 2026). Essai gratuit, sans carte bancaire.",
   keywords: [
     "logiciel devis bâtiment",
     "devis IA artisan",
@@ -32,15 +32,15 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     url: SITE_URL,
     siteName: "1minpro",
-    title: "1minpro — Le devis en 1 minute avec l'IA",
+    title: "1minpro — Le devis IA calibré sur tes prix",
     description:
-      "Photo du chantier → devis pro chiffré en 1 minute. Signature en ligne, relances, facturation conforme. Essai gratuit.",
+      "Devis IA chiffré sur tes prix réels (pas un tarif générique), depuis une photo. Signé, facturé, conforme 2026. Essai gratuit.",
     images: [{ url: "/brand/app-icon-teal.png", width: 100, height: 100, alt: "1minpro" }],
   },
   twitter: {
     card: "summary",
-    title: "1minpro — Le devis en 1 minute avec l'IA",
-    description: "Photo du chantier → devis pro en 1 minute. Pour les artisans du bâtiment.",
+    title: "1minpro — Le devis IA calibré sur tes prix",
+    description: "Photo du chantier → devis pro chiffré sur tes prix réels. Pour les artisans du bâtiment.",
     images: ["/brand/app-icon-teal.png"],
   },
 };
@@ -57,7 +57,7 @@ function JsonLd() {
         operatingSystem: "Web",
         url: SITE_URL,
         description:
-          "Logiciel de devis et facturation par IA pour les artisans du bâtiment : devis en 1 minute depuis une photo, signature en ligne, relances et facturation conforme.",
+          "Logiciel de devis et facturation par IA pour les artisans du bâtiment : devis calibré sur les prix réels de l'artisan, généré depuis une photo, signature en ligne, relances et facturation conforme 2026.",
         offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
       },
       {

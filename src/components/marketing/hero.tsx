@@ -13,13 +13,13 @@ export function Hero() {
           </span>
 
           <h1 className="mt-6 font-heading text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
-            Le devis en 1 minute, <span className="text-primary">depuis une photo</span>
+            Le devis IA calibré sur <span className="text-primary">tes prix</span>, depuis une photo
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
             Photographie ton chantier : l&apos;IA rédige un devis professionnel chiffré sur{" "}
-            <strong className="font-semibold text-foreground">tes prix</strong>. Envoyé, signé et
-            facturé — sans y passer tes soirées.
+            <strong className="font-semibold text-foreground">tes tarifs réels</strong> — pas une
+            bibliothèque de prix génériques. Envoyé, signé et facturé, sans y passer tes soirées.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
