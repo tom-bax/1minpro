@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { computeOnboardingStatus, type OnboardingStatus } from "@/lib/onboarding";
 
@@ -7,8 +8,11 @@ import { computeOnboardingStatus, type OnboardingStatus } from "@/lib/onboarding
  *
  * `nbPrestations` compte les prestations **actives** pour coller à la condition qui
  * active le prompt calibré dans `generate.ts` (catalogue actif non vide).
+ *
+ * Enveloppé dans `cache()` (React) : le layout **et** la page de la même requête
+ * l'appellent → une seule exécution (les requêtes ne sont pas dupliquées par rendu).
  */
-export async function getOnboardingStatus(): Promise<OnboardingStatus | null> {
+export const getOnboardingStatus = cache(async (): Promise<OnboardingStatus | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -34,4 +38,4 @@ export async function getOnboardingStatus(): Promise<OnboardingStatus | null> {
     nbPrestations: nbPrestations ?? 0,
     nbDevis: nbDevis ?? 0,
   });
-}
+});
