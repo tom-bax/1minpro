@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { computeDevisStats, type DevisStatRow } from "@/lib/devis/stats";
 import { StatCard } from "./_components/stat-card";
+import { getOnboardingStatus } from "@/lib/onboarding-server";
+import { OnboardingBanner } from "@/components/app/onboarding-banner";
 
 const eur = new Intl.NumberFormat("fr-FR", {
   style: "currency",
@@ -61,10 +63,13 @@ export default async function DashboardPage() {
     }
   }
 
+  const onboarding = await getOnboardingStatus();
+
   // Aucun devis encore : garder un accueil engageant plutôt que des zéros.
   if (stats.nbDevis === 0) {
     return (
       <div className="space-y-6">
+        {onboarding ? <OnboardingBanner status={onboarding} context="dashboard" /> : null}
         <div>
           <h1 className="text-2xl font-bold text-foreground">
             Bienvenue, {prenom} 👋
@@ -99,6 +104,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {onboarding ? <OnboardingBanner status={onboarding} context="dashboard" /> : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">

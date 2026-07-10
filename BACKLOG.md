@@ -7,17 +7,17 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
 
 ## Lot A — Consolider l'existant (4 PR ouvertes, CI verte)
 - [x] **A1** — Tokens de marque : **OK en prod** (note vault périmée). `globals.css` @theme + déjà shippé sur `master` + CI verte. Voir `lessons.md`.
-- [ ] **A2** — Merger **#25** (observations de prix) sur `master`, supprimer la branche.
-- [ ] **A3** — Merger **#26** (Sentry) ; résoudre le conflit `docs/DEPLOYMENT.md` avec #25 si présent.
-- [ ] **A4** — Merger **#27** (4 stats dashboard).
-- [ ] **A5** — Merger **#28** (import « TES prix »).
+- [x] **A2** — #25 (observations de prix) mergé, branche supprimée.
+- [x] **A3** — #26 (Sentry) mergé (pas de conflit `DEPLOYMENT.md`, lignes disjointes).
+- [x] **A4** — #27 (4 stats dashboard) mergé.
+- [x] **A5** — #28 (import « TES prix ») mergé. `master` vert : 127 tests, tsc/lint 0.
 
 ## Lot B — First-run flow (feature MVP #1, cœur du wedge)
-- [ ] **B1** — `src/lib/onboarding.ts` (pur, testé) : `computeOnboardingStatus({tauxHoraire, nbPrestations, nbDevis})` → étapes, `isReadyToQuote`, `nextStep`.
-- [ ] **B2** — Page `/app/demarrer` : checklist onboarding (taux horaire → import prix → 1er devis) avec CTA vers `/app/profil` et `/app/prestations`.
-- [ ] **B3** — Garde-fou (non bloquant) sur `/app/devis/nouveau` : bandeau « tes prix ne sont pas configurés → l'IA utilisera des tarifs génériques » quand `!isReadyToQuote`, lien vers `/app/demarrer`.
-- [ ] **B4** — Entrée sidebar « Démarrer » tant que l'onboarding n'est pas complet.
-- [ ] **B5** — Nudge dashboard quand catalogue vide (après #27 mergé) → `/app/demarrer`.
+- [x] **B1** — `src/lib/onboarding.ts` (pur, 5 tests) + `onboarding-server.ts` (`getOnboardingStatus`).
+- [x] **B2** — Page `/app/demarrer` : checklist 3 étapes + barre de progression + CTA.
+- [x] **B3** — Garde-fou non bloquant sur `/app/devis/nouveau` (bannière `context="generation"`).
+- [x] **B4** — Entrée sidebar « Démarrer » (via layout) tant que l'onboarding n'est pas complet.
+- [x] **B5** — Nudge dashboard (bannière `context="dashboard"`, composant réutilisé).
 
 ## Lot C — Qualité du wedge & coût
 - [ ] **C1** — Catalogue contextuel : filtrer les prestations par mots-clés du chantier

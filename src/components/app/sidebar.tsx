@@ -12,6 +12,7 @@ import {
   BookOpen,
   UserCircle,
   CreditCard,
+  Rocket,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -28,7 +29,7 @@ const navItems = [
   { href: "/app/parametres", label: "Paramètres", icon: Settings },
 ];
 
-export function Sidebar() {
+export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
@@ -48,6 +49,20 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 p-3">
+        {showDemarrer && (
+          <Link
+            href="/app/demarrer"
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+              pathname === "/app/demarrer"
+                ? "bg-primary/10 text-primary"
+                : "bg-primary/5 text-primary hover:bg-primary/10"
+            )}
+          >
+            <Rocket className="h-4 w-4" />
+            Démarrer
+          </Link>
+        )}
         {navItems.map((item) => (
           <Link
             key={item.href}
