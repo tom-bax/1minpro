@@ -8,8 +8,9 @@ import { checkRateLimit } from "@/lib/ratelimit";
 import { AI_MODEL, AI_MAX_TOKENS } from "@/lib/ai/config";
 import {
   IMPORT_PRESTATIONS_TOOL_SCHEMA,
-  ParsedPrestationsSchema,
+  RawParsedPrestationsSchema,
   ParsedPrestationSchema,
+  parsePriceFr,
   buildImportPrestationsSystemPrompt,
   MAX_IMPORT_PRESTATIONS,
   IMPORT_TEXT_MIN,
@@ -98,14 +99,30 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
       throw new Error("Aucune prestation structurée renvoyée");
     }
 
-    const parsed = ParsedPrestationsSchema.safeParse(toolBlock.input);
+    const parsed = RawParsedPrestationsSchema.safeParse(toolBlock.input);
     if (!parsed.success) {
       throw Object.assign(new Error("Sortie IA invalide"), { _validation: true });
     }
 
+    // Résolution du prix : le nombre du modèle, sinon parsing FR du prix brut (prix_texte).
+    // Rattrape les formats français que le modèle convertit parfois mal.
+    const prestations: ParsedPrestation[] = parsed.data.prestations.map((p) => ({
+      nom: p.nom,
+      categorie: p.categorie ?? null,
+      unite: p.unite,
+      prix_mo_unitaire_ht: p.prix_mo_unitaire_ht ?? parsePriceFr(p.prix_texte),
+      temps_minutes_par_unite: p.temps_minutes_par_unite ?? null,
+    }));
+
+    // Diagnostic (Vercel logs) : combien de prestations, combien avec un prix résolu.
+    const avecPrix = prestations.filter((p) => p.prix_mo_unitaire_ht != null).length;
+    console.log(
+      `[parsePrestations] user=${user.id.slice(0, 8)} parsed=${prestations.length} avecPrix=${avecPrix}`
+    );
+
     await logRun(supabase, user.id, inputTokens, outputTokens, startedAt, "success");
 
-    return { success: true, prestations: parsed.data.prestations };
+    return { success: true, prestations };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await logRun(supabase, user.id, inputTokens, outputTokens, startedAt, "error", msg);

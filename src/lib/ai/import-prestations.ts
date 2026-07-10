@@ -37,6 +37,42 @@ export const ParsedPrestationsSchema = z.object({
   prestations: z.array(ParsedPrestationSchema).max(MAX_IMPORT_PRESTATIONS),
 });
 
+/**
+ * Extrait un prix numérique d'un fragment texte français : « 24,50 €/m² » → 24.5,
+ * « 35€HT » → 35, « 1 250,00 » → 1250, « à partir de 30 € » → 30. `null` si aucun nombre.
+ * Robuste aux séparateurs FR (espace / point de milliers, virgule décimale).
+ */
+export function parsePriceFr(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const s0 = raw.replace(/[^\d.,]/g, "");
+  if (!s0) return null;
+  const hasDot = s0.includes(".");
+  const hasComma = s0.includes(",");
+  let s = s0;
+  if (hasDot && hasComma) {
+    // Format FR « 1.250,50 » : point = milliers, virgule = décimale.
+    s = s0.replace(/\./g, "").replace(",", ".");
+  } else if (hasComma) {
+    s = s0.replace(",", ".");
+  }
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * Sortie **brute** du modèle : comme `ParsedPrestation`, plus `prix_texte` (le prix tel
+ * qu'écrit). Le serveur résout le prix numérique = `prix_mo_unitaire_ht ?? parsePriceFr(prix_texte)`,
+ * ce qui rattrape les formats français que le modèle convertit mal.
+ */
+export const RawParsedPrestationSchema = ParsedPrestationSchema.extend({
+  prix_texte: z.string().max(60).nullish(),
+});
+export type RawParsedPrestation = z.infer<typeof RawParsedPrestationSchema>;
+
+export const RawParsedPrestationsSchema = z.object({
+  prestations: z.array(RawParsedPrestationSchema).max(MAX_IMPORT_PRESTATIONS),
+});
+
 /** Schéma d'entrée de l'outil Anthropic `import_prestations` (tool_use forcé). */
 export const IMPORT_PRESTATIONS_TOOL_SCHEMA = {
   type: "object" as const,
@@ -66,7 +102,12 @@ export const IMPORT_PRESTATIONS_TOOL_SCHEMA = {
           prix_mo_unitaire_ht: {
             type: "number",
             description:
-              "Prix unitaire HT indiqué. Omettre si aucun prix n'est lisible pour cette ligne.",
+              "Prix unitaire HT en NOMBRE (ex: 24.5). Convertis le format français (24,50 → 24.5). Omettre seulement si la ligne n'a aucun prix.",
+          },
+          prix_texte: {
+            type: "string",
+            description:
+              "Le prix EXACTEMENT tel qu'écrit dans le texte (ex: '24,50 €/m²', '35€HT'). Remplis-le pour CHAQUE ligne qui a un prix — c'est la source de secours si le nombre est mal converti.",
           },
           temps_minutes_par_unite: {
             type: "number",
@@ -89,10 +130,14 @@ On te donne un texte brut, copié depuis un Excel, un Word, un PDF ou un ancien 
 
 ## RÈGLES ABSOLUES
 1. **N'extrais QUE ce qui est présent.** N'invente jamais une prestation ni un prix absent du texte.
-2. **Prix HT.** Considère les prix comme HT, sauf mention « TTC » explicite. Si une ligne n'a aucun prix lisible, laisse le prix vide (ne le devine pas).
+2. **Extrais le prix de CHAQUE ligne qui en a un.** Remplis \`prix_texte\` avec le prix tel qu'écrit (ex: « 24,50 €/m² ») ET \`prix_mo_unitaire_ht\` avec le nombre converti (24.5). Prix HT sauf mention « TTC » explicite. Ne laisse le prix vide QUE si la ligne n'a vraiment aucun chiffre de prix.
 3. **Unité la plus proche** parmi m², ml, u, forfait, h, m³, kg (« m2 » → m², « mètre linéaire » → ml, « pièce »/« unité » → u, « à l'heure » → h).
 4. **Intitulés propres et professionnels**, prêts à figurer sur un devis.
 5. **Catégorise** quand le texte le permet, sinon laisse vide.
 6. **Ignore** en-têtes, totaux, sous-totaux, TVA, remises, mentions légales, coordonnées et tout ce qui n'est pas une prestation.
-7. **Fusionne** les doublons évidents (même prestation répétée).`;
+7. **Fusionne** les doublons évidents (même prestation répétée).
+
+## EXEMPLE
+Ligne : « Pose placo BA13 1 face .......... 24,50 €/m² »
+→ nom: « Fourniture et pose placo BA13 — 1 face », categorie: « Cloisons », unite: « m² », prix_texte: « 24,50 €/m² », prix_mo_unitaire_ht: 24.5`;
 }
