@@ -27,10 +27,11 @@ N'y consigner que ce que le code / l'historique git ne montre pas déjà.
   qui importait ses prix **sans** renseigner son taux obtenait des **prix génériques** (symptôme
   Tom : « les prix ne sont pas repris »). Fix : gate sur `catalogue.length>0` seul + `tauxHoraire ?? 0`
   + guard `formatCataloguePourPrompt` (pas de 0€) + `prompts.test.ts` de régression.
-- **Import prix robuste (2026-07-11)** : le modèle peut omettre / mal convertir un prix FR
-  (« 24,50 €/m² »). L'import capture aussi `prix_texte` (brut) et le résout serveur via
-  `parsePriceFr()` (`prix_mo_unitaire_ht ?? parsePriceFr(prix_texte)`). Diag : log Vercel
-  `[parsePrestations] parsed=N avecPrix=M`.
+- **Import robuste (2026-07-11, recherche formats BTP FR)** : (1) prix — capture `prix_texte`
+  brut + `parsePriceFr()` serveur (gère « 24,50 €/m² », « 1 250,00 », fourchettes → bas) ;
+  (2) **unité** — `normalizeUnite()` (m2/M²/pièce/ML… → barème, défaut « u ») ; (3) **parsing
+  résilient par ligne** — une entrée invalide ne fait plus échouer tout l'import. Diag : log
+  Vercel `[parsePrestations] parsed=N avecPrix=M dropped=K`.
 - Invariant : **l'IA ne calcule jamais les totaux** (`computeTotals` serveur, après validation Zod).
 - Services optionnels (Resend/Stripe/Upstash/Sentry) : **skip-gracieux obligatoire**, jamais de crash sur variable absente (`src/lib/env.ts`).
 

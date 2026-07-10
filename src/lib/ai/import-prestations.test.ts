@@ -4,8 +4,32 @@ import {
   ParsedPrestationSchema,
   buildImportPrestationsSystemPrompt,
   parsePriceFr,
+  normalizeUnite,
   MAX_IMPORT_PRESTATIONS,
 } from "@/lib/ai/import-prestations";
+
+describe("normalizeUnite", () => {
+  it("normalise les variantes vers le barème", () => {
+    expect(normalizeUnite("m2")).toBe("m²");
+    expect(normalizeUnite("M²")).toBe("m²");
+    expect(normalizeUnite("mètre carré")).toBe("m²");
+    expect(normalizeUnite("ML")).toBe("ml");
+    expect(normalizeUnite("mètre linéaire")).toBe("ml");
+    expect(normalizeUnite("m3")).toBe("m³");
+    expect(normalizeUnite("Heure")).toBe("h");
+    expect(normalizeUnite("ens")).toBe("forfait");
+    expect(normalizeUnite("forfait")).toBe("forfait");
+  });
+
+  it("retombe sur « u » pour les pièces/unités et l'inconnu", () => {
+    expect(normalizeUnite("pièce")).toBe("u");
+    expect(normalizeUnite("unité")).toBe("u");
+    expect(normalizeUnite("u")).toBe("u");
+    expect(normalizeUnite("truc")).toBe("u");
+    expect(normalizeUnite("")).toBe("u");
+    expect(normalizeUnite(null)).toBe("u");
+  });
+});
 
 describe("parsePriceFr", () => {
   it("parse les formats français courants", () => {
