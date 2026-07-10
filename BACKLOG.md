@@ -28,5 +28,10 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
 - [~] **D2** — Smoke test **de bout en bout** : requiert les identifiants prod (Supabase/Anthropic) — le `.env.local` local est en placeholders, l'agent **ne peut pas** le faire. Checklist manuelle fournie au rapport ; Vercel déploie une preview à chaque push.
 - [x] **D3** — `README` pointe SPEC/BACKLOG/lessons/docs ; `docs/DEPLOYMENT.md` liste 004/005/006 + vérif.
 
-> Après MVP (post-DoD, ne pas entamer sans nouveau GO) : flow first-run à l'inscription
-> (redirect), freemium-entonnoir, photo→devis mis en avant landing, abstraction « métier-pack ».
+## Lot E — Activation first-run & finitions
+- [x] **E1** — Redirect first-run : un compte vierge (`doneCount === 0`) est routé de `/app`
+  vers `/app/demarrer` — le flow s'auto-déclenche pour tout nouvel artisan (signup/magic link/Google).
+- [x] **E2** — Fix bug UI : `abonnement/page.tsx` `bg-primary/10/40` (classe invalide) → `bg-primary/10`.
+
+> Après MVP (post-DoD) : freemium-entonnoir, photo→devis mis en avant landing,
+> mesure du taux d'édition des prix (R2/R3), abstraction « métier-pack ».
