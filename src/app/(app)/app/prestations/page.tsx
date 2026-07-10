@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PrestationsList } from "./_components/prestations-list";
 import { PrestationForm } from "./_components/prestation-form";
+import { ImportPrestations } from "./_components/import-prestations";
 import type { PrestationCatalogue } from "@/types/catalogue";
 
 export default async function CataloguePage() {
@@ -55,6 +56,8 @@ export default async function CataloguePage() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <ImportPrestations emphasize={(prestations?.length ?? 0) === 0} />
 
       {!tauxHoraire && (
         <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20">

@@ -15,6 +15,8 @@ export const AI_MAX_TOKENS = {
   generateDevis: 4096,
   /** Tour de chat de modification d'un devis existant. */
   chatDevis: 2048,
+  /** Import express : parsing d'une grille tarifaire collée en prestations. */
+  importPrestations: 3072,
 } as const;
 
 /** Nombre max de messages d'historique renvoyés au chat (garde-fou coût). */
