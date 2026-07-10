@@ -3,8 +3,31 @@ import {
   ParsedPrestationsSchema,
   ParsedPrestationSchema,
   buildImportPrestationsSystemPrompt,
+  parsePriceFr,
   MAX_IMPORT_PRESTATIONS,
 } from "@/lib/ai/import-prestations";
+
+describe("parsePriceFr", () => {
+  it("parse les formats français courants", () => {
+    expect(parsePriceFr("24,50 €/m²")).toBe(24.5);
+    expect(parsePriceFr("35€HT")).toBe(35);
+    expect(parsePriceFr("à partir de 30 €")).toBe(30);
+    expect(parsePriceFr("24.50")).toBe(24.5);
+    expect(parsePriceFr("150")).toBe(150);
+  });
+
+  it("gère les séparateurs de milliers", () => {
+    expect(parsePriceFr("1 250,00 €")).toBe(1250);
+    expect(parsePriceFr("1.250,50")).toBe(1250.5);
+  });
+
+  it("renvoie null sans nombre exploitable", () => {
+    expect(parsePriceFr("sur devis")).toBeNull();
+    expect(parsePriceFr("")).toBeNull();
+    expect(parsePriceFr(null)).toBeNull();
+    expect(parsePriceFr(undefined)).toBeNull();
+  });
+});
 
 describe("ParsedPrestationSchema", () => {
   it("accepte une prestation complète", () => {
