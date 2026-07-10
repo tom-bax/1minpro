@@ -8,9 +8,10 @@ import { checkRateLimit } from "@/lib/ratelimit";
 import { AI_MODEL, AI_MAX_TOKENS } from "@/lib/ai/config";
 import {
   IMPORT_PRESTATIONS_TOOL_SCHEMA,
-  RawParsedPrestationsSchema,
+  RawParsedPrestationSchema,
   ParsedPrestationSchema,
   parsePriceFr,
+  normalizeUnite,
   buildImportPrestationsSystemPrompt,
   MAX_IMPORT_PRESTATIONS,
   IMPORT_TEXT_MIN,
@@ -99,25 +100,37 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
       throw new Error("Aucune prestation structurée renvoyée");
     }
 
-    const parsed = RawParsedPrestationsSchema.safeParse(toolBlock.input);
-    if (!parsed.success) {
+    // Parsing résilient PAR LIGNE : une entrée invalide ne fait pas échouer tout l'import.
+    const rawInput = toolBlock.input as { prestations?: unknown[] };
+    const items = Array.isArray(rawInput?.prestations) ? rawInput.prestations : null;
+    if (!items) {
       throw Object.assign(new Error("Sortie IA invalide"), { _validation: true });
     }
 
-    // Résolution du prix : le nombre du modèle, sinon parsing FR du prix brut (prix_texte).
-    // Rattrape les formats français que le modèle convertit parfois mal.
-    const prestations: ParsedPrestation[] = parsed.data.prestations.map((p) => ({
-      nom: p.nom,
-      categorie: p.categorie ?? null,
-      unite: p.unite,
-      prix_mo_unitaire_ht: p.prix_mo_unitaire_ht ?? parsePriceFr(p.prix_texte),
-      temps_minutes_par_unite: p.temps_minutes_par_unite ?? null,
-    }));
+    let dropped = 0;
+    const prestations: ParsedPrestation[] = [];
+    for (const item of items.slice(0, MAX_IMPORT_PRESTATIONS)) {
+      const r = RawParsedPrestationSchema.safeParse(item);
+      if (!r.success) {
+        dropped += 1;
+        continue;
+      }
+      const p = r.data;
+      prestations.push({
+        nom: p.nom,
+        categorie: p.categorie ?? null,
+        // Unité normalisée (m2/M²/pièce… → barème) — jamais d'échec sur l'unité.
+        unite: normalizeUnite(p.unite),
+        // Prix : nombre du modèle, sinon parsing FR du prix brut (prix_texte).
+        prix_mo_unitaire_ht: p.prix_mo_unitaire_ht ?? parsePriceFr(p.prix_texte),
+        temps_minutes_par_unite: p.temps_minutes_par_unite ?? null,
+      });
+    }
 
-    // Diagnostic (Vercel logs) : combien de prestations, combien avec un prix résolu.
+    // Diagnostic (Vercel logs) : combien parsées, combien avec prix, combien ignorées.
     const avecPrix = prestations.filter((p) => p.prix_mo_unitaire_ht != null).length;
     console.log(
-      `[parsePrestations] user=${user.id.slice(0, 8)} parsed=${prestations.length} avecPrix=${avecPrix}`
+      `[parsePrestations] user=${user.id.slice(0, 8)} parsed=${prestations.length} avecPrix=${avecPrix} dropped=${dropped}`
     );
 
     await logRun(supabase, user.id, inputTokens, outputTokens, startedAt, "success");

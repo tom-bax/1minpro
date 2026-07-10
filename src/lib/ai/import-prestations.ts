@@ -59,12 +59,38 @@ export function parsePriceFr(raw: string | null | undefined): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+export type Unite = (typeof UNITES)[number];
+
 /**
- * Sortie **brute** du modèle : comme `ParsedPrestation`, plus `prix_texte` (le prix tel
- * qu'écrit). Le serveur résout le prix numérique = `prix_mo_unitaire_ht ?? parsePriceFr(prix_texte)`,
- * ce qui rattrape les formats français que le modèle convertit mal.
+ * Normalise une unité écrite librement (« m2 », « M² », « ML », « pièce », « ens »…)
+ * vers le barème `UNITES`. Défaut « u » si inconnue — l'artisan corrige à la revue.
+ * Évite qu'une unité hors barème fasse échouer l'import entier.
+ */
+export function normalizeUnite(raw: string | null | undefined): Unite {
+  const s = (raw ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "") // accents
+    .replace(/²/g, "2")
+    .replace(/³/g, "3")
+    .replace(/[\s.]/g, ""); // espaces, points
+  if (["m2", "metrecarre", "metrecarres"].includes(s)) return "m²";
+  if (["m3", "metrecube", "metrecubes"].includes(s)) return "m³";
+  if (["ml", "metrelineaire", "metrelin", "metreslineaires"].includes(s)) return "ml";
+  if (["h", "heure", "heures", "hr", "hres"].includes(s)) return "h";
+  if (["kg", "kilo", "kilos", "kilogramme", "kilogrammes"].includes(s)) return "kg";
+  if (["forfait", "ft", "ff", "fft", "ens", "ensemble", "lot", "global"].includes(s))
+    return "forfait";
+  return "u"; // u, unite, piece, pce, pc, qte… et tout le reste
+}
+
+/**
+ * Sortie **brute** du modèle : comme `ParsedPrestation`, mais `unite` acceptée librement
+ * (normalisée serveur) et `prix_texte` (le prix tel qu'écrit). Le serveur résout le prix =
+ * `prix_mo_unitaire_ht ?? parsePriceFr(prix_texte)` — rattrape les formats FR mal convertis.
  */
 export const RawParsedPrestationSchema = ParsedPrestationSchema.extend({
+  unite: z.string().min(1),
   prix_texte: z.string().max(60).nullish(),
 });
 export type RawParsedPrestation = z.infer<typeof RawParsedPrestationSchema>;
@@ -130,7 +156,7 @@ On te donne un texte brut, copié depuis un Excel, un Word, un PDF ou un ancien 
 
 ## RÈGLES ABSOLUES
 1. **N'extrais QUE ce qui est présent.** N'invente jamais une prestation ni un prix absent du texte.
-2. **Extrais le prix de CHAQUE ligne qui en a un.** Remplis \`prix_texte\` avec le prix tel qu'écrit (ex: « 24,50 €/m² ») ET \`prix_mo_unitaire_ht\` avec le nombre converti (24.5). Prix HT sauf mention « TTC » explicite. Ne laisse le prix vide QUE si la ligne n'a vraiment aucun chiffre de prix.
+2. **Extrais le prix de CHAQUE ligne qui en a un.** Remplis \`prix_texte\` avec le prix tel qu'écrit (ex: « 24,50 €/m² ») ET \`prix_mo_unitaire_ht\` avec le nombre converti (24.5). Prix HT sauf mention « TTC » explicite. Si c'est une fourchette (« 30 à 45 € »), prends le prix le plus bas. Ne laisse le prix vide QUE si la ligne n'a vraiment aucun chiffre de prix.
 3. **Unité la plus proche** parmi m², ml, u, forfait, h, m³, kg (« m2 » → m², « mètre linéaire » → ml, « pièce »/« unité » → u, « à l'heure » → h).
 4. **Intitulés propres et professionnels**, prêts à figurer sur un devis.
 5. **Catégorise** quand le texte le permet, sinon laisse vide.
