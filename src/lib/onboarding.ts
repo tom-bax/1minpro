@@ -1,0 +1,87 @@
+/**
+ * First-run onboarding — couche pure (aucune I/O), testable.
+ *
+ * Objectif : qu'un artisan ne génère jamais son premier devis avec des prix
+ * génériques sans le savoir. Le wedge « TES prix » ne s'active que si `taux_horaire`
+ * est renseigné **et** le catalogue non vide (cf. `generate.ts`) → c'est exactement
+ * `isReadyToQuote`. Le statut alimente la page /app/demarrer, le garde-fou de
+ * génération, le nudge dashboard et l'entrée de sidebar.
+ */
+
+export type OnboardingInput = {
+  tauxHoraire: number | null;
+  nbPrestations: number;
+  nbDevis: number;
+};
+
+export type OnboardingStepKey = "taux_horaire" | "catalogue" | "premier_devis";
+
+export type OnboardingStep = {
+  key: OnboardingStepKey;
+  titre: string;
+  description: string;
+  href: string;
+  cta: string;
+  done: boolean;
+};
+
+export type OnboardingStatus = {
+  steps: OnboardingStep[];
+  doneCount: number;
+  total: number;
+  /** Taux horaire + catalogue → la génération chiffrera sur les prix de l'artisan. */
+  isReadyToQuote: boolean;
+  /** Toutes les étapes faites (y compris le 1er devis). */
+  isComplete: boolean;
+  /** Première étape non faite, ou `null` si tout est fait. */
+  nextStep: OnboardingStep | null;
+  progressPct: number;
+};
+
+export function computeOnboardingStatus(input: OnboardingInput): OnboardingStatus {
+  const tauxDone = input.tauxHoraire != null && input.tauxHoraire > 0;
+  const catalogueDone = input.nbPrestations > 0;
+  const devisDone = input.nbDevis > 0;
+
+  const steps: OnboardingStep[] = [
+    {
+      key: "taux_horaire",
+      titre: "Règle ton taux horaire",
+      description:
+        "Il sert à calculer automatiquement le prix de ta main d'œuvre sur chaque devis.",
+      href: "/app/profil",
+      cta: "Renseigner mon taux",
+      done: tauxDone,
+    },
+    {
+      key: "catalogue",
+      titre: "Importe tes prix",
+      description:
+        "Colle ta grille tarifaire : l'IA chiffrera sur TES prix, pas des tarifs génériques.",
+      href: "/app/prestations",
+      cta: "Importer mes prix",
+      done: catalogueDone,
+    },
+    {
+      key: "premier_devis",
+      titre: "Crée ton premier devis",
+      description:
+        "Décris un chantier ou prends une photo — ton premier devis en une minute.",
+      href: "/app/devis/nouveau",
+      cta: "Nouveau devis",
+      done: devisDone,
+    },
+  ];
+
+  const doneCount = steps.filter((s) => s.done).length;
+
+  return {
+    steps,
+    doneCount,
+    total: steps.length,
+    isReadyToQuote: tauxDone && catalogueDone,
+    isComplete: doneCount === steps.length,
+    nextStep: steps.find((s) => !s.done) ?? null,
+    progressPct: Math.round((doneCount / steps.length) * 100),
+  };
+}
