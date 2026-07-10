@@ -33,5 +33,10 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
   vers `/app/demarrer` — le flow s'auto-déclenche pour tout nouvel artisan (signup/magic link/Google).
 - [x] **E2** — Fix bug UI : `abonnement/page.tsx` `bg-primary/10/40` (classe invalide) → `bg-primary/10`.
 
+## Lot F — Durcissement & guide go-live
+- [x] **F1** — `getOnboardingStatus` mémoïsé (`cache()` React) : plus de requêtes dupliquées layout↔page.
+- [x] **F2** — Messages d'erreur import : IA-malformée vs service indispo distingués ; erreurs DB brutes non renvoyées au client.
+- [x] **F3** — `docs/GO-LIVE.md` : checklist prod pas-à-pas (SQL consolidé 004/005/006, env Vercel, smoke-test end-to-end mappé sur la DoD, rollback).
+
 > Après MVP (post-DoD) : freemium-entonnoir, photo→devis mis en avant landing,
 > mesure du taux d'édition des prix (R2/R3), abstraction « métier-pack ».

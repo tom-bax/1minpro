@@ -9,6 +9,7 @@ Point d'entrée unique de la documentation du projet. La racine ne garde que
 | [ROADMAP.md](ROADMAP.md) | Ce qui est livré, en cours, et à venir (priorisé) |
 | [COMPETITION.md](COMPETITION.md) | **Analyse concurrentielle** (Obat, Tolteck, Costructor…), positionnement, wedge |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | **Étapes manuelles** hors-code : migrations DB, variables Vercel, cron, DNS |
+| [GO-LIVE.md](GO-LIVE.md) | **Checklist de mise en prod (~15 min)** : SQL consolidé, env, deploy, smoke-test end-to-end, rollback |
 | [SESSION-WORKFLOW.md](SESSION-WORKFLOW.md) | Workflow de fin de session token-cheap (`npm run preflight` / `wrap`) |
 
 ## Repères rapides
