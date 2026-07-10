@@ -38,5 +38,10 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
 - [x] **F2** — Messages d'erreur import : IA-malformée vs service indispo distingués ; erreurs DB brutes non renvoyées au client.
 - [x] **F3** — `docs/GO-LIVE.md` : checklist prod pas-à-pas (SQL consolidé 004/005/006, env Vercel, smoke-test end-to-end mappé sur la DoD, rollback).
 
-> Après MVP (post-DoD) : freemium-entonnoir, photo→devis mis en avant landing,
-> mesure du taux d'édition des prix (R2/R3), abstraction « métier-pack ».
+## Lot G — Acquisition / positionnement landing
+- [x] **G1** — Landing repositionnée sur le **wedge** : hero + SEO/OG/JSON-LD mènent avec
+  « devis IA calibré sur tes prix » (le moat) + contraste « pas une bibliothèque générique » ;
+  « 1 minute » / vitesse rétrogradés en support. Reste de la landing déjà cohérent (non touché).
+
+> Après MVP (post-DoD) : freemium-entonnoir, mesure du taux d'édition des prix (R2/R3),
+> abstraction « métier-pack ».
