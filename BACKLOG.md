@@ -20,8 +20,8 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
 - [x] **B5** — Nudge dashboard (bannière `context="dashboard"`, composant réutilisé).
 
 ## Lot C — Qualité du wedge & coût
-- [ ] **C1** — Catalogue contextuel : filtrer les prestations par mots-clés du chantier
-  avant `buildSystemPromptPlaquiste()` (pur + tests, fallback « tout si < 2 »). Gain -40/-60 % tokens système. *(source : conseil vault 2026-07-10)*
+- [x] **C1** — Catalogue contextuel : `filterPrestationsByContext` (pur, 7 tests, stemming pluriel,
+  fallback anti-agressif) câblé dans `generate.ts`. N'injecte que les prestations pertinentes.
 
 ## Lot D — Verrouillage MVP
 - [ ] **D1** — Passe de vérification DoD : build+lint+tsc+tests verts sur `master`, CI verte.
