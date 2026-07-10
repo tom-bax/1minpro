@@ -110,9 +110,14 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
     const msg = err instanceof Error ? err.message : String(err);
     await logRun(supabase, user.id, inputTokens, outputTokens, startedAt, "error", msg);
     console.error("[parsePrestations] error:", msg);
+    // Sortie IA mal formée vs erreur de service : message adapté pour orienter l'artisan.
+    const isValidation =
+      err instanceof Error && (err as { _validation?: boolean })._validation === true;
     return {
       success: false,
-      error: "L'analyse a échoué. Vérifie le texte collé et réessaie.",
+      error: isValidation
+        ? "L'IA a mal interprété le texte. Réessaie, ou colle une liste plus simple : une prestation et un prix par ligne."
+        : "L'analyse a échoué (service momentanément indisponible). Réessaie dans un instant.",
     };
   }
 }
@@ -153,7 +158,11 @@ export async function saveParsedPrestations(
   }));
 
   const { error } = await supabase.from("prestations_catalogue").insert(rows);
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    // On logue le détail côté serveur, mais on ne renvoie pas l'erreur DB brute au client.
+    console.error("[saveParsedPrestations] insert échoué:", error.message);
+    return { success: false, error: "Enregistrement impossible. Réessaie dans un instant." };
+  }
 
   revalidatePath("/app/prestations");
   return { success: true, count: rows.length };
