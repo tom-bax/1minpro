@@ -1,6 +1,7 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
+import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { ANTHROPIC_TOOL_INPUT_SCHEMA, DevisContenu, DevisToolOutputSchema } from "@/types/devis";
@@ -246,6 +247,13 @@ Règles :
     });
     console.error("[generateDevis] error:", msg);
     const isValidation = err instanceof Error && (err as { _validation?: boolean })._validation === true;
+    // Observabilité : capture dans Sentry (no-op sans DSN). Une validation (sortie modèle
+    // mal formée) est attendue → tag distinct pour ne pas la traiter comme un incident.
+    Sentry.captureException(err, {
+      tags: { feature: "generate_devis", kind: isValidation ? "validation" : "ai" },
+      user: { id: user.id },
+      extra: { inputTokens, outputTokens, catalogue: catalogue.prestations.length },
+    });
     return isValidation
       ? { success: false, error: "L'IA a renvoyé un devis mal formé. Reformule ta demande et réessaie.", code: "validation" }
       : { success: false, error: "Erreur lors de la génération. Réessaie dans un instant.", code: "ai" };
