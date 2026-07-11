@@ -5,6 +5,7 @@ import {
   buildImportPrestationsSystemPrompt,
   parsePriceFr,
   normalizeUnite,
+  resolveImportedPrestations,
   MAX_IMPORT_PRESTATIONS,
 } from "@/lib/ai/import-prestations";
 
@@ -43,6 +44,14 @@ describe("parsePriceFr", () => {
   it("gère les séparateurs de milliers", () => {
     expect(parsePriceFr("1 250,00 €")).toBe(1250);
     expect(parsePriceFr("1.250,50")).toBe(1250.5);
+    expect(parsePriceFr("1.250")).toBe(1250);
+  });
+
+  it("n'extrait que le PREMIER nombre (unité à chiffre, fourchette)", () => {
+    expect(parsePriceFr("24,50 €/m2")).toBe(24.5); // le « 2 » de m2 ne corrompt pas
+    expect(parsePriceFr("24€/m3")).toBe(24);
+    expect(parsePriceFr("de 35 à 45 €")).toBe(35); // fourchette → prix bas
+    expect(parsePriceFr("35 à 45 €/m²")).toBe(35);
   });
 
   it("renvoie null sans nombre exploitable", () => {
@@ -113,5 +122,36 @@ describe("buildImportPrestationsSystemPrompt", () => {
     const p = buildImportPrestationsSystemPrompt();
     expect(p).toContain("grille tarifaire");
     expect(p).not.toContain("undefined");
+  });
+});
+
+describe("resolveImportedPrestations — pipeline complet (hors extraction modèle)", () => {
+  it("résout prix + unité et ignore les lignes invalides", () => {
+    const raw = [
+      { nom: "Fourniture et pose placo BA13 — 1 face", categorie: "Cloisons", unite: "m2", prix_texte: "24,50 €/m²" },
+      { nom: "Doublage placo + isolant", categorie: "Doublage", unite: "M²", prix_mo_unitaire_ht: 38 },
+      { nom: "Bande à joint", categorie: "Finitions", unite: "ML", prix_texte: "6 €/ml" },
+      { nom: "Pose faux plafond", unite: "pièce", prix_texte: "de 35 à 45 €" },
+      { nom: "Étude sur mesure", unite: "forfait", prix_texte: "sur devis" },
+      { nom: "", unite: "m²", prix_texte: "10 €" }, // nom vide → ignoré
+      "pas un objet", // → ignoré
+    ];
+    const { prestations, dropped } = resolveImportedPrestations(raw);
+
+    expect(dropped).toBe(2);
+    expect(prestations).toHaveLength(5);
+    expect(prestations[0]).toMatchObject({ unite: "m²", prix_mo_unitaire_ht: 24.5 });
+    expect(prestations[1]).toMatchObject({ unite: "m²", prix_mo_unitaire_ht: 38 });
+    expect(prestations[2]).toMatchObject({ unite: "ml", prix_mo_unitaire_ht: 6 });
+    expect(prestations[3]).toMatchObject({ unite: "u", prix_mo_unitaire_ht: 35 }); // pièce→u, fourchette→bas
+    expect(prestations[4].prix_mo_unitaire_ht).toBeNull(); // « sur devis » → null
+  });
+
+  it("plafonne à MAX_IMPORT_PRESTATIONS", () => {
+    const raw = Array.from({ length: MAX_IMPORT_PRESTATIONS + 5 }, (_, i) => ({
+      nom: `P${i}`,
+      unite: "u",
+    }));
+    expect(resolveImportedPrestations(raw).prestations).toHaveLength(MAX_IMPORT_PRESTATIONS);
   });
 });

@@ -8,10 +8,8 @@ import { checkRateLimit } from "@/lib/ratelimit";
 import { AI_MODEL, AI_MAX_TOKENS } from "@/lib/ai/config";
 import {
   IMPORT_PRESTATIONS_TOOL_SCHEMA,
-  RawParsedPrestationSchema,
   ParsedPrestationSchema,
-  parsePriceFr,
-  normalizeUnite,
+  resolveImportedPrestations,
   buildImportPrestationsSystemPrompt,
   MAX_IMPORT_PRESTATIONS,
   IMPORT_TEXT_MIN,
@@ -100,32 +98,15 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
       throw new Error("Aucune prestation structurée renvoyée");
     }
 
-    // Parsing résilient PAR LIGNE : une entrée invalide ne fait pas échouer tout l'import.
+    // Parsing résilient PAR LIGNE (logique pure, testée) : une entrée invalide est ignorée,
+    // l'unité est normalisée, le prix résolu (nombre modèle ou parsing FR du texte brut).
     const rawInput = toolBlock.input as { prestations?: unknown[] };
     const items = Array.isArray(rawInput?.prestations) ? rawInput.prestations : null;
     if (!items) {
       throw Object.assign(new Error("Sortie IA invalide"), { _validation: true });
     }
 
-    let dropped = 0;
-    const prestations: ParsedPrestation[] = [];
-    for (const item of items.slice(0, MAX_IMPORT_PRESTATIONS)) {
-      const r = RawParsedPrestationSchema.safeParse(item);
-      if (!r.success) {
-        dropped += 1;
-        continue;
-      }
-      const p = r.data;
-      prestations.push({
-        nom: p.nom,
-        categorie: p.categorie ?? null,
-        // Unité normalisée (m2/M²/pièce… → barème) — jamais d'échec sur l'unité.
-        unite: normalizeUnite(p.unite),
-        // Prix : nombre du modèle, sinon parsing FR du prix brut (prix_texte).
-        prix_mo_unitaire_ht: p.prix_mo_unitaire_ht ?? parsePriceFr(p.prix_texte),
-        temps_minutes_par_unite: p.temps_minutes_par_unite ?? null,
-      });
-    }
+    const { prestations, dropped } = resolveImportedPrestations(items);
 
     // Diagnostic (Vercel logs) : combien parsées, combien avec prix, combien ignorées.
     const avecPrix = prestations.filter((p) => p.prix_mo_unitaire_ht != null).length;

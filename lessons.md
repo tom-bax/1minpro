@@ -28,10 +28,13 @@ N'y consigner que ce que le code / l'historique git ne montre pas déjà.
   Tom : « les prix ne sont pas repris »). Fix : gate sur `catalogue.length>0` seul + `tauxHoraire ?? 0`
   + guard `formatCataloguePourPrompt` (pas de 0€) + `prompts.test.ts` de régression.
 - **Import robuste (2026-07-11, recherche formats BTP FR)** : (1) prix — capture `prix_texte`
-  brut + `parsePriceFr()` serveur (gère « 24,50 €/m² », « 1 250,00 », fourchettes → bas) ;
-  (2) **unité** — `normalizeUnite()` (m2/M²/pièce/ML… → barème, défaut « u ») ; (3) **parsing
-  résilient par ligne** — une entrée invalide ne fait plus échouer tout l'import. Diag : log
-  Vercel `[parsePrestations] parsed=N avecPrix=M dropped=K`.
+  brut + `parsePriceFr()` serveur qui n'extrait que le **premier nombre** (« 24€/m2 » → 24,
+  « 35 à 45 € » → 35 ; ne PAS strip-and-concat, ça corrompait le prix) ; (2) **unité** —
+  `normalizeUnite()` (m2/M²/pièce/ML… → barème, défaut « u ») ; (3) **parsing résilient par
+  ligne** via `resolveImportedPrestations()` (pure, testée sur grille sale) — une entrée
+  invalide ne casse plus tout l'import. Diag : log Vercel `[parsePrestations] parsed=N avecPrix=M dropped=K`.
+  Leçon méta : **tester la logique pure sur des inputs réalistes « sales » attrape les bugs**
+  que les tests « propres » ratent.
 - Invariant : **l'IA ne calcule jamais les totaux** (`computeTotals` serveur, après validation Zod).
 - Services optionnels (Resend/Stripe/Upstash/Sentry) : **skip-gracieux obligatoire**, jamais de crash sur variable absente (`src/lib/env.ts`).
 

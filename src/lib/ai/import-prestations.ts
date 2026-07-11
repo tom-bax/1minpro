@@ -44,16 +44,21 @@ export const ParsedPrestationsSchema = z.object({
  */
 export function parsePriceFr(raw: string | null | undefined): number | null {
   if (!raw) return null;
-  const s0 = raw.replace(/[^\d.,]/g, "");
-  if (!s0) return null;
-  const hasDot = s0.includes(".");
-  const hasComma = s0.includes(",");
-  let s = s0;
+  // Isole le PREMIER nombre (le prix) et ignore l'unité, la fourchette et le texte qui
+  // suivent : « 24,50 €/m² » → 24.5, « 24€/m2 » → 24, « de 35 à 45 € » → 35, « 6 €/ml » → 6.
+  const m = raw.match(/\d[\d\s.,]*/);
+  if (!m) return null;
+  let s = m[0].replace(/\s/g, "").replace(/[.,]$/, ""); // milliers FR + séparateur traînant
+  const hasDot = s.includes(".");
+  const hasComma = s.includes(",");
   if (hasDot && hasComma) {
-    // Format FR « 1.250,50 » : point = milliers, virgule = décimale.
-    s = s0.replace(/\./g, "").replace(",", ".");
+    s = s.replace(/\./g, "").replace(",", "."); // « 1.250,50 » → 1250.50
   } else if (hasComma) {
-    s = s0.replace(",", ".");
+    s = s.replace(",", "."); // décimale FR
+  } else if (hasDot) {
+    // Un seul point : milliers (« 1.250 » → 1250) si 3 chiffres après, sinon décimale (« 24.50 »).
+    const parts = s.split(".");
+    if (parts.length === 2 && parts[1].length === 3) s = parts.join("");
   }
   const n = Number(s);
   return Number.isFinite(n) && n >= 0 ? n : null;
@@ -98,6 +103,36 @@ export type RawParsedPrestation = z.infer<typeof RawParsedPrestationSchema>;
 export const RawParsedPrestationsSchema = z.object({
   prestations: z.array(RawParsedPrestationSchema).max(MAX_IMPORT_PRESTATIONS),
 });
+
+/**
+ * Résout la sortie **brute** du modèle en prestations prêtes à sauvegarder — **pur, testable**.
+ * Par ligne : valide (ignore si invalide → `dropped`), normalise l'unité, résout le prix
+ * (`prix_mo_unitaire_ht ?? parsePriceFr(prix_texte)`). Plafonné à `MAX_IMPORT_PRESTATIONS`.
+ * Prouve tout le pipeline d'import sauf l'extraction du modèle (non testable hors ligne).
+ */
+export function resolveImportedPrestations(rawItems: unknown[]): {
+  prestations: ParsedPrestation[];
+  dropped: number;
+} {
+  let dropped = 0;
+  const prestations: ParsedPrestation[] = [];
+  for (const item of rawItems.slice(0, MAX_IMPORT_PRESTATIONS)) {
+    const r = RawParsedPrestationSchema.safeParse(item);
+    if (!r.success) {
+      dropped += 1;
+      continue;
+    }
+    const p = r.data;
+    prestations.push({
+      nom: p.nom,
+      categorie: p.categorie ?? null,
+      unite: normalizeUnite(p.unite),
+      prix_mo_unitaire_ht: p.prix_mo_unitaire_ht ?? parsePriceFr(p.prix_texte),
+      temps_minutes_par_unite: p.temps_minutes_par_unite ?? null,
+    });
+  }
+  return { prestations, dropped };
+}
 
 /** Schéma d'entrée de l'outil Anthropic `import_prestations` (tool_use forcé). */
 export const IMPORT_PRESTATIONS_TOOL_SCHEMA = {
