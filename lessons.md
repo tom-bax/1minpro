@@ -35,6 +35,12 @@ N'y consigner que ce que le code / l'historique git ne montre pas déjà.
   invalide ne casse plus tout l'import. Diag : log Vercel `[parsePrestations] parsed=N avecPrix=M dropped=K`.
   Leçon méta : **tester la logique pure sur des inputs réalistes « sales » attrape les bugs**
   que les tests « propres » ratent.
+- **Test d'intégration `wedge-chain.test.ts` (2026-07-11)** : coud onboarding→import→catalogue→
+  filtre→prompt calibré→totaux (seules les 2 frontières IA simulées). En le concevant, trouvé
+  une incohérence : `onboarding.isReadyToQuote` exigeait le taux horaire alors que `generate.ts`
+  (depuis #38) chiffre sur le catalogue seul → le bandeau « prix non configurés » mentait.
+  Corrigé : `isReadyToQuote = catalogueDone`. **Les tests d'intégration attrapent les contrats
+  cassés entre unités, que les tests unitaires (verts chacun) ratent.**
 - Invariant : **l'IA ne calcule jamais les totaux** (`computeTotals` serveur, après validation Zod).
 - Services optionnels (Resend/Stripe/Upstash/Sentry) : **skip-gracieux obligatoire**, jamais de crash sur variable absente (`src/lib/env.ts`).
 
