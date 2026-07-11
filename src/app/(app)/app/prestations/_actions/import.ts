@@ -1,6 +1,7 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
+import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -124,6 +125,11 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
     // Sortie IA mal formée vs erreur de service : message adapté pour orienter l'artisan.
     const isValidation =
       err instanceof Error && (err as { _validation?: boolean })._validation === true;
+    // Observabilité : capture dans Sentry (no-op sans DSN).
+    Sentry.captureException(err, {
+      tags: { feature: "import_prestations", kind: isValidation ? "validation" : "ai" },
+      user: { id: user.id },
+    });
     return {
       success: false,
       error: isValidation
@@ -172,6 +178,10 @@ export async function saveParsedPrestations(
   if (error) {
     // On logue le détail côté serveur, mais on ne renvoie pas l'erreur DB brute au client.
     console.error("[saveParsedPrestations] insert échoué:", error.message);
+    Sentry.captureException(new Error(`saveParsedPrestations insert: ${error.message}`), {
+      tags: { feature: "import_prestations", kind: "db" },
+      user: { id: user.id },
+    });
     return { success: false, error: "Enregistrement impossible. Réessaie dans un instant." };
   }
 
