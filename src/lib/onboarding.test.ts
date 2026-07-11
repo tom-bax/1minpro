@@ -25,6 +25,14 @@ describe("computeOnboardingStatus", () => {
     expect(s.progressPct).toBe(67);
   });
 
+  it("catalogue rempli SANS taux horaire : déjà prêt à chiffrer sur SES prix (#38)", () => {
+    // Aligné sur generate.ts : le catalogue non vide suffit à activer le calibrage.
+    const s = computeOnboardingStatus({ tauxHoraire: null, nbPrestations: 8, nbDevis: 0 });
+    expect(s.isReadyToQuote).toBe(true);
+    expect(s.steps[0].done).toBe(false); // le taux reste une étape non faite (recommandée)
+    expect(s.nextStep?.key).toBe("taux_horaire");
+  });
+
   it("tout fait : complet, plus de prochaine étape", () => {
     const s = computeOnboardingStatus({ tauxHoraire: 45, nbPrestations: 12, nbDevis: 3 });
     expect(s.isComplete).toBe(true);

@@ -29,7 +29,12 @@ export type OnboardingStatus = {
   steps: OnboardingStep[];
   doneCount: number;
   total: number;
-  /** Taux horaire + catalogue → la génération chiffrera sur les prix de l'artisan. */
+  /**
+   * Catalogue non vide → la génération chiffre sur les prix de l'artisan.
+   * Aligné sur le gate de `generate.ts` (depuis #38, le taux horaire n'est PLUS requis :
+   * les prestations importées portent déjà leur prix). Le taux reste une étape utile
+   * mais ne conditionne pas la capacité à chiffrer sur SES prix.
+   */
   isReadyToQuote: boolean;
   /** Toutes les étapes faites (y compris le 1er devis). */
   isComplete: boolean;
@@ -79,7 +84,7 @@ export function computeOnboardingStatus(input: OnboardingInput): OnboardingStatu
     steps,
     doneCount,
     total: steps.length,
-    isReadyToQuote: tauxDone && catalogueDone,
+    isReadyToQuote: catalogueDone,
     isComplete: doneCount === steps.length,
     nextStep: steps.find((s) => !s.done) ?? null,
     progressPct: Math.round((doneCount / steps.length) * 100),
