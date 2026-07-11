@@ -24,6 +24,20 @@ function toRow(p: ParsedPrestation): Row {
   };
 }
 
+/**
+ * Exemple de grille tarifaire plaquiste (prix réalistes 2026) — inséré en un clic pour
+ * tester/comprendre l'import. Formats volontairement variés (m²/ml/unité/forfait, virgule).
+ */
+const SAMPLE_GRILLE = `Cloison placo BA13 sur ossature 72/48 ....... 32 €/m²
+Doublage placo + isolant (contre-cloison) ... 48 €/m²
+Cloison hydrofuge (pièces humides) .......... 42 €/m²
+Plafond placo sur ossature .................. 45 €/m²
+Isolation laine de verre 100 mm ............. 12,50 €/m²
+Jointoiement 3 passes (prêt à peindre) ...... 9 €/m²
+Bande d'angle saillant ...................... 6,50 €/ml
+Pose trappe de visite alu ................... 65 € l'unité
+Forfait déplacement + protection chantier ... 60 €`;
+
 export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -91,9 +105,10 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
           Import express — « TES prix »
         </CardTitle>
         <CardDescription>
-          Colle ta grille tarifaire (Excel, Word, vieux devis). L&apos;IA la transforme en
-          prestations : c&apos;est ce qui permet à 1minpro de chiffrer sur <strong>tes prix réels</strong>,
-          pas des tarifs génériques.
+          Colle ta <strong>grille tarifaire</strong> — la liste de tes prestations et leurs prix
+          (depuis un Excel, un Word ou un ancien devis). L&apos;IA la range en catalogue : c&apos;est
+          ce qui permet à 1minpro de chiffrer sur <strong>tes prix réels</strong>, pas des tarifs
+          génériques. Pas de grille sous la main ? Clique « Coller un exemple ».
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -109,9 +124,19 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
               className="font-mono text-sm"
             />
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                Astuce : un copier-coller depuis Excel fonctionne très bien.
-              </p>
+              {text.trim().length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setText(SAMPLE_GRILLE)}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Coller un exemple
+                </button>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Astuce : un copier-coller depuis Excel fonctionne très bien.
+                </p>
+              )}
               <Button onClick={analyser} disabled={parsing || text.trim().length < 10} className="gap-2">
                 <Wand2 className="h-4 w-4" />
                 {parsing ? "Analyse…" : "Analyser avec l'IA"}
