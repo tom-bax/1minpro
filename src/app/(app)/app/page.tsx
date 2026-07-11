@@ -13,6 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { computeDevisStats, type DevisStatRow } from "@/lib/devis/stats";
+import { computePrixEditStats, type PrixObservationRow } from "@/lib/devis/prix-edit-stats";
 import { StatCard } from "./_components/stat-card";
 import { getOnboardingStatus } from "@/lib/onboarding-server";
 import { OnboardingBanner } from "@/components/app/onboarding-banner";
@@ -28,6 +29,17 @@ function formatDelai(jours: number): string {
   return `${jours.toFixed(1).replace(".", ",")} j`;
 }
 const plur = (n: number) => (n > 1 ? "s" : "");
+
+/** Libellé de la tuile « Prix corrigés » : porte la TENDANCE (le vrai signal flywheel). */
+function prixEditHintText(s: ReturnType<typeof computePrixEditStats>): string {
+  if (s.editRatePct === null)
+    return "Collecte en cours — l'indicateur s'affiche dès tes premiers devis.";
+  if (s.trend === "improving")
+    return `↓ ${s.recentRatePct} % récemment vs ${s.earlierRatePct} % au début — l'IA apprend tes prix.`;
+  if (s.trend === "worsening")
+    return `↑ en hausse (${s.recentRatePct} % vs ${s.earlierRatePct} %) — à surveiller.`;
+  return "Part des lignes que tu ajustes ; plus ça baisse, plus l'IA connaît tes prix.";
+}
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -50,17 +62,17 @@ export default async function DashboardPage() {
 
   const stats = computeDevisStats((devisRows ?? []) as DevisStatRow[]);
 
-  // Indicateur de flywheel « TES prix » : part des lignes que l'artisan corrige
-  // vs la proposition IA. Skip-gracieux — sans la table (migration 006 non
-  // appliquée) ou sans données, on affiche « — » sans jamais casser la page.
-  let tauxEdition: number | null = null;
+  // Indicateur de flywheel « TES prix » : part des lignes que l'artisan corrige vs la
+  // proposition IA, ET sa TENDANCE (baisse = l'IA apprend). Skip-gracieux — sans la table
+  // (migration 006 non appliquée) ou sans données, la stat s'affiche « — » sans casser la page.
+  let prixEdit = computePrixEditStats([]);
   {
     const { data: obs, error } = await supabase
       .from("prix_observations")
-      .select("edite")
+      .select("edite, ecart_pct, created_at")
       .eq("artisan_id", user!.id);
-    if (!error && obs && obs.length > 0) {
-      tauxEdition = obs.filter((o) => o.edite).length / obs.length;
+    if (!error && obs) {
+      prixEdit = computePrixEditStats(obs as PrixObservationRow[]);
     }
   }
 
@@ -169,12 +181,8 @@ export default async function DashboardPage() {
         accent
         icon={Sparkles}
         label="Prix corrigés vs l'IA"
-        value={tauxEdition === null ? "—" : pct(tauxEdition)}
-        hint={
-          tauxEdition === null
-            ? "Collecte en cours — l'indicateur s'affiche dès tes premiers devis"
-            : "part des lignes que tu ajustes · plus ça baisse, plus l'IA connaît TES prix"
-        }
+        value={prixEdit.editRatePct === null ? "—" : `${prixEdit.editRatePct} %`}
+        hint={prixEditHintText(prixEdit)}
       />
     </div>
   );
