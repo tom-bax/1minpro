@@ -53,8 +53,13 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait · `⛔` bloqué (voir
 - [x] **H4** — Copie : tarifs (« 3 devis/mois », « 2 modifs/devis », plan « Gratuit »),
   page abonnement (compteur mensuel + libellés), `planLabel` → « Gratuit ».
 
-> Après MVP (post-DoD) : mesure du taux d'édition des prix (R2/R3), abstraction « métier-pack »,
-> paiement d'acompte en ligne, Factur-X.
+## Lot I — Instrumentation du flywheel (R2/R3)
+- [x] **I1** — `computePrixEditStats` (pur, 6 tests) : taux d'édition des prix + écart moyen +
+  **tendance** (récent vs début). Tuile dashboard « Prix corrigés vs l'IA » enrichie avec la
+  tendance (« ↓ l'IA apprend tes prix »). Le 1ᵉʳ cadran du flywheel, lisible dès les 1ers devis.
+
+> Après MVP (post-DoD) : abstraction « métier-pack », paiement d'acompte en ligne, Factur-X,
+> assistant vocal (cf. mémoire).
 
 ## 💡 Idées (backlog long terme — ne pas entamer avant validation R1/R2)
 - **Assistant vocal « appel → devis »** (idée Tom, 2026-07-10) : agent IA qui **répond au
