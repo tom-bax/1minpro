@@ -31,7 +31,7 @@ supabase/migrations/    Migrations SQL numérotées (001…)
 | `billing/` | `stripe.ts` (client), `subscription.ts` (gating essai/Pro) | Tier Équipe (sièges, coût horaire par ouvrier) |
 | `tva/` | `rules.ts` — règles légales françaises (5,5 / 10 / 20 %) | Attestation TVA simplifiée signée ; autoliquidation sous-traitance |
 | `supabase/` | `server.ts` (SSR), `client.ts` (browser), `admin.ts` (service_role) | — |
-| racine | `env.ts` (validation paresseuse), `email.ts`, `ratelimit.ts`, `url.ts`, `utils.ts`, `airtable.ts` | `email.ts` → dossier `email/` si les templates se multiplient |
+| racine | `env.ts` (validation paresseuse), `email.ts`, `ratelimit.ts`, `url.ts`, `utils.ts` | `email.ts` → dossier `email/` si les templates se multiplient |
 
 ## Invariants (à ne JAMAIS casser)
 
@@ -44,7 +44,7 @@ supabase/migrations/    Migrations SQL numérotées (001…)
 3. **Modèle IA = `lib/ai/config.ts`.** Un seul endroit pour changer de modèle
    ou de budget tokens. Prompt caching (`cache_control`) obligatoire sur les
    system prompts longs.
-4. **Skip gracieux.** Resend, Upstash, Stripe, Sentry, Airtable sont optionnels :
+4. **Skip gracieux.** Resend, Upstash, Stripe, Sentry sont optionnels :
    leur absence dégrade la feature, ne crashe jamais l'app. Seul le couple
    Supabase public (URL + anon key) est requis (`lib/env.ts`).
 5. **Surface publique par token.** `/devis/[token]` et `/api/public/*` utilisent
