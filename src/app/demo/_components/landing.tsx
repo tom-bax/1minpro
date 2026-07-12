@@ -1,0 +1,409 @@
+"use client";
+
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { cn } from "@/lib/utils";
+import { TRADES, type Trade } from "@/lib/demo/trades";
+import { buildDemoDevis } from "@/lib/demo/generator";
+import { DevisDocument } from "./devis-document";
+
+// Landing « vivante » pour 1minpro (style Compagnon) : hero produit animé,
+// preuves chiffrées, déroulé, vitrine de devis, valeurs, témoignage, FAQ, CTA.
+
+// ── Reveal au scroll ──────────────────────────────────────────────────────────
+function Reveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            setSeen(true);
+            io.disconnect();
+          }
+        }
+      },
+      { threshold: 0.15 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className={cn("reveal", seen && "is-in", className)}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ── Compteur animé ────────────────────────────────────────────────────────────
+function Counter({ to, suffix = "", duration = 1400 }: { to: number; suffix?: string; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [val, setVal] = useState(0);
+  const started = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting && !started.current) {
+          started.current = true;
+          const start = performance.now();
+          const tick = (now: number) => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            setVal(Math.round(to * eased));
+            if (p < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+      }
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [to, duration]);
+  return (
+    <span ref={ref} className="tabular-nums">
+      {val}
+      {suffix}
+    </span>
+  );
+}
+
+// ── Mot métier qui tourne dans le hero ────────────────────────────────────────
+function RotatingTrade() {
+  const labels = useMemo(() => TRADES.map((t) => t.label.toLowerCase()), []);
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((v) => (v + 1) % labels.length), 1800);
+    return () => clearInterval(id);
+  }, [labels.length]);
+  return (
+    <span key={i} className="demo-fade-up d-accent-text">
+      {labels[i]}
+    </span>
+  );
+}
+
+export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
+  // Devis d'exemple (vitrine) — moteur déterministe, instantané et fiable.
+  const sample = useMemo(
+    () =>
+      buildDemoDevis(
+        "plombier",
+        "Rénovation salle de bain 6 m² : douche à l'italienne, WC suspendu, meuble vasque",
+        { entreprise: "Plomberie Martin" }
+      ),
+    []
+  );
+
+  const scrollToMetiers = () => {
+    document.getElementById("metiers")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  return (
+    <div>
+      {/* ── HERO ─────────────────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden">
+        {/* halos chauds */}
+        <div
+          className="demo-glow pointer-events-none absolute left-1/2 top-[-10%] -z-0 h-[420px] w-[680px] rounded-full blur-3xl"
+          style={{ background: "radial-gradient(circle, rgba(180,83,9,0.22), transparent 70%)" }}
+        />
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
+          <div className="relative z-10">
+            <Reveal>
+              <div className="d-surface mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ backgroundColor: "var(--d-accent)" }} />
+                  <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: "var(--d-accent)" }} />
+                </span>
+                <span className="d-muted">L’assistant devis des artisans</span>
+              </div>
+            </Reveal>
+            <Reveal delay={60}>
+              <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight d-ink sm:text-5xl lg:text-6xl">
+                Ton devis de{" "}
+                <RotatingTrade />
+                <br className="hidden sm:block" /> prêt en{" "}
+                <span className="relative whitespace-nowrap">
+                  une minute.
+                  <svg className="absolute -bottom-2 left-0 w-full" height="10" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden>
+                    <path d="M2 7 Q 50 2 100 6 T 198 5" stroke="var(--d-accent)" strokeWidth="3" fill="none" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </h1>
+            </Reveal>
+            <Reveal delay={120}>
+              <p className="mt-6 max-w-md text-lg leading-relaxed d-muted">
+                Décris le chantier — ou prends une photo. L’IA rédige un devis pro,
+                chiffré, avec la bonne TVA. Tu l’ajustes en parlant. À ton nom, tes prix.
+              </p>
+            </Reveal>
+            <Reveal delay={180}>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <button
+                  onClick={scrollToMetiers}
+                  className="d-lift rounded-2xl px-7 py-4 font-display text-base font-bold text-white shadow-lg"
+                  style={{ backgroundColor: "var(--d-accent)" }}
+                >
+                  Faire mon premier devis →
+                </button>
+                <span className="text-sm font-medium d-muted">
+                  Gratuit · sans inscription
+                </span>
+              </div>
+            </Reveal>
+            <Reveal delay={240}>
+              <div className="mt-8 flex items-center gap-5 text-xs d-muted">
+                <span className="flex items-center gap-1.5">✓ 9 métiers du BTP</span>
+                <span className="flex items-center gap-1.5">✓ TVA légale auto</span>
+                <span className="flex items-center gap-1.5">✓ PDF prêt à envoyer</span>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* Visuel produit : devis qui flotte */}
+          <Reveal delay={120} className="relative z-10">
+            <div className="demo-float relative mx-auto max-w-md">
+              <div className="origin-center scale-[0.92] sm:scale-100">
+                <DevisDocument devis={sample} accent="var(--d-accent)" />
+              </div>
+              {/* pastille "1 min" */}
+              <div
+                className="absolute -right-3 -top-4 flex h-16 w-16 rotate-6 flex-col items-center justify-center rounded-2xl text-white shadow-xl"
+                style={{ backgroundColor: "var(--d-accent)" }}
+              >
+                <span className="font-display text-xl font-bold leading-none">1</span>
+                <span className="text-[10px] font-semibold uppercase">min</span>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── PREUVES (compteurs) ──────────────────────────────────────────── */}
+      <section className="border-y" style={{ borderColor: "var(--d-border)" }}>
+        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 px-4 py-10 sm:grid-cols-4">
+          {[
+            { v: 9, s: "", l: "métiers couverts" },
+            { v: 1, s: " min", l: "pour un devis complet" },
+            { v: 3, s: " taux", l: "de TVA gérés (5,5/10/20)" },
+            { v: 100, s: " %", l: "à ton nom et tes prix" },
+          ].map((stat, i) => (
+            <Reveal key={i} delay={i * 80} className="text-center">
+              <div className="font-display text-3xl font-bold d-accent-text sm:text-4xl">
+                <Counter to={stat.v} suffix={stat.s} />
+              </div>
+              <div className="mt-1 text-xs font-medium d-muted">{stat.l}</div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── COMMENT ÇA MARCHE ────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-5xl px-4 py-16">
+        <Reveal className="text-center">
+          <h2 className="font-display text-3xl font-bold tracking-tight d-ink">
+            Trois gestes. Un devis pro.
+          </h2>
+          <p className="mx-auto mt-3 max-w-md d-muted">
+            Aussi simple que d’expliquer le chantier à un client.
+          </p>
+        </Reveal>
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {[
+            { n: "01", icon: "🗣️", t: "Décris ou photographie", d: "Parle du chantier en langage normal, ou prends une photo. L’IA comprend." },
+            { n: "02", icon: "⚡", t: "L’IA chiffre", d: "Postes, quantités, prix marché et TVA légale — en quelques secondes." },
+            { n: "03", icon: "✍️", t: "Ajuste en parlant", d: "« Enlève la baignoire », « remise de 10 % » : le devis se met à jour en direct." },
+          ].map((step, i) => (
+            <Reveal key={step.n} delay={i * 100}>
+              <div className="d-surface group h-full p-6">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ring-1 ring-black/5" style={{ backgroundColor: "var(--d-surface-2)" }}>
+                    {step.icon}
+                  </span>
+                  <span className="font-display text-3xl font-bold opacity-15">{step.n}</span>
+                </div>
+                <h3 className="mt-4 font-display text-lg font-bold d-ink">{step.t}</h3>
+                <p className="mt-1.5 text-sm d-muted">{step.d}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── MÉTIERS (entrée dans la démo) ────────────────────────────────── */}
+      <section id="metiers" className="scroll-mt-20 border-y" style={{ borderColor: "var(--d-border)", background: "var(--d-surface-2)" }}>
+        <div className="mx-auto max-w-5xl px-4 py-16">
+          <Reveal className="text-center">
+            <div className="d-accent-text mb-2 text-sm font-bold uppercase tracking-wider">Commence ici</div>
+            <h2 className="font-display text-3xl font-bold tracking-tight d-ink">Choisis ton métier</h2>
+            <p className="mx-auto mt-3 max-w-md d-muted">Touche ton métier — on te fait ton premier devis tout de suite.</p>
+          </Reveal>
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {TRADES.map((t, i) => (
+              <Reveal key={t.id} delay={i * 35}>
+                <button
+                  onClick={() => onChoose(t)}
+                  className="d-surface d-lift group flex w-full flex-col items-start gap-2 p-4 text-left"
+                >
+                  <span
+                    className="flex h-12 w-12 items-center justify-center rounded-xl text-2xl ring-1 ring-black/5 transition-transform group-hover:scale-110"
+                    style={{ backgroundColor: t.soft }}
+                  >
+                    {t.icon}
+                  </span>
+                  <span className="mt-1 font-display font-bold d-ink">{t.label}</span>
+                  <span className="text-xs leading-snug d-muted">{t.pitch}</span>
+                  <span className="mt-1 h-0.5 w-8 rounded-full transition-all duration-300 group-hover:w-12" style={{ backgroundColor: t.color }} />
+                </button>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── POURQUOI (valeurs, bento) ────────────────────────────────────── */}
+      <section className="mx-auto max-w-5xl px-4 py-16">
+        <Reveal className="text-center">
+          <h2 className="font-display text-3xl font-bold tracking-tight d-ink">
+            Pensé pour le terrain, pas pour les bureaux.
+          </h2>
+        </Reveal>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <Reveal className="md:col-span-2">
+            <div className="d-surface flex h-full flex-col justify-between gap-4 p-7">
+              <div>
+                <div className="text-3xl">⏱️</div>
+                <h3 className="mt-3 font-display text-xl font-bold d-ink">2 heures de paperasse → 1 minute</h3>
+                <p className="mt-2 max-w-md text-sm d-muted">
+                  Le devis du soir, après le chantier, c’est fini. Tu décris, c’est chiffré.
+                  Tu réponds au client avant tes concurrents.
+                </p>
+              </div>
+            </div>
+          </Reveal>
+          <Reveal delay={80}>
+            <div className="d-surface h-full p-7">
+              <div className="text-3xl">🛡️</div>
+              <h3 className="mt-3 font-display text-xl font-bold d-ink">Jamais d’erreur de TVA</h3>
+              <p className="mt-2 text-sm d-muted">5,5 / 10 / 20 % appliqués selon la loi, base juridique citée.</p>
+            </div>
+          </Reveal>
+          <Reveal delay={120}>
+            <div className="d-surface h-full p-7">
+              <div className="text-3xl">🧠</div>
+              <h3 className="mt-3 font-display text-xl font-bold d-ink">Il apprend tes prix</h3>
+              <p className="mt-2 text-sm d-muted">Renseigne tes tarifs une fois : tous tes devis les utilisent.</p>
+            </div>
+          </Reveal>
+          <Reveal delay={160} className="md:col-span-2">
+            <div className="d-surface flex h-full items-center gap-5 p-7">
+              <div className="text-3xl">📸</div>
+              <div>
+                <h3 className="font-display text-xl font-bold d-ink">Une photo suffit</h3>
+                <p className="mt-1 text-sm d-muted">
+                  Prends le mur, le tableau, la salle de bain — l’IA voit et chiffre.
+                </p>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── TÉMOIGNAGE / PROMESSE ────────────────────────────────────────── */}
+      <section className="border-y" style={{ borderColor: "var(--d-border)", background: "var(--d-surface-2)" }}>
+        <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+          <Reveal>
+            <div className="d-accent-text text-5xl font-display leading-none">“</div>
+            <p className="font-display text-2xl font-medium leading-snug d-ink sm:text-3xl">
+              Un artisan devrait passer son temps sur le chantier — pas sur Excel le soir.
+              1minpro, c’est le devis qui se fait pendant que tu ranges tes outils.
+            </p>
+            <div className="mt-6 text-sm font-semibold d-ink">L’équipe 1minpro</div>
+            <div className="text-xs d-muted">Notre promesse aux artisans</div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── FAQ ──────────────────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-3xl px-4 py-16">
+        <Reveal className="text-center">
+          <h2 className="font-display text-3xl font-bold tracking-tight d-ink">Questions fréquentes</h2>
+        </Reveal>
+        <div className="mt-8 space-y-3">
+          {[
+            { q: "Les prix sont-ils justes ?", a: "Ce sont des prix de marché 2025 par métier, et tu peux les remplacer par les tiens — l’outil s’en souvient." },
+            { q: "C’est compliqué à utiliser ?", a: "Non : tu choisis ton métier, tu décris (ou photographies), tu obtiens ton devis. Tu modifies en parlant." },
+            { q: "Je peux l’envoyer à mon client ?", a: "Oui : impression / PDF prêt à envoyer, avec tes mentions légales et ton acompte." },
+            { q: "Ça coûte combien ?", a: "Tester est gratuit et sans inscription. C’est justement ce qu’on valide avec toi en ce moment." },
+          ].map((item, i) => (
+            <Reveal key={i} delay={i * 60}>
+              <details className="d-surface group p-4 [&_summary]:cursor-pointer">
+                <summary className="flex items-center justify-between font-semibold d-ink marker:content-['']">
+                  {item.q}
+                  <span className="d-accent-text text-xl transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-2 text-sm d-muted">{item.a}</p>
+              </details>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── CTA FINAL ────────────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-5xl px-4 pb-20">
+        <Reveal>
+          <div
+            className="relative overflow-hidden rounded-3xl px-6 py-14 text-center text-white sm:px-12"
+            style={{ background: "linear-gradient(135deg, #b45309, #7c3a0a)" }}
+          >
+            <div className="demo-glow pointer-events-none absolute left-1/2 top-0 h-64 w-96 rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(255,255,255,0.25), transparent 70%)" }} />
+            <h2 className="relative font-display text-3xl font-bold sm:text-4xl">
+              Ton prochain devis t’attend.
+            </h2>
+            <p className="relative mx-auto mt-3 max-w-md text-white/80">
+              Une minute, c’est tout ce que ça prend. Essaie avec un vrai chantier à toi.
+            </p>
+            <button
+              onClick={scrollToMetiers}
+              className="relative mt-7 rounded-2xl bg-white px-8 py-4 font-display text-base font-bold transition-transform hover:-translate-y-0.5"
+              style={{ color: "#b45309" }}
+            >
+              Faire mon devis maintenant →
+            </button>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* ── FOOTER ───────────────────────────────────────────────────────── */}
+      <footer className="border-t" style={{ borderColor: "var(--d-border)" }}>
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm d-muted sm:flex-row">
+          <span className="font-display font-bold d-ink">1minpro</span>
+          <span>Le devis pro des artisans, en une minute.</span>
+          <span>© 2026 · Démo</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
