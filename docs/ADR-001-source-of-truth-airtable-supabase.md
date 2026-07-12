@@ -1,9 +1,28 @@
 # ADR-001 : Source de vérité entre Airtable et Supabase
 
-**Statut :** Proposé
+**Statut :** Accepté — puis **Airtable retiré** (voir Épilogue 2026-07-12)
 **Date :** 2026-05-13
 **Décideurs :** Tom (fondateur / dev), futur tech lead
 **Projet :** DevisPro IA — 1minpro.com (MVP v0.2)
+
+---
+
+## Épilogue (2026-07-12) — Airtable retiré du produit
+
+Supabase était **déjà** l'unique source de vérité (option A). Airtable n'était plus
+qu'un miroir CRM en écriture seule : un `pushDevisToAirtable()` en fire-and-forget
+recopiait chaque devis sauvegardé vers une table Airtable, pour une éventuelle équipe
+ops/commerciale.
+
+**Décision :** ce miroir est **supprimé** (code `lib/airtable.ts` + appel dans
+`devis/_actions/save.ts` + variables `AIRTABLE_*`). Motif : **coût** (abonnement Airtable)
+non justifié à ce stade (0 client payant, pas d'équipe ops consultant ce CRM). Aucune
+donnée perdue : tout le contenu d'Airtable était une copie en aval de Supabase, qui
+reste la source de vérité complète. Une vue CRM (Notion/HubSpot/table Supabase) pourra
+être rebranchée plus tard sans toucher au produit, comme prévu par l'option A.
+
+**Action manuelle restante (Tom) :** retirer `AIRTABLE_PAT`/`AIRTABLE_BASE`/`AIRTABLE_TABLE`
+des variables Vercel et résilier l'abonnement Airtable.
 
 ---
 

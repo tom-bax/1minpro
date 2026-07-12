@@ -40,7 +40,7 @@ src/
     billing/          ← stripe.ts · subscription.ts (gating)
     tva/              ← règles légales françaises
     supabase/         ← server (SSR) · client (browser) · admin (service_role)
-    env.ts · email.ts · ratelimit.ts · url.ts · utils.ts · airtable.ts
+    env.ts · email.ts · ratelimit.ts · url.ts · utils.ts
   types/              ← types + schémas Zod UNIQUEMENT (jamais de logique)
 supabase/
   migrations/         ← migrations SQL numérotées

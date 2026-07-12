@@ -3,7 +3,7 @@ import { Resend } from "resend";
 /**
  * Couche d'envoi d'emails transactionnels (Resend).
  *
- * Suit le même pattern de résilience que `lib/ratelimit.ts` et `lib/airtable.ts` :
+ * Suit le même pattern de résilience que `lib/ratelimit.ts` :
  * si `RESEND_API_KEY` est absent (dev local), l'envoi est *simulé* et l'app
  * continue de fonctionner — aucun crash, aucune dépendance dure.
  */

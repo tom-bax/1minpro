@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { DevisContenu } from "@/types/devis";
-import { pushDevisToAirtable } from "@/lib/airtable";
 import {
   buildPrixObservations,
   logPrixObservations,
@@ -68,20 +67,6 @@ export async function saveDevis(
     "generation"
   );
   await logPrixObservations(supabase, user.id, data.id, observations);
-
-  // Sync Airtable en fire-and-forget (n'bloque pas la redirection)
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("metier, raison_sociale")
-    .eq("id", user.id)
-    .single();
-
-  pushDevisToAirtable({
-    numero,
-    contenu,
-    artisanNom: profile?.raison_sociale ?? undefined,
-    metier: profile?.metier ?? undefined,
-  }).catch(() => {});
 
   redirect(`/app/devis/${data.id}`);
 }
