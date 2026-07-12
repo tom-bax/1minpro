@@ -30,6 +30,12 @@ export function LandingHeader() {
 
         <div className="flex items-center gap-2">
           <Link
+            href="/demo"
+            className="hidden rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:text-primary sm:inline-flex"
+          >
+            Essayer la démo
+          </Link>
+          <Link
             href="/login"
             className="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
           >
