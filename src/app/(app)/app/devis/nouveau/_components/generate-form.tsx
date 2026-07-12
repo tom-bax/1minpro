@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Loader2, Sparkles, RotateCcw, Save, Pencil, ImagePlus, X } from "lucide-react";
+import { Loader2, Sparkles, RotateCcw, Save, Pencil, ImagePlus, X, Mic } from "lucide-react";
+import { useSpeech } from "./use-speech";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -66,6 +67,15 @@ export function GenerateForm({ metier }: Props) {
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<PhotoDevis[]>([]);
   const [processingPhotos, setProcessingPhotos] = useState(false);
+
+  // Dictée vocale : chaque phrase finale est ajoutée à la description.
+  const { supported: micSupported, listening, start: startMic, stop: stopMic } = useSpeech(
+    (text, isFinal) => {
+      if (isFinal && text) {
+        setDescription((d) => (d.trim() ? d.trim() + " " : "") + text);
+      }
+    }
+  );
   const [devis, setDevis] = useState<DevisContenu | null>(null);
   const [editedDevis, setEditedDevis] = useState<DevisContenu | null>(null);
   const [isGenerating, startGenerating] = useTransition();
@@ -169,7 +179,38 @@ export function GenerateForm({ metier }: Props) {
 
         <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="description">Description des travaux</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="description">Description des travaux</Label>
+              {micSupported && (
+                <button
+                  type="button"
+                  onClick={() => (listening ? stopMic() : startMic())}
+                  disabled={isGenerating}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                    listening
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  )}
+                  aria-pressed={listening}
+                >
+                  {listening ? (
+                    <>
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                      </span>
+                      À l&apos;écoute…
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-3.5 w-3.5" />
+                      Dicter
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
             <Textarea
               id="description"
               placeholder="Ex : pose carrelage 20m² salle de bain avec dépose ancien carrelage..."

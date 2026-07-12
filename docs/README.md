@@ -11,6 +11,7 @@ Point d'entrée unique de la documentation du projet. La racine ne garde que
 | [DEPLOYMENT.md](DEPLOYMENT.md) | **Étapes manuelles** hors-code : migrations DB, variables Vercel, cron, DNS |
 | [GO-LIVE.md](GO-LIVE.md) | **Checklist de mise en prod (~15 min)** : SQL consolidé, env, deploy, smoke-test end-to-end, rollback |
 | [SESSION-WORKFLOW.md](SESSION-WORKFLOW.md) | Workflow de fin de session token-cheap (`npm run preflight` / `wrap`) |
+| [ADR-001](ADR-001-source-of-truth-airtable-supabase.md) | Décision d'architecture : source de vérité Airtable → Supabase (récupéré de l'ancien MVP) |
 
 ## Repères rapides
 - **Live** : https://1minpro.com · **Repo** : `PapySalace/1minpro` · branche `master` · déploiement Vercel
