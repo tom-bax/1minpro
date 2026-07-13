@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stripNonAsciiPrintable } from "@/lib/supabase/sanitize";
 
 /**
  * Schéma des variables d'environnement (serveur).
@@ -47,8 +48,11 @@ let cached: Env | null = null;
 export function getEnv(): Env {
   if (cached) return cached;
   cached = envSchema.parse({
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    // Nettoyage défensif des valeurs cœur auth/DB : un caractère non-Latin1
+    // collé par erreur dans Vercel casse les en-têtes HTTP côté serveur aussi
+    // (server.ts / admin.ts passent par getEnv). Voir supabase/sanitize.ts.
+    NEXT_PUBLIC_SUPABASE_URL: stripNonAsciiPrintable(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: stripNonAsciiPrintable(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
