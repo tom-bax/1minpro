@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,15 @@ export default function LoginPage() {
 
   const supabase = createClient();
   const router = useRouter();
+
+  // La route de callback renvoie ici avec ?error=… si l'échange du code échoue
+  // (lien expiré, URL de redirection non allow-listée…). On l'affiche.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "auth_callback_failed") {
+      toast.error("Lien de connexion invalide ou expiré. Réessaie.");
+    }
+  }, []);
 
   async function handlePassword(e: React.FormEvent) {
     e.preventDefault();

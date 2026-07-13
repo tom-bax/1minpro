@@ -32,15 +32,31 @@ export default function SignupPage() {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      // Sans cette option, l'éventuel email de confirmation retombe sur la
+      // Site URL (racine `/?code=`) au lieu de la route qui échange le code.
+      options: {
+        emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+      },
+    });
     setLoading(false);
     if (error) {
       toast.error(error.message);
-    } else {
-      toast.success("Compte créé ! Tu peux te connecter.");
-      router.push("/app");
-      router.refresh();
+      return;
     }
+    // Si la confirmation d'email est activée côté Supabase, aucune session
+    // n'est ouverte immédiatement : on invite à confirmer plutôt que de router
+    // vers /app (qui rebondirait vers /login).
+    if (!data.session) {
+      setSent(true);
+      toast.success("Compte créé ! Vérifie ta boîte mail pour confirmer.");
+      return;
+    }
+    toast.success("Compte créé !");
+    router.push("/app");
+    router.refresh();
   }
 
   async function handleMagicLink(e: React.FormEvent) {
@@ -78,7 +94,7 @@ export default function SignupPage() {
             1minpro
           </Link>
           <h1 className="mt-4 text-xl font-semibold text-foreground">
-            Essai gratuit 14 jours
+            Inscription gratuite
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Déjà un compte ?{" "}
