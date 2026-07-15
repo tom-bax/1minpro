@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MessageCircle, X, Send, Check, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,12 @@ const QUICK_SUGGESTIONS = [
 interface Props {
   devisId: string;
   devisActuel: DevisContenu;
-  onDevisUpdated: (devis: DevisContenu) => void;
+  /**
+   * Appelé après application d'une modification. Optionnel : une page serveur
+   * (RSC) ne peut PAS passer de fonction à ce Client Component — dans ce cas on
+   * l'omet et le composant rafraîchit lui-même la vue via router.refresh().
+   */
+  onDevisUpdated?: (devis: DevisContenu) => void;
 }
 
 interface ChatEntry {
@@ -32,6 +38,7 @@ interface ChatEntry {
 }
 
 export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState("");
@@ -100,7 +107,13 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
 
       if (data.applied) {
         setCurrentDevis(pendingProposal.devis);
-        onDevisUpdated(pendingProposal.devis);
+        // Parent contrôlé (page cliente) → callback ; sinon (page serveur RSC,
+        // aucune fonction passée) → on rafraîchit la vue serveur nous-mêmes.
+        if (onDevisUpdated) {
+          onDevisUpdated(pendingProposal.devis);
+        } else {
+          router.refresh();
+        }
         setMessages((prev) =>
           prev.map((m, i) => (i === pendingProposal.msgIndex ? { ...m, applied: true } : m))
         );
