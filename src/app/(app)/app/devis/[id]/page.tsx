@@ -196,7 +196,7 @@ export default async function DevisDetailPage({
           Ce devis est {devis.statut === "accepte" ? "accepté" : "refusé"} : il ne peut plus être modifié.
         </p>
       ) : (
-        <ChatPanel devisId={id} devisActuel={contenu} onDevisUpdated={() => {}} />
+        <ChatPanel devisId={id} devisActuel={contenu} />
       )}
     </div>
   );
