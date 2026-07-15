@@ -4,6 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { respondToDevis } from "../_actions/respond";
 
 interface Props {
@@ -16,6 +26,7 @@ export function DevisPublicActions({ token }: Props) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [showSign, setShowSign] = useState(false);
+  const [showRefuseConfirm, setShowRefuseConfirm] = useState(false);
   const [signature, setSignature] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -38,7 +49,7 @@ export function DevisPublicActions({ token }: Props) {
   }
 
   async function refuse() {
-    if (!confirm("Confirmer le refus de ce devis ? Cette action est définitive.")) return;
+    setShowRefuseConfirm(false);
     setLoading(true);
     setPhase("refusing");
     const res = await respondToDevis({ token, action: "refuse" });
@@ -71,7 +82,7 @@ export function DevisPublicActions({ token }: Props) {
           </button>
           <button
             type="button"
-            onClick={refuse}
+            onClick={() => setShowRefuseConfirm(true)}
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-card disabled:opacity-50"
           >
@@ -119,6 +130,21 @@ export function DevisPublicActions({ token }: Props) {
           </div>
         </div>
       )}
+
+      <AlertDialog open={showRefuseConfirm} onOpenChange={setShowRefuseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Refuser ce devis ?</AlertDialogTitle>
+            <AlertDialogDescription>Cette action est définitive.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={refuse}>
+              Confirmer le refus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
