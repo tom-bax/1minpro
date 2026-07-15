@@ -7,6 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import { togglePrestationActif, deletePrestation } from "../_actions/catalogue";
 import { PrestationForm } from "./prestation-form";
@@ -27,6 +37,7 @@ function prixMoCalc(p: PrestationCatalogue, tauxHoraire?: number | null): string
 export function PrestationsList({ prestations, tauxHoraire }: Props) {
   const [pending, startTransition] = useTransition();
   const [editTarget, setEditTarget] = useState<PrestationCatalogue | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PrestationCatalogue | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const byCategorie = prestations.reduce<Record<string, PrestationCatalogue[]>>((acc, p) => {
@@ -43,10 +54,10 @@ export function PrestationsList({ prestations, tauxHoraire }: Props) {
     });
   }
 
-  function handleDelete(id: string, nom: string) {
-    if (!confirm(`Supprimer "${nom}" ? Cette action est irréversible.`)) return;
+  function handleDelete(target: PrestationCatalogue) {
+    setDeleteTarget(null);
     startTransition(async () => {
-      const res = await deletePrestation(id);
+      const res = await deletePrestation(target.id);
       if (res.success) toast.success("Prestation supprimée");
       else toast.error(res.error);
     });
@@ -108,7 +119,7 @@ export function PrestationsList({ prestations, tauxHoraire }: Props) {
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditTarget(p)} aria-label="Modifier">
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(p.id, p.nom)} disabled={pending} aria-label="Supprimer">
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => setDeleteTarget(p)} disabled={pending} aria-label="Supprimer">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -147,6 +158,24 @@ export function PrestationsList({ prestations, tauxHoraire }: Props) {
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer «&nbsp;{deleteTarget?.nom}&nbsp;» ?</AlertDialogTitle>
+            <AlertDialogDescription>Cette action est irréversible.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => deleteTarget && handleDelete(deleteTarget)}
+            >
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
