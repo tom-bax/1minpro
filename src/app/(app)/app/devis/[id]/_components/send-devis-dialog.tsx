@@ -47,7 +47,7 @@ export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUr
 
     setShareUrl(result.shareUrl);
     if (result.emailSkipped) {
-      toast.success("Lien de partage créé. Email non envoyé (Resend non configuré en local).");
+      toast.success("Lien de partage créé. L'envoi automatique par email n'est pas activé — copie le lien ci-dessous pour l'envoyer toi-même.");
     } else if (result.emailSent) {
       toast.success(`Devis envoyé à ${email} ✉️`);
     }
