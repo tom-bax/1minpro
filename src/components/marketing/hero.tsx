@@ -40,7 +40,7 @@ export function Hero() {
         </div>
 
         <div className="relative mx-auto w-full max-w-[41rem] lg:mx-0">
-          <div className="absolute -left-5 -top-5 hidden rotate-[-5deg] rounded-xl border border-[#df661f] bg-[#f47a2a] px-4 py-2 font-heading text-sm font-bold text-[#102a43] shadow-lg sm:block">
+          <div className="absolute -top-5 left-6 z-10 hidden rounded-lg border border-[#df661f] bg-[#f47a2a] px-4 py-2 font-heading text-sm font-bold text-[#102a43] shadow-lg sm:block">
             Depuis le chantier, sur ton téléphone
           </div>
 
@@ -88,7 +88,7 @@ export function Hero() {
                     <p className="mt-1 font-heading text-lg font-bold">Rénovation salle de bain</p>
                   </div>
                   <span className="rounded-full bg-[#dcefeb] px-2 py-1 text-[10px] font-bold text-[#0f6b78]">
-                    TVA vérifiée
+                    TVA à vérifier
                   </span>
                 </div>
 
