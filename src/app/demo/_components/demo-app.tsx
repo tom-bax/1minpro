@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { type Trade } from "@/lib/demo/trades";
@@ -212,12 +213,7 @@ export function DemoApp() {
       <header className="d-header sticky top-0 z-30 border-b border-white/10 print:hidden">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <button onClick={() => reset(true)} className="flex items-center gap-2.5">
-            <span
-              className="flex h-7 w-7 items-center justify-center rounded-lg font-display text-sm font-bold"
-              style={{ backgroundColor: "var(--d-accent)", color: "var(--d-on-accent)" }}
-            >
-              1m
-            </span>
+            <Image src="/brand/mark.svg" alt="" width={28} height={28} className="h-7 w-7" />
             <span className="font-display text-lg font-bold tracking-tight text-white">
               1minpro
             </span>
