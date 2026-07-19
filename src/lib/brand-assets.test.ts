@@ -40,4 +40,11 @@ describe("1minpro brand system", () => {
     expect(css).not.toContain("--1minpro-gradient-speed");
     expect(css).not.toContain("--brand-plaster");
   });
+
+  it("uses the stopwatch mark in the interactive demo header", () => {
+    const demoApp = read("src/app/demo/_components/demo-app.tsx");
+
+    expect(demoApp).toContain('/brand/mark.svg');
+    expect(demoApp).not.toMatch(/>\s*1m\s*</);
+  });
 });
