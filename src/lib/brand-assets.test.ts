@@ -19,23 +19,25 @@ describe("1minpro brand system", () => {
 
     expect(svg).toContain("<svg");
     expect(svg).toContain("viewBox=");
+    expect(svg).toContain('data-brand-concept="stopwatch-one"');
     expect(svg).not.toMatch(/<text|font-family=/i);
   });
 
-  it("defines one canonical set of terrain brand tokens", () => {
+  it("defines the professional chantier palette", () => {
     const css = read("src/app/brand.css");
 
-    for (const token of [
-      "--brand-ink",
-      "--brand-paper",
-      "--brand-plaster",
-      "--brand-action",
-      "--brand-signal",
-      "--brand-line",
+    for (const declaration of [
+      "--brand-ink: #102a43",
+      "--brand-paper: #fbfaf7",
+      "--brand-concrete: #e8e4dc",
+      "--brand-action: #0f6b78",
+      "--brand-signal: #f47a2a",
+      "--brand-line: #cbd2d6",
     ]) {
-      expect(css).toContain(token);
+      expect(css).toContain(declaration);
     }
 
     expect(css).not.toContain("--1minpro-gradient-speed");
+    expect(css).not.toContain("--brand-plaster");
   });
 });
