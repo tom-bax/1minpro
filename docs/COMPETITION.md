@@ -44,7 +44,7 @@ angle net, pas de la parité de features.
 2. **Photo → devis** comme signature d'entrée (tous font la voix, peu la vision — déjà en démo côté 1minpro).
 3. **Freemium d'acquisition** — Costructor (140k) et Devizly le prouvent ; l'essai à 5 devis est trop fermé.
 4. **Mobile-first + offline** — attaque la faiblesse du leader (Obat n'a pas l'offline).
-5. **Conformité facture électronique 2026 dans l'offre de base** — argument que Tolteck (19 €, sans) ne peut pas suivre.
+5. **Conformité démontrée, sans surpromesse** — distinguer les PDF et règles déjà livrés du flux structuré via plateforme agréée. Pour les TPE et micro-entreprises, l’obligation d’émission débute le 1er septembre 2027 ; 1minpro ne revendique ce flux qu’après intégration et vérification.
 
 ## Ligne stratégique
 
@@ -54,4 +54,4 @@ angle net, pas de la parité de features.
 **Menaces à surveiller** : Costructor (freemium IA), Obat (mètre-étalon), Vertuoza (IA établie).
 
 ## Sources
-[Obat devis vocal IA](https://www.obat.fr/devis-factures/devis-vocal-ia/) · [Obat tarifs](https://www.obat.fr/tarifs/) · [Costructor tarifs](https://costructor.co/tarifs/) · [Tolteck](https://www.tolteck.com/) · [INFast tarifs](https://intia.fr/fr/tarifs/) · [Batappli tarifs](https://www.batappli.fr/tarifs) · [Keobat tarif](https://www.keobat.fr/tarif/) · [Vertuoza IA](https://www.vertuoza.com/fr-fr/fonctionnalites/lintelligence-artificielle-ia) · [Devizly 30 s](https://devizly.fr/generateur-devis-ia) · [Comparatif 14 solutions](https://www.vox-bati.com/blog/comparatif-logiciel-devis-artisan-batiment)
+[Obat devis vocal IA](https://www.obat.fr/devis-factures/devis-vocal-ia/) · [Obat tarifs](https://www.obat.fr/tarifs/) · [Costructor tarifs](https://costructor.co/tarifs/) · [Tolteck](https://www.tolteck.com/) · [INFast tarifs](https://intia.fr/fr/tarifs/) · [Batappli tarifs](https://www.batappli.fr/tarifs) · [Keobat tarif](https://www.keobat.fr/tarif/) · [Vertuoza IA](https://www.vertuoza.com/fr-fr/fonctionnalites/lintelligence-artificielle-ia) · [Devizly 30 s](https://devizly.fr/generateur-devis-ia) · [Calendrier officiel de la facturation électronique](https://www.economie.gouv.fr/tout-savoir-sur-la-facturation-electronique-pour-les-entreprises) · [Comparatif 14 solutions](https://www.vox-bati.com/blog/comparatif-logiciel-devis-artisan-batiment)

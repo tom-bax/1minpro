@@ -2,7 +2,7 @@
 
 > Carte de référence du code. À lire avant tout gros chantier ; à mettre à jour
 > quand un domaine apparaît ou qu'un invariant change.
-> Dernière mise à jour : 2026-07-02 (restructuration par domaines).
+> Dernière mise à jour : 2026-07-19 (expérience publique « compagnon de chantier »).
 
 ## Vue d'ensemble
 
@@ -20,6 +20,10 @@ src/
   types/                Types + schémas Zod UNIQUEMENT — jamais de logique
 supabase/migrations/    Migrations SQL numérotées (001…)
 ```
+
+## Expérience publique
+
+La landing, la démo, l’authentification, les pages légales et le devis partagé suivent la même direction « compagnon de chantier » : mobile d’abord, produit visible immédiatement, action principale vers `/demo`, puis création de compte sans rupture visuelle. Les règles complètes, tokens, promesses autorisées et péages de livraison vivent dans [`docs/WEB-EXPERIENCE.md`](./WEB-EXPERIENCE.md).
 
 ## Domaines (`src/lib/`)
 
