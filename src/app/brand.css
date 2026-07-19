@@ -1,41 +1,45 @@
-/* 1minpro - Brand tokens */
+/* 1minpro — canonical brand system: « Temps maîtrisé » */
 :root {
-  --1minpro-midnight: #0A0F1C;
-  --1minpro-velocity-mint: #00E5B8;
-  --1minpro-automation-cyan: #00CEC9;
-  --1minpro-graphite: #1E232E;
-  --1minpro-cloud: #F8FAFC;
-  --1minpro-white: #FFFFFF;
+  --brand-ink: #102a43;
+  --brand-graphite: #183b56;
+  --brand-paper: #fbfaf7;
+  --brand-concrete: #e8e4dc;
+  --brand-action: #0f6b78;
+  --brand-action-bright: #55c2c7;
+  --brand-signal: #f47a2a;
+  --brand-line: #cbd2d6;
+  --brand-muted: #5c6b78;
+  --brand-success-soft: #dcefeb;
+  --brand-warning-soft: #fff0e2;
 
-  --1minpro-gradient-speed: linear-gradient(90deg, #00E5B8 0%, #00CEC9 100%);
-  --1minpro-gradient-dark: linear-gradient(135deg, #0A0F1C 0%, #1E232E 100%);
+  --brand-font-display: var(--font-bricolage), Inter, system-ui, sans-serif;
+  --brand-font-body: var(--font-inter), system-ui, sans-serif;
 
-  --1minpro-font-display: "Space Grotesk", Inter, system-ui, sans-serif;
-  --1minpro-font-body: Inter, system-ui, sans-serif;
-
-  --1minpro-radius-sm: 8px;
-  --1minpro-radius-md: 16px;
-  --1minpro-radius-lg: 24px;
-  --1minpro-shadow-soft: 0 12px 40px rgba(0, 229, 184, 0.12);
-  --1minpro-space-unit: 8px;
+  --brand-radius-sm: 0.7rem;
+  --brand-radius-md: 1rem;
+  --brand-radius-lg: 1.5rem;
+  --brand-shadow-soft: 0 18px 48px -34px rgba(16, 42, 67, 0.55);
+  --brand-grid: 8px;
 }
 
 .button-primary {
-  background: var(--1minpro-gradient-speed);
-  color: var(--1minpro-midnight);
+  min-height: 3rem;
   border: 0;
-  border-radius: var(--1minpro-radius-md);
-  font-family: var(--1minpro-font-body);
-  font-weight: 700;
-  padding: 14px 22px;
+  border-radius: var(--brand-radius-md);
+  background: var(--brand-action);
+  color: #ffffff;
+  font-family: var(--brand-font-body);
+  font-weight: 750;
+  padding: 0.8rem 1.35rem;
 }
 
 .button-secondary {
-  background: transparent;
-  color: var(--1minpro-cloud);
-  border: 1px solid rgba(248, 250, 252, 0.25);
-  border-radius: var(--1minpro-radius-md);
-  font-family: var(--1minpro-font-body);
-  font-weight: 600;
-  padding: 14px 22px;
+  min-height: 3rem;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--brand-radius-md);
+  background: var(--brand-paper);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-body);
+  font-weight: 700;
+  padding: 0.8rem 1.35rem;
 }

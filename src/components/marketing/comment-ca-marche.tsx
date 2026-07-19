@@ -26,29 +26,29 @@ const ETAPES = [
 
 export function CommentCaMarche() {
   return (
-    <section id="comment" className="scroll-mt-20 bg-card/40 py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="comment" className="scroll-mt-20 border-y border-[#cbd2d6] bg-[#fbfaf7] py-20 sm:py-24">
+      <div className="lp-container">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            De la photo à la facture, en 3 étapes
+          <span className="lp-eyebrow">Trois gestes</span>
+          <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
+            Du chantier au devis, sans repasser par le bureau
           </h2>
-          <p className="mt-4 text-muted-foreground">
-            Le parcours complet — devis, signature, relance, facture — dans un seul outil pensé pour
-            les artisans du bâtiment.
+          <p className="mt-4 text-[#5c6b78]">
+            Le parcours suit ta façon de travailler : constater, expliquer, valider.
           </p>
         </div>
 
-        <ol className="mt-12 grid gap-6 md:grid-cols-3">
+        <ol className="relative mt-14 grid gap-5 md:grid-cols-3">
           {ETAPES.map((e) => (
-            <li key={e.n} className="lp-card relative rounded-2xl border border-border bg-card p-6">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">
+            <li key={e.n} className="lp-card relative rounded-[1.35rem] border border-[#cbd2d6] bg-[#f3f2ee] p-6 sm:p-7">
+              <div className="flex items-center justify-between gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#f47a2a] text-lg font-extrabold text-[#102a43]">
                   {e.n}
                 </span>
-                <e.icon className="h-5 w-5 text-primary" />
+                <e.icon className="h-5 w-5 text-[#0f6b78]" />
               </div>
-              <h3 className="mt-4 font-heading text-lg font-semibold text-foreground">{e.titre}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{e.texte}</p>
+              <h3 className="mt-5 font-heading text-lg font-bold text-[#102a43]">{e.titre}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#65716b]">{e.texte}</p>
             </li>
           ))}
         </ol>

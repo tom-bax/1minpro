@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { type Trade } from "@/lib/demo/trades";
 import { buildDemoDevis, type DemoDevis } from "@/lib/demo/generator";
@@ -484,6 +485,30 @@ export function DemoApp() {
 
             <DevisDocument devis={devis} accent={accent} highlight={highlight} />
 
+            <div className="mt-6 overflow-hidden rounded-2xl bg-[#102a43] p-5 text-white print:hidden sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-[0.16em] text-[#55c2c7]">
+                  Ton devis est prêt
+                </div>
+                <div className="mt-2 font-display text-xl font-bold">
+                  Passe du test à ton vrai espace de travail.
+                </div>
+                <p className="mt-1 max-w-xl text-sm leading-relaxed text-white/60">
+                  Retrouve tes devis, ajoute tes clients, envoie le lien de signature et transforme
+                  les devis acceptés en factures.
+                </p>
+              </div>
+              <div className="mt-5 shrink-0 sm:mt-0 sm:text-right">
+                <Link
+                  href="/signup"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#f47a2a] px-5 py-3 text-sm font-bold text-[#102a43] transition-transform hover:-translate-y-0.5"
+                >
+                  Créer mon espace gratuit →
+                </Link>
+                <p className="mt-2 text-xs text-white/45">Sans carte bancaire</p>
+              </div>
+            </div>
+
             <div className="d-surface mt-6 flex flex-col gap-3 p-5 print:hidden sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="font-display font-bold d-ink">Qu’est-ce que tu en penses ?</div>
@@ -531,10 +556,15 @@ export function DemoApp() {
               Ton avis est enregistré. C’est exactement ce dont on a besoin pour construire le bon outil.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                href="/signup"
+                className="rounded-xl bg-[#0f6b78] px-6 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                Créer mon espace gratuit
+              </Link>
               <button
                 onClick={() => reset(false)}
-                className="rounded-xl px-6 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
-                style={{ backgroundColor: accent }}
+                className="rounded-xl border border-stone-300 bg-white px-6 py-3 font-display text-sm font-bold text-stone-700 transition-all hover:-translate-y-0.5 hover:shadow-lg"
               >
                 Tester un autre chantier
               </button>
@@ -565,6 +595,12 @@ export function DemoApp() {
               ce que tu en penses, c’est ce qui compte le plus pour nous.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                href="/signup"
+                className="rounded-xl bg-[#0f6b78] px-6 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                Continuer avec mon espace →
+              </Link>
               {devis && (
                 <button
                   onClick={() => setStep("feedback")}

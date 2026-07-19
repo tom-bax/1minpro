@@ -5,7 +5,7 @@ const FEATURES = [
     icon: Camera,
     titre: "Photo → devis",
     texte:
-      "La vision de l'IA analyse ta photo de chantier, estime les surfaces et rédige le devis. Personne d'autre ne le fait aussi simplement.",
+      "Ajoute jusqu’à trois photos : l’IA identifie les travaux visibles et prépare les postes à chiffrer.",
     highlight: true,
   },
   {
@@ -17,13 +17,13 @@ const FEATURES = [
     icon: TrendingUp,
     titre: "Calibré sur TES prix",
     texte:
-      "L'IA apprend ton catalogue et tes tarifs réels — pas un barème générique moyen.",
+      "Ton catalogue et tes tarifs réels passent avant les estimations génériques.",
   },
   {
     icon: ReceiptText,
-    titre: "Facturation conforme",
+    titre: "Conformité sans raccourci",
     texte:
-      "Acompte, solde, avoir, numérotation légale continue, multi-TVA. Prêt pour la facture électronique 2026.",
+      "Acompte, solde, avoir, numérotation séquentielle et multi-TVA. Chaque évolution réglementaire est annoncée seulement après intégration et vérification.",
   },
   {
     icon: PenTool,
@@ -33,42 +33,46 @@ const FEATURES = [
   },
   {
     icon: CreditCard,
-    titre: "Paiement & abonnement",
-    texte: "Encaisse plus vite, gère ton plan et ton quota — le tout intégré à Stripe.",
+    titre: "Abonnement maîtrisé",
+    texte: "Gère ton plan, ton quota et ta résiliation depuis un portail Stripe sécurisé, sans engagement caché.",
   },
 ];
 
 export function Fonctionnalites() {
   return (
-    <section id="fonctionnalites" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <div className="mx-auto max-w-2xl text-center">
-        <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Tout ce qu&apos;il faut pour chiffrer et te faire payer
-        </h2>
-        <p className="mt-4 text-muted-foreground">
-          Un outil conçu pour les artisans du bâtiment — pas pour les comptables.
+    <section id="fonctionnalites" className="lp-container scroll-mt-20 py-20 sm:py-24">
+      <div className="grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-end">
+        <div>
+          <span className="lp-eyebrow">La boîte à outils</span>
+          <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
+            Assez complet pour gérer. Assez simple pour rester sur le terrain.
+          </h2>
+        </div>
+        <p className="max-w-2xl text-lg leading-relaxed text-[#5c6b78]">
+          Le produit se concentre sur le chemin le plus court entre la visite du chantier et un devis
+          accepté, puis une facture propre.
         </p>
       </div>
 
-      <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => (
+      <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {FEATURES.map((f, index) => (
           <article
             key={f.titre}
-            className={`lp-card rounded-2xl border p-6 ${
-              f.highlight
-                ? "border-primary/50 bg-primary/5 sm:col-span-2 lg:col-span-1 lg:row-span-1"
-                : "border-border bg-card"
+            className={`lp-card rounded-[1.3rem] border p-6 ${
+              index === 0
+                ? "border-[#0f6b78] bg-[#dcefeb] sm:col-span-2 lg:col-span-1"
+                : "border-[#cbd2d6] bg-[#fbfaf7]"
             }`}
           >
             <span
               className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${
-                f.highlight ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
+                index === 0 ? "bg-[#0f6b78] text-white" : "bg-[#dde4e7] text-[#0f6b78]"
               }`}
             >
               <f.icon className="h-5 w-5" />
             </span>
-            <h3 className="mt-4 font-heading text-lg font-semibold text-foreground">{f.titre}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texte}</p>
+            <h3 className="mt-4 font-heading text-lg font-bold text-[#102a43]">{f.titre}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#5c6b78]">{f.texte}</p>
           </article>
         ))}
       </div>

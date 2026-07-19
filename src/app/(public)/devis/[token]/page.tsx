@@ -21,7 +21,7 @@ function fmtDate(iso: string | null): string | null {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-secondary px-4 py-8 sm:py-12">
+    <div className="lp-light min-h-screen bg-[#e8e4dc] px-4 py-8 text-[#102a43] sm:py-12">
       <div className="mx-auto w-full max-w-3xl">{children}</div>
     </div>
   );

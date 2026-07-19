@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { AuthShell } from "@/components/auth/auth-shell";
 
 type Mode = "password" | "magic";
 
@@ -69,47 +70,42 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-card px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <Link href="/" className="text-2xl font-extrabold text-primary">
-            1minpro
-          </Link>
-          <h1 className="mt-4 text-xl font-semibold text-foreground">
-            Connexion
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pas encore de compte ?{" "}
-            <Link href="/signup" className="text-primary hover:underline">
-              Inscription gratuite
-            </Link>
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+    <AuthShell
+      eyebrow="Espace artisan"
+      title="Content de te revoir."
+      description="Connecte-toi pour retrouver tes devis, tes clients et les prix que 1minpro a déjà appris de ton activité."
+    >
+      <p className="mb-6 text-sm text-[#5c6b78]">
+        Pas encore de compte ?{" "}
+        <Link href="/signup" className="font-bold text-[#0f6b78] hover:underline">
+          Créer mon espace gratuit
+        </Link>
+      </p>
           {sent ? (
-            <div className="py-4 text-center">
-              <p className="font-medium text-foreground">📬 Vérifie ta boîte mail</p>
-              <p className="mt-2 text-sm text-muted-foreground">
+            <div className="rounded-xl bg-[#dcefeb] px-4 py-6 text-center">
+              <p className="font-heading font-bold text-[#102a43]">Vérifie ta boîte mail</p>
+              <p className="mt-2 text-sm text-[#5c6b78]">
                 Un lien de connexion a été envoyé à{" "}
-                <span className="font-medium">{email}</span>
+                <span className="font-bold text-[#102a43]">{email}</span>
               </p>
             </div>
           ) : (
             <>
               {/* Tabs */}
-              <div className="mb-5 flex rounded-lg border border-border p-1 gap-1">
+              <div className="mb-5 flex gap-1 rounded-xl bg-[#eee9de] p-1" aria-label="Mode de connexion">
                 <button
                   type="button"
                   onClick={() => setMode("password")}
-                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "password" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${mode === "password" ? "bg-[#102a43] text-white" : "text-[#5c6b78] hover:text-[#102a43]"}`}
+                  aria-pressed={mode === "password"}
                 >
                   Mot de passe
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode("magic")}
-                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === "magic" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${mode === "magic" ? "bg-[#102a43] text-white" : "text-[#5c6b78] hover:text-[#102a43]"}`}
+                  aria-pressed={mode === "magic"}
                 >
                   Lien magique
                 </button>
@@ -144,7 +140,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                    className="min-h-12 w-full rounded-xl bg-[#f47a2a] px-4 py-3 text-sm font-bold text-[#102a43] transition-colors hover:bg-[#ff9552] disabled:opacity-50"
                   >
                     {loading ? "Connexion…" : "Se connecter"}
                   </button>
@@ -166,7 +162,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                    className="min-h-12 w-full rounded-xl bg-[#f47a2a] px-4 py-3 text-sm font-bold text-[#102a43] transition-colors hover:bg-[#ff9552] disabled:opacity-50"
                   >
                     {loading ? "Envoi en cours…" : "Recevoir un lien magique"}
                   </button>
@@ -174,15 +170,15 @@ export default function LoginPage() {
               )}
 
               <div className="my-5 flex items-center gap-3">
-                <div className="h-px flex-1 bg-secondary" />
-                <span className="text-xs text-muted-foreground">ou</span>
-                <div className="h-px flex-1 bg-secondary" />
+                <div className="h-px flex-1 bg-[#cbd2d6]" />
+                <span className="text-xs text-[#7a847f]">ou</span>
+                <div className="h-px flex-1 bg-[#cbd2d6]" />
               </div>
 
               <button
                 type="button"
                 onClick={handleGoogle}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-card transition-colors"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#cbd2d6] bg-white px-4 py-3 text-sm font-bold text-[#102a43] transition-colors hover:bg-[#e8e4dc]"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden>
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -194,8 +190,6 @@ export default function LoginPage() {
               </button>
             </>
           )}
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

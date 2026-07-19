@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// Typographie du brand kit : Inter (corps, lisibilité) + Space Grotesk (titrage, impact).
+// Typographie « Temps maîtrisé » : Inter pour lire, Bricolage Grotesque pour guider.
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
-  title: "1minpro — Devis artisans en 1 minute avec l'IA",
+  title: "1minpro — Le compagnon devis des artisans",
   description:
-    "Génère tes devis professionnels en 1 minute grâce à l'IA. CRM intégré, envoi client direct.",
+    "Photo ou voix du chantier, tarifs de l’artisan, devis prêt à relire : 1minpro raccourcit le chemin entre la visite et l’envoi au client.",
 };
 
 export default function RootLayout({
@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`dark ${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`dark ${inter.variable} ${bricolage.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}

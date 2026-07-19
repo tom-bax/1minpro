@@ -1,40 +1,146 @@
-/* ── Landing 1minpro — thème CLAIR & sobre (public artisan pro) ──────────────
- * L'app est dark-first ; la landing bascule en clair via .lp-light qui
- * redéfinit les tokens shadcn. Sobriété : pas de halo, pas d'animation d'entrée,
- * turquoise en accent discret, ombres douces plutôt que des lueurs.
+/* ── Landing 1minpro — « compagnon de chantier » ───────────────────────────
+ * Une surface minérale, chaude et très lisible. L'encre sombre porte le
+ * contenu, le vert signale l'action et l'ocre sert de repère terrain.
  */
 .lp-light {
-  --background: #ffffff;
-  --foreground: #0f172a; /* slate-900 */
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #0f766e; /* teal-700 : accent sobre, dérivé du turquoise de marque */
+  --background: #e8e4dc;
+  --foreground: #102a43;
+  --card: #fbfaf7;
+  --card-foreground: #102a43;
+  --popover: #fbfaf7;
+  --popover-foreground: #102a43;
+  --primary: #0f6b78;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9; /* slate-100 */
-  --secondary-foreground: #0f172a;
-  --muted: #f8fafc; /* slate-50 */
-  --muted-foreground: #64748b; /* slate-500 */
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --border: #e2e8f0; /* slate-200 */
-  --input: #e2e8f0;
-  --ring: #0f766e;
+  --secondary: #e9e4d8;
+  --secondary-foreground: #102a43;
+  --muted: #eee9de;
+  --muted-foreground: #66716c;
+  --accent: #f1b24a;
+  --accent-foreground: #102a43;
+  --border: #cbd2d6;
+  --input: #cbd2d6;
+  --ring: #0f6b78;
+  background:
+    linear-gradient(rgba(20, 33, 29, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 33, 29, 0.025) 1px, transparent 1px),
+    var(--background);
+  background-size: 28px 28px;
 }
 
-/* Carte : élévation douce au survol (ombre, pas de lueur). */
+.lp-light :is(a, button, input, textarea, select, summary):focus-visible {
+  outline: 3px solid rgba(11, 122, 105, 0.34);
+  outline-offset: 3px;
+}
+
+.lp-light :is(button, summary) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lp-container {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+}
+
+.lp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid #d1cab9;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.86);
+  padding: 0.42rem 0.72rem;
+  color: #4f5d57;
+  font-size: 0.74rem;
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.lp-eyebrow::before {
+  content: "";
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 999px;
+  background: #e49b24;
+  box-shadow: 0 0 0 4px rgba(228, 155, 36, 0.15);
+}
+
+.lp-button-primary,
+.lp-button-dark,
+.lp-button-ghost {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 0.9rem;
+  padding-inline: 1.25rem;
+  font-weight: 750;
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.lp-button-primary {
+  background: #0f6b78;
+  color: #ffffff;
+  box-shadow: 0 12px 26px -16px rgba(11, 122, 105, 0.9);
+}
+
+.lp-button-dark {
+  background: #102a43;
+  color: #ffffff;
+  box-shadow: 0 12px 26px -16px rgba(20, 33, 29, 0.75);
+}
+
+.lp-button-ghost {
+  border: 1px solid #cbc4b5;
+  background: rgba(255, 253, 248, 0.78);
+  color: #102a43;
+}
+
+.lp-button-primary:hover,
+.lp-button-dark:hover,
+.lp-button-ghost:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px -18px rgba(20, 33, 29, 0.72);
+}
+
+.lp-product-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.5rem;
+  background: #102a43;
+  color: #ffffff;
+  box-shadow: 0 28px 70px -36px rgba(20, 33, 29, 0.9);
+}
+
+.lp-product-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.08), transparent 38%);
+}
+
+.lp-ticket-edge {
+  background-image: radial-gradient(circle at 0 50%, transparent 7px, #fbfaf7 8px);
+  background-size: 100% 20px;
+}
+
 .lp-card {
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 .lp-card:hover {
-  border-color: #cbd5e1; /* slate-300 */
-  box-shadow: 0 12px 32px -16px rgba(15, 23, 42, 0.2);
+  border-color: #bdb5a5;
+  box-shadow: 0 18px 38px -24px rgba(20, 33, 29, 0.4);
   transform: translateY(-2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-card:hover {
+  .lp-card:hover,
+  .lp-button-primary:hover,
+  .lp-button-dark:hover,
+  .lp-button-ghost:hover {
     transform: none;
   }
 }

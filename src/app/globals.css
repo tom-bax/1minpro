@@ -11,7 +11,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-space-grotesk);
+  --font-heading: var(--brand-font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,49 +52,48 @@
 
 /*
  * Couche sémantique (2) — variables shadcn mappées sur les tokens de marque (1).
- * 1minpro est une identité DARK-FIRST : le même thème s'applique en :root et .dark
- * pour rester on-brand quel que soit l'état du sélecteur de thème.
- * Le turquoise (Velocity Mint) est réservé à l'action (primary/ring) — jamais décor.
+ * L'app reste sombre pour la densité d'usage ; elle consomme les mêmes tokens
+ * « Temps maîtrisé » que les surfaces publiques claires.
  */
 :root,
 .dark {
-  --background: var(--1minpro-midnight);          /* #0A0F1C */
-  --foreground: var(--1minpro-cloud);             /* #F8FAFC */
-  --card: var(--1minpro-graphite);                /* #1E232E */
-  --card-foreground: var(--1minpro-cloud);
-  --popover: var(--1minpro-graphite);
-  --popover-foreground: var(--1minpro-cloud);
+  --background: var(--brand-ink);
+  --foreground: var(--brand-paper);
+  --card: var(--brand-graphite);
+  --card-foreground: var(--brand-paper);
+  --popover: var(--brand-graphite);
+  --popover-foreground: var(--brand-paper);
 
-  --primary: var(--1minpro-velocity-mint);        /* CTA / action */
-  --primary-foreground: var(--1minpro-midnight);  /* texte Midnight sur bouton mint */
-  --secondary: var(--1minpro-graphite);
-  --secondary-foreground: var(--1minpro-cloud);
-  --muted: var(--1minpro-graphite);
+  --primary: var(--brand-action-bright);
+  --primary-foreground: var(--brand-ink);
+  --secondary: var(--brand-graphite);
+  --secondary-foreground: var(--brand-paper);
+  --muted: var(--brand-graphite);
   --muted-foreground: #94a3b8;                    /* Cloud atténué (texte secondaire) */
   --accent: #262c3a;                              /* Graphite éclairci — surfaces de survol */
-  --accent-foreground: var(--1minpro-cloud);
+  --accent-foreground: var(--brand-paper);
   --destructive: #f43f5e;                         /* rouge d'erreur (hors palette, lisibilité) */
 
   --border: rgba(248, 250, 252, 0.12);
   --input: rgba(248, 250, 252, 0.15);
-  --ring: var(--1minpro-velocity-mint);           /* focus = accent d'action */
+  --ring: var(--brand-action-bright);
 
-  --chart-1: var(--1minpro-velocity-mint);
-  --chart-2: var(--1minpro-automation-cyan);
-  --chart-3: var(--1minpro-cloud);
-  --chart-4: #7fb8c9;
-  --chart-5: #4a5568;
+  --chart-1: var(--brand-action-bright);
+  --chart-2: var(--brand-signal);
+  --chart-3: var(--brand-paper);
+  --chart-4: #88a398;
+  --chart-5: #587066;
 
   --radius: 1rem;                                 /* 16px = rayon md de la marque */
 
-  --sidebar: var(--1minpro-midnight);             /* nav sur Midnight */
-  --sidebar-foreground: var(--1minpro-cloud);
-  --sidebar-primary: var(--1minpro-velocity-mint);
-  --sidebar-primary-foreground: var(--1minpro-midnight);
-  --sidebar-accent: var(--1minpro-graphite);
-  --sidebar-accent-foreground: var(--1minpro-cloud);
+  --sidebar: var(--brand-ink);
+  --sidebar-foreground: var(--brand-paper);
+  --sidebar-primary: var(--brand-action-bright);
+  --sidebar-primary-foreground: var(--brand-ink);
+  --sidebar-accent: var(--brand-graphite);
+  --sidebar-accent-foreground: var(--brand-paper);
   --sidebar-border: rgba(248, 250, 252, 0.1);
-  --sidebar-ring: var(--1minpro-velocity-mint);
+  --sidebar-ring: var(--brand-action-bright);
 }
 
 @layer base {
@@ -107,9 +106,9 @@
   html {
     @apply font-sans;
   }
-  /* Titrage géométrique (Space Grotesk) — impact ; corps en Inter — lisibilité. */
+  /* Titrage Bricolage Grotesque — humain et précis ; corps en Inter — lisibilité. */
   h1, h2, h3, h4, .font-heading {
-    font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+    font-family: var(--brand-font-display);
     font-weight: 700;
     letter-spacing: -0.01em;
   }

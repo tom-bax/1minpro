@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-brand-concept="stopwatch-one" role="img" aria-label="Chronomètre 1minpro">
+  <path d="M27 2h10v8H27z" fill="#F47A2A"/><path d="m45 10 6 6" stroke="#F47A2A" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="32" cy="36" r="25" fill="#102A43"/>
+  <circle cx="32" cy="36" r="20" fill="none" stroke="#55C2C7" stroke-width="2"/>
+  <path d="M22 33 29 27v20" fill="none" stroke="#FBFAF7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m34 36 11-10" fill="none" stroke="#F47A2A" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="34" cy="36" r="2.5" fill="#F47A2A"/>
+</svg>

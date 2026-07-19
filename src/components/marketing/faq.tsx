@@ -3,11 +3,11 @@ import { ChevronDown } from "lucide-react";
 export const FAQ_ITEMS = [
   {
     q: "Comment l'IA génère-t-elle un devis à partir d'une photo ?",
-    r: "Tu prends une photo de ton chantier ; la vision de l'IA identifie les travaux visibles, estime les surfaces et rédige les postes du devis avec des prix calibrés sur ton catalogue. Tu valides et ajustes en un coup d'œil.",
+    r: "Tu prends une photo du chantier ; l’IA repère les travaux visibles et prépare les postes à chiffrer. Elle ne devine pas une mesure absente : tu confirmes les quantités, puis tes prix remplacent les estimations avant l’envoi.",
   },
   {
-    q: "Les devis et factures sont-ils conformes à la loi française ?",
-    r: "Oui. Les mentions obligatoires, les taux de TVA (5,5 / 10 / 20 %), l'assurance décennale et la médiation sont pris en charge. La numérotation des factures est séquentielle et continue, et l'outil est prêt pour la facture électronique 2026.",
+    q: "Que couvre la conformité aujourd’hui ?",
+    r: "1minpro gère les mentions du document, les taux de TVA (5,5 / 10 / 20 %), l’assurance, la médiation et la numérotation séquentielle des factures. La facture électronique structurée via une plateforme agréée est un flux distinct : l’obligation d’émission s’applique aux TPE et micro-entreprises à compter du 1er septembre 2027. 1minpro ne la présente pas comme livrée tant que ce flux n’est pas intégré et vérifié.",
   },
   {
     q: "L'IA calcule-t-elle les montants ?",
@@ -31,7 +31,8 @@ export function FAQ() {
   return (
     <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-20 sm:px-6">
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        <span className="lp-eyebrow">Réponses directes</span>
+        <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
           Questions fréquentes
         </h2>
       </div>
@@ -40,13 +41,13 @@ export function FAQ() {
         {FAQ_ITEMS.map((item) => (
           <details
             key={item.q}
-            className="group rounded-xl border border-border bg-card px-5 py-4 [&_summary::-webkit-details-marker]:hidden"
+            className="group rounded-xl border border-[#cbd2d6] bg-[#fbfaf7] px-5 py-4 [&_summary::-webkit-details-marker]:hidden"
           >
-            <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-semibold text-foreground">
+            <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-bold text-[#102a43]">
               {item.q}
-              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#0f6b78] transition-transform group-open:rotate-180" />
             </summary>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.r}</p>
+            <p className="mt-3 text-sm leading-relaxed text-[#5c6b78]">{item.r}</p>
           </details>
         ))}
       </div>

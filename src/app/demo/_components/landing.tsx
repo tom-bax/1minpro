@@ -129,8 +129,8 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
           className="demo-glow pointer-events-none absolute left-1/2 top-[-10%] -z-0 h-[420px] w-[680px] rounded-full blur-3xl"
           style={{ background: "radial-gradient(circle, rgba(180,83,9,0.22), transparent 70%)" }}
         />
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
-          <div className="relative z-10">
+        <div className="mx-auto grid min-w-0 max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
+          <div className="relative z-10 min-w-0">
             <Reveal>
               <div className="d-surface mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold">
                 <span className="relative flex h-2 w-2">
@@ -155,8 +155,8 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
             </Reveal>
             <Reveal delay={120}>
               <p className="mt-6 max-w-md text-lg leading-relaxed d-muted">
-                Décris le chantier — ou prends une photo. L’IA rédige un devis pro,
-                chiffré, avec la bonne TVA. Tu l’ajustes en parlant. À ton nom, tes prix.
+                Décris le chantier — ou prends une photo. 1minpro prépare un devis pro
+                à partir de tes informations. Tu vérifies, ajustes et envoies.
               </p>
             </Reveal>
             <Reveal delay={180}>
@@ -174,17 +174,17 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
               </div>
             </Reveal>
             <Reveal delay={240}>
-              <div className="mt-8 flex items-center gap-5 text-xs d-muted">
+              <div className="mt-8 flex flex-wrap items-center gap-3 text-xs d-muted sm:gap-5">
                 <span className="flex items-center gap-1.5">✓ 9 métiers du BTP</span>
-                <span className="flex items-center gap-1.5">✓ TVA légale auto</span>
+                <span className="flex items-center gap-1.5">✓ TVA proposée à vérifier</span>
                 <span className="flex items-center gap-1.5">✓ PDF prêt à envoyer</span>
               </div>
             </Reveal>
           </div>
 
           {/* Visuel produit : devis qui flotte */}
-          <Reveal delay={120} className="relative z-10">
-            <div className="demo-float relative mx-auto max-w-md">
+          <Reveal delay={120} className="relative z-10 min-w-0">
+            <div className="demo-float relative mx-auto w-full min-w-0 max-w-md">
               <div className="origin-center scale-[0.92] sm:scale-100">
                 <DevisDocument devis={sample} accent="var(--d-accent)" />
               </div>
@@ -233,7 +233,7 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[
             { n: "01", icon: "🗣️", t: "Décris ou photographie", d: "Parle du chantier en langage normal, ou prends une photo. L’IA comprend." },
-            { n: "02", icon: "⚡", t: "L’IA chiffre", d: "Postes, quantités, prix marché et TVA légale — en quelques secondes." },
+            { n: "02", icon: "⚡", t: "1minpro structure", d: "Postes, quantités et taux de TVA sont proposés à partir de tes informations et restent modifiables." },
             { n: "03", icon: "✍️", t: "Ajuste en parlant", d: "« Enlève la baignoire », « remise de 10 % » : le devis se met à jour en direct." },
           ].map((step, i) => (
             <Reveal key={step.n} delay={i * 100}>
@@ -306,8 +306,8 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
           <Reveal delay={80}>
             <div className="d-surface h-full p-7">
               <div className="text-3xl">🛡️</div>
-              <h3 className="mt-3 font-display text-xl font-bold d-ink">Jamais d’erreur de TVA</h3>
-              <p className="mt-2 text-sm d-muted">5,5 / 10 / 20 % appliqués selon la loi, base juridique citée.</p>
+              <h3 className="mt-3 font-display text-xl font-bold d-ink">TVA proposée, toujours vérifiable</h3>
+              <p className="mt-2 text-sm d-muted">5,5 / 10 / 20 % selon le contexte renseigné. Tu gardes la validation finale.</p>
             </div>
           </Reveal>
           <Reveal delay={120}>
@@ -321,9 +321,9 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
             <div className="d-surface flex h-full items-center gap-5 p-7">
               <div className="text-3xl">📸</div>
               <div>
-                <h3 className="font-display text-xl font-bold d-ink">Une photo suffit</h3>
+                <h3 className="font-display text-xl font-bold d-ink">La photo lance le travail</h3>
                 <p className="mt-1 text-sm d-muted">
-                  Prends le mur, le tableau, la salle de bain — l’IA voit et chiffre.
+                  Prends le mur, le tableau ou la salle de bain. Tu confirmes les quantités avant l’envoi.
                 </p>
               </div>
             </div>
@@ -353,10 +353,10 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
         </Reveal>
         <div className="mt-8 space-y-3">
           {[
-            { q: "Les prix sont-ils justes ?", a: "Ce sont des prix de marché 2025 par métier, et tu peux les remplacer par les tiens — l’outil s’en souvient." },
+            { q: "Les prix sont-ils justes ?", a: "La démo part d’estimations indicatives par métier. Tu peux les remplacer par tes propres tarifs : ce sont eux qui doivent faire foi avant l’envoi." },
             { q: "C’est compliqué à utiliser ?", a: "Non : tu choisis ton métier, tu décris (ou photographies), tu obtiens ton devis. Tu modifies en parlant." },
             { q: "Je peux l’envoyer à mon client ?", a: "Oui : impression / PDF prêt à envoyer, avec tes mentions légales et ton acompte." },
-            { q: "Ça coûte combien ?", a: "Tester est gratuit et sans inscription. C’est justement ce qu’on valide avec toi en ce moment." },
+            { q: "Ça coûte combien ?", a: "La démo et le plan de démarrage sont gratuits. Le plan Pro est affiché à 29 € HT par mois, sans engagement." },
           ].map((item, i) => (
             <Reveal key={i} delay={i * 60}>
               <details className="d-surface group p-4 [&_summary]:cursor-pointer">
@@ -376,7 +376,7 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
         <Reveal>
           <div
             className="relative overflow-hidden rounded-3xl px-6 py-14 text-center text-white sm:px-12"
-            style={{ background: "linear-gradient(135deg, #b45309, #7c3a0a)" }}
+            style={{ background: "var(--d-ink)" }}
           >
             <div className="demo-glow pointer-events-none absolute left-1/2 top-0 h-64 w-96 rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(255,255,255,0.25), transparent 70%)" }} />
             <h2 className="relative font-display text-3xl font-bold sm:text-4xl">
@@ -388,7 +388,7 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
             <button
               onClick={scrollToMetiers}
               className="relative mt-7 rounded-2xl bg-white px-8 py-4 font-display text-base font-bold transition-transform hover:-translate-y-0.5"
-              style={{ color: "#b45309" }}
+              style={{ color: "var(--d-accent)" }}
             >
               Faire mon devis maintenant →
             </button>

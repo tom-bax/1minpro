@@ -1,19 +1,19 @@
 import Image from "next/image";
 
 /**
- * Logo 1minpro — icône de marque officielle (fichier d'origine, non modifié).
+ * Signature compacte « Temps maîtrisé » — chronomètre canonique + nom lisible.
  */
 export function Logo() {
   return (
     <span className="inline-flex items-center gap-2">
       <Image
-        src="/brand/app-icon-teal.png"
-        alt="1minpro"
+        src="/brand/mark.svg"
+        alt=""
         width={32}
         height={32}
         className="h-8 w-8 rounded-lg"
       />
-      <span className="font-heading text-xl font-extrabold tracking-tight text-foreground">
+      <span className="font-heading text-xl font-extrabold tracking-[-0.035em] text-foreground">
         1minpro
       </span>
     </span>

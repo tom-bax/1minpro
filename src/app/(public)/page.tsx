@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "./landing.css";
 import { LandingHeader } from "@/components/marketing/landing-header";
 import { Hero } from "@/components/marketing/hero";
 import { Preuve } from "@/components/marketing/preuve";
@@ -15,9 +14,9 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://1minpro.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "1minpro — Le devis IA calibré sur tes prix, depuis une photo",
+  title: "1minpro — Une photo, tes prix, le devis est prêt",
   description:
-    "Le seul devis IA chiffré sur tes prix réels — pas une bibliothèque générique. Photographie ton chantier : devis pro en 1 minute, signé et facturé (conforme 2026). Essai gratuit, sans carte bancaire.",
+    "Photographie ou décris ton chantier : 1minpro prépare un devis professionnel avec tes prix, prêt à vérifier. Test gratuit, sans inscription.",
   keywords: [
     "logiciel devis bâtiment",
     "devis IA artisan",
@@ -32,16 +31,16 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     url: SITE_URL,
     siteName: "1minpro",
-    title: "1minpro — Le devis IA calibré sur tes prix",
+    title: "1minpro — Une photo, tes prix, le devis est prêt",
     description:
-      "Devis IA chiffré sur tes prix réels (pas un tarif générique), depuis une photo. Signé, facturé, conforme 2026. Essai gratuit.",
-    images: [{ url: "/brand/app-icon-teal.png", width: 100, height: 100, alt: "1minpro" }],
+      "Photo ou note vocale du chantier → devis professionnel avec tes tarifs, prêt à vérifier. Test gratuit, sans inscription.",
+    images: [{ url: "/brand/social-card.png", width: 1200, height: 630, alt: "1minpro — Le devis prend forme pendant que le chantier est encore frais" }],
   },
   twitter: {
-    card: "summary",
-    title: "1minpro — Le devis IA calibré sur tes prix",
-    description: "Photo du chantier → devis pro chiffré sur tes prix réels. Pour les artisans du bâtiment.",
-    images: ["/brand/app-icon-teal.png"],
+    card: "summary_large_image",
+    title: "1minpro — Une photo, tes prix, le devis est prêt",
+    description: "Photo ou note vocale du chantier → devis professionnel avec tes tarifs. Pour les artisans du bâtiment.",
+    images: ["/brand/social-card.png"],
   },
 };
 
@@ -57,7 +56,7 @@ function JsonLd() {
         operatingSystem: "Web",
         url: SITE_URL,
         description:
-          "Logiciel de devis et facturation par IA pour les artisans du bâtiment : devis calibré sur les prix réels de l'artisan, généré depuis une photo, signature en ligne, relances et facturation conforme 2026.",
+          "Logiciel de devis et facturation assisté par IA pour les artisans du bâtiment : génération depuis une photo ou une description, tarifs personnalisés, signature en ligne et facturation.",
         offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
       },
       {
@@ -84,15 +83,15 @@ export default function LandingPage() {
       <JsonLd />
       <div className="relative">
         <LandingHeader />
-        <main className="flex-1">
-        <Hero />
-        <Preuve />
-        <ProblemeSolution />
-        <CommentCaMarche />
-        <Fonctionnalites />
-        <Tarifs />
-        <FAQ />
-        <CtaFinal />
+        <main id="main-content" className="flex-1">
+          <Hero />
+          <Preuve />
+          <CommentCaMarche />
+          <ProblemeSolution />
+          <Fonctionnalites />
+          <Tarifs />
+          <FAQ />
+          <CtaFinal />
         </main>
         <Footer />
       </div>
