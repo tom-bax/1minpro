@@ -1,0 +1,17 @@
+.product-app {
+  background:
+    linear-gradient(rgba(85, 194, 199, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(85, 194, 199, 0.025) 1px, transparent 1px),
+    var(--brand-ink);
+  background-size: 32px 32px;
+}
+
+.product-main {
+  background: rgba(16, 42, 67, 0.72);
+}
+
+.product-panel {
+  border: 1px solid rgba(251, 250, 247, 0.1);
+  background: var(--brand-graphite);
+  box-shadow: 0 20px 48px -38px rgba(0, 0, 0, 0.9);
+}

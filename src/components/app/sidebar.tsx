@@ -1,33 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  FileText,
-  ReceiptText,
-  Users,
-  Settings,
-  LogOut,
-  BookOpen,
-  UserCircle,
-  CreditCard,
-  Rocket,
-} from "lucide-react";
+import { LogOut, Plus, Rocket } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
-
-const navItems = [
-  { href: "/app", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/app/devis", label: "Devis", icon: FileText },
-  { href: "/app/factures", label: "Factures", icon: ReceiptText },
-  { href: "/app/clients", label: "Clients", icon: Users },
-  { href: "/app/prestations", label: "Catalogue", icon: BookOpen },
-  { href: "/app/profil", label: "Mon profil", icon: UserCircle },
-  { href: "/app/abonnement", label: "Abonnement", icon: CreditCard },
-  { href: "/app/parametres", label: "Paramètres", icon: Settings },
-];
+import {
+  APP_NAV_ITEMS,
+  CREATE_QUOTE_ACTION,
+  isAppNavItemActive,
+} from "@/components/app/navigation";
 
 export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
   const pathname = usePathname();
@@ -41,49 +24,81 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
   }
 
   return (
-    <aside className="flex h-full w-56 flex-col border-r border-border bg-card">
-      <div className="flex h-14 items-center border-b border-border px-4">
-        <Link href="/app" className="text-lg font-extrabold text-primary">
-          1minpro
+    <aside className="hidden h-dvh w-64 shrink-0 flex-col border-r border-white/10 bg-[#0b2034] lg:flex">
+      <div className="flex h-20 items-center border-b border-white/10 px-5">
+        <Link href="/app" className="inline-flex items-center gap-3" aria-label="1minpro — accueil">
+          <Image src="/brand/mark.svg" alt="" width={38} height={38} className="h-[2.375rem] w-[2.375rem]" />
+          <span>
+            <span className="block font-heading text-xl font-extrabold tracking-[-0.035em] text-white">
+              1minpro
+            </span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-[#55c2c7]">
+              Espace artisan
+            </span>
+          </span>
         </Link>
       </div>
 
-      <nav className="flex-1 space-y-1 p-3">
+      <div className="px-4 pt-5">
+        <Link
+          href={CREATE_QUOTE_ACTION.href}
+          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#f47a2a] px-4 text-sm font-extrabold text-[#102a43] transition-transform hover:-translate-y-0.5"
+        >
+          <Plus className="h-4 w-4" strokeWidth={2.8} />
+          {CREATE_QUOTE_ACTION.label}
+        </Link>
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto p-4" aria-label="Navigation principale">
+        <p className="mb-3 mt-2 px-3 font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">
+          Piloter
+        </p>
         {showDemarrer && (
           <Link
             href="/app/demarrer"
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+              "mb-2 flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors",
               pathname === "/app/demarrer"
-                ? "bg-primary/10 text-primary"
-                : "bg-primary/5 text-primary hover:bg-primary/10"
+                ? "border-[#f47a2a] bg-[#f47a2a] text-[#102a43]"
+                : "border-[#f47a2a]/30 bg-[#f47a2a]/10 text-[#ffad78] hover:bg-[#f47a2a]/15"
             )}
           >
             <Rocket className="h-4 w-4" />
-            Démarrer
+            Bien démarrer
           </Link>
         )}
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              pathname === item.href
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-card hover:text-foreground"
-            )}
-          >
-            <item.icon className="h-4 w-4" />
-            {item.label}
-          </Link>
-        ))}
+        {APP_NAV_ITEMS.map((item) => {
+          const active = isAppNavItemActive(pathname, item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
+                active
+                  ? "bg-white/10 text-white"
+                  : "text-white/55 hover:bg-white/[0.06] hover:text-white"
+              )}
+            >
+              <span
+                className={cn(
+                  "grid h-8 w-8 place-items-center rounded-lg transition-colors",
+                  active ? "bg-[#f47a2a] text-[#102a43]" : "bg-white/[0.05] text-[#55c2c7]"
+                )}
+              >
+                <item.icon className="h-4 w-4" />
+              </span>
+              {item.label}
+            </Link>
+          );
+        })}
       </nav>
 
-      <div className="border-t border-border p-3">
+      <div className="border-t border-white/10 p-4">
         <button
           onClick={handleSignOut}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-card hover:text-foreground transition-colors"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
         >
           <LogOut className="h-4 w-4" />
           Déconnexion

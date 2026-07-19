@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Settings, LogOut } from "lucide-react";
+import { Building2, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -47,9 +47,9 @@ export function UserMenu({ displayName, email }: UserMenuProps) {
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => router.push("/app/parametres")}>
-          <Settings className="h-4 w-4" />
-          Paramètres
+        <DropdownMenuItem onClick={() => router.push("/app/profil")}>
+          <Building2 className="h-4 w-4" />
+          Mon entreprise
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
