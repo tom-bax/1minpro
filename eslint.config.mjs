@@ -23,9 +23,13 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "coverage/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Worktrees d'agents : ils contiennent leurs propres sources et artefacts
+    // de build, qui ne doivent jamais être lintés depuis le worktree courant.
+    ".claude/worktrees/**",
   ]),
 ]);
 
