@@ -43,4 +43,11 @@ describe("marketing public experience", () => {
     expect(html).not.toMatch(/pr[eê]t[^.]{0,40}facture électronique 2026/i);
     expect(html).toContain("1er septembre 2027");
   });
+
+  it("keeps tax suggestions subject to the artisan's final verification", () => {
+    const html = render(<Hero />);
+
+    expect(html).not.toMatch(/bonne TVA/i);
+    expect(html).toContain("TVA à vérifier");
+  });
 });
