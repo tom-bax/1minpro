@@ -14,9 +14,9 @@ export function Hero() {
             Une photo. Tes prix. <span className="text-[#0f6b78]">Le devis est prêt.</span>
           </h1>
 
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#56635d] sm:text-xl">
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#5c6b78] sm:text-xl">
             Sur le chantier, photographie ou dicte les travaux. 1minpro transforme ça en devis
-            détaillé, applique tes tarifs et la bonne TVA, puis prépare l&apos;envoi au client.
+            détaillé, applique tes tarifs et propose la TVA à vérifier, puis prépare l&apos;envoi au client.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -29,7 +29,7 @@ export function Hero() {
             </a>
           </div>
 
-          <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-[#59655f]">
+          <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-[#5c6b78]">
             {REASSURANCE.map((item) => (
               <li key={item} className="flex items-center gap-1.5">
                 <Check className="h-4 w-4 text-[#0f6b78]" />
@@ -51,14 +51,14 @@ export function Hero() {
             </div>
 
             <div className="grid overflow-hidden rounded-[1.1rem] bg-[#fbfaf7] text-[#102a43] md:grid-cols-[0.88fr_1.12fr]">
-              <div className="border-b border-[#ddd6c7] bg-[#eee9de] p-4 md:border-b-0 md:border-r">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#69736e]">
+              <div className="border-b border-[#cbd2d6] bg-[#dce2e4] p-4 md:border-b-0 md:border-r">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#5c6b78]">
                   Ce que tu donnes à l&apos;IA
                 </p>
 
                 <div className="mt-4 grid grid-cols-[5.25rem_1fr] gap-3">
-                  <div className="relative flex h-24 items-end overflow-hidden rounded-xl bg-[linear-gradient(145deg,#c8d5cc,#8fa99c)] p-2">
-                    <div className="absolute inset-x-3 top-3 h-10 border-4 border-white/55 bg-[#6f8b7d]" />
+                  <div className="relative flex h-24 items-end overflow-hidden rounded-xl bg-[linear-gradient(145deg,#cbd2d6,#7890a1)] p-2">
+                    <div className="absolute inset-x-3 top-3 h-10 border-4 border-white/55 bg-[#607d8b]" />
                     <span className="relative rounded-md bg-[#102a43]/80 px-2 py-1 text-[10px] font-semibold text-white">
                       Photo 1/2
                     </span>
@@ -67,20 +67,20 @@ export function Hero() {
                     <div className="flex items-center gap-2 text-xs font-bold text-[#0f6b78]">
                       <Mic className="h-3.5 w-3.5" /> Note vocale · 12 s
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[#56635d]">
+                    <p className="mt-2 text-xs leading-relaxed text-[#5c6b78]">
                       « Dépose l&apos;ancien carrelage, douche italienne et meuble vasque… »
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#102a43] px-3 py-2.5 text-xs font-semibold text-white">
-                  <Sparkles className="h-4 w-4 text-[#4de0c2]" />
+                  <Sparkles className="h-4 w-4 text-[#55c2c7]" />
                   Analyse avec tes tarifs
                 </div>
               </div>
 
               <div className="p-4 sm:p-5">
-                <div className="flex items-start justify-between gap-3 border-b border-[#ddd6c7] pb-3">
+                <div className="flex items-start justify-between gap-3 border-b border-[#cbd2d6] pb-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a847f]">
                       Devis DEV-2026-018
@@ -99,13 +99,13 @@ export function Hero() {
                     ["Pose carrelage sol + murs", "492,00 €"],
                   ].map(([label, price]) => (
                     <div key={label} className="flex items-center justify-between gap-3">
-                      <span className="text-[#5c6862]">{label}</span>
+                      <span className="text-[#5c6b78]">{label}</span>
                       <span className="font-semibold tabular-nums">{price}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-dashed border-[#cfc7b8] pt-3">
+                <div className="flex items-center justify-between border-t border-dashed border-[#cbd2d6] pt-3">
                   <span className="font-heading text-sm font-bold">Total TTC</span>
                   <span className="font-heading text-xl font-extrabold tabular-nums">936,00 €</span>
                 </div>
