@@ -29,7 +29,7 @@ export function LegalPage({ title, description, children }: LegalPageProps) {
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#617069]">{description}</p>
         <p className="mt-3 text-xs font-medium text-[#7a847f]">Dernière mise à jour : 19 juillet 2026</p>
 
-        <article className="mt-10 space-y-9 rounded-[1.4rem] border border-[#cbd2d6] bg-[#fbfaf7] p-6 shadow-sm sm:p-9 [&_a]:font-semibold [&_a]:text-[#0f6b78] [&_a]:underline [&_a]:underline-offset-2 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_li]:leading-relaxed [&_p]:leading-relaxed [&_ul]:space-y-2">
+        <article className="mt-10 space-y-9 border-2 border-[#102a43] bg-[#fbfaf7] p-6 shadow-[6px_6px_0_rgba(16,42,67,0.12)] sm:p-9 [&_a]:font-semibold [&_a]:text-[#0f6b78] [&_a]:underline [&_a]:underline-offset-2 [&_h2]:border-t [&_h2]:border-[#102a43]/25 [&_h2]:pt-5 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_li]:leading-relaxed [&_p]:leading-relaxed [&_ul]:space-y-2">
           {children}
         </article>
       </main>

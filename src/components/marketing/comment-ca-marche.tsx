@@ -1,4 +1,4 @@
-import { Camera, Wand2, Send } from "lucide-react";
+import { Camera, ListChecks, Send } from "lucide-react";
 
 const ETAPES = [
   {
@@ -10,8 +10,8 @@ const ETAPES = [
   },
   {
     n: "2",
-    icon: Wand2,
-    titre: "L'IA génère le devis",
+    icon: ListChecks,
+    titre: "1minpro structure",
     texte:
       "Postes, quantités, prix, TVA légale : un devis complet et conforme, calibré sur tes tarifs, en moins d'une minute.",
   },
@@ -26,29 +26,30 @@ const ETAPES = [
 
 export function CommentCaMarche() {
   return (
-    <section id="comment" className="scroll-mt-20 border-y border-[#cbd2d6] bg-[#fbfaf7] py-20 sm:py-24">
+    <section id="comment" className="scroll-mt-20 border-b-2 border-[#102a43] bg-[#fbfaf7] py-20 sm:py-28">
       <div className="lp-container">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="lp-eyebrow">Trois gestes</span>
-          <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
+        <div className="grid gap-8 border-b-2 border-[#102a43] pb-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
+          <div>
+            <span className="lp-eyebrow">SECTION 02 · MODE OPÉRATOIRE</span>
+            <p className="mt-5 font-mono text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#5c6b78]">PLAN D’EXÉCUTION / 3 PHASES</p>
+          </div>
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
             Du chantier au devis, sans repasser par le bureau
           </h2>
-          <p className="mt-4 text-[#5c6b78]">
-            Le parcours suit ta façon de travailler : constater, expliquer, valider.
-          </p>
         </div>
 
-        <ol className="relative mt-14 grid gap-5 md:grid-cols-3">
-          {ETAPES.map((e) => (
-            <li key={e.n} className="lp-card relative rounded-[1.35rem] border border-[#cbd2d6] bg-[#f3f2ee] p-6 sm:p-7">
-              <div className="flex items-center justify-between gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#f47a2a] text-lg font-extrabold text-[#102a43]">
-                  {e.n}
+        <ol className="grid md:grid-cols-3">
+          {ETAPES.map((e, index) => (
+            <li key={e.n} className="relative border-b border-[#102a43] px-1 py-9 md:border-b-0 md:border-r md:px-8 first:md:pl-0 last:border-r-0 last:md:pr-0">
+              <div className="flex items-start justify-between gap-3">
+                <span className="font-heading text-6xl font-extrabold leading-none text-[#102a43]/15">0{e.n}</span>
+                <span className="grid h-10 w-10 place-items-center border border-[#102a43] text-[#0f6b78]">
+                  <e.icon className="h-4 w-4" />
                 </span>
-                <e.icon className="h-5 w-5 text-[#0f6b78]" />
               </div>
-              <h3 className="mt-5 font-heading text-lg font-bold text-[#102a43]">{e.titre}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#65716b]">{e.texte}</p>
+              <p className="mt-6 font-mono text-[0.58rem] font-bold uppercase tracking-[0.15em] text-[#f47a2a]">PHASE 0{index + 1}</p>
+              <h3 className="mt-2 font-heading text-xl font-bold text-[#102a43]">{e.titre}</h3>
+              <p className="mt-3 text-sm leading-6 text-[#5c6b78]">{e.texte}</p>
             </li>
           ))}
         </ol>

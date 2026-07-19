@@ -4,6 +4,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Download, ReceiptText } from "lucide-react";
+import { DataTableShell } from "@/components/app/data-table-shell";
+import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
 
 const TYPE_LABELS: Record<string, string> = {
   acompte: "Acompte",
@@ -41,29 +44,26 @@ export default async function FacturesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Mes factures</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {factures?.length ?? 0} facture{(factures?.length ?? 0) > 1 ? "s" : ""} — émises depuis tes devis acceptés
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="ENCAISSEMENTS"
+        title="Mes factures"
+        description={`${factures?.length ?? 0} facture${(factures?.length ?? 0) > 1 ? "s" : ""} · créées depuis tes devis acceptés.`}
+      />
 
       {!factures?.length ? (
-        <div className="rounded-xl border border-dashed border-border bg-card p-12 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <ReceiptText className="h-6 w-6 text-primary" />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground">Aucune facture pour l&apos;instant</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Facture un devis accepté depuis sa page pour créer ta première facture.
-          </p>
-          <Link href="/app/devis" className={cn(buttonVariants({ variant: "outline" }), "mt-6")}>
-            Voir mes devis
-          </Link>
-        </div>
+        <EmptyState
+          icon={ReceiptText}
+          title="Aucune facture pour l’instant"
+          description="Dès qu’un devis est accepté, ouvre-le pour générer l’acompte, une situation ou la facture de solde."
+          action={(
+            <Link href="/app/devis" className={buttonVariants({ variant: "outline" })}>
+              Voir mes devis
+            </Link>
+          )}
+        />
       ) : (
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <table className="w-full text-sm">
+        <DataTableShell label="Liste des factures">
+          <table className="min-w-[760px] w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left">
                 <th className="px-4 py-3 font-medium text-muted-foreground">Numéro</th>
@@ -78,7 +78,7 @@ export default async function FacturesPage() {
               {factures.map((f) => {
                 const st = STATUT_LABELS[f.statut] ?? STATUT_LABELS.emise;
                 return (
-                  <tr key={f.id} className="border-b border-border last:border-0">
+                  <tr key={f.id} className="border-b border-white/10 transition-colors last:border-0 hover:bg-white/[0.03]">
                     <td className="px-4 py-3 font-medium text-foreground">{f.numero ?? "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{TYPE_LABELS[f.type] ?? f.type}</td>
                     <td className="px-4 py-3 text-muted-foreground">{formatDate(f.emise_le)}</td>
@@ -103,7 +103,7 @@ export default async function FacturesPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </DataTableShell>
       )}
     </div>
   );

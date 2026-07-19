@@ -12,7 +12,7 @@ export function DataTableShell({ label, children }: DataTableShellProps) {
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="product-panel overflow-x-auto rounded-2xl border border-white/10 outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-action-bright)]"
+      className="product-panel overflow-x-auto rounded-sm border border-white/15 outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-action-bright)]"
     >
       {children}
     </section>

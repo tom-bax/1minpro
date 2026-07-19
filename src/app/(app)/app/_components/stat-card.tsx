@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 /**
  * Tuile de statistique du tableau de bord artisan.
@@ -19,17 +19,29 @@ export function StatCard({
   accent?: boolean;
 }) {
   return (
-    <Card className={accent ? "border-primary/40 bg-primary/5" : "border-border"}>
-      <CardHeader className="pb-2">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Icon className="h-4 w-4" />
-          <span className="text-sm font-medium">{label}</span>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <p className="text-3xl font-bold text-foreground tabular-nums">{value}</p>
-        {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
-      </CardContent>
-    </Card>
+    <article
+      className={cn(
+        "product-panel relative overflow-hidden rounded-sm border p-5",
+        accent
+          ? "border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06]"
+          : "border-white/10",
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className={cn(
+          "absolute inset-y-0 left-0 w-1",
+          accent ? "bg-[var(--brand-signal)]" : "bg-[var(--brand-action-bright)]",
+        )}
+      />
+      <div className="flex items-center gap-2 pl-1 text-muted-foreground">
+        <Icon className={cn("h-4 w-4", accent && "text-[var(--brand-signal)]")} />
+        <span className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em]">{label}</span>
+      </div>
+      <p className="mt-5 font-display text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+        {value}
+      </p>
+      {hint ? <p className="mt-2 text-xs leading-5 text-muted-foreground">{hint}</p> : null}
+    </article>
   );
 }

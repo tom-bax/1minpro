@@ -42,7 +42,7 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
       <div className="px-4 pt-5">
         <Link
           href={CREATE_QUOTE_ACTION.href}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#f47a2a] px-4 text-sm font-extrabold text-[#102a43] transition-transform hover:-translate-y-0.5"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-sm border border-[#ff9a58] bg-[#f47a2a] px-4 text-sm font-extrabold text-[#102a43] shadow-[4px_4px_0_rgba(85,194,199,0.16)] transition-colors hover:bg-[#ff8b40]"
         >
           <Plus className="h-4 w-4" strokeWidth={2.8} />
           {CREATE_QUOTE_ACTION.label}
@@ -57,7 +57,7 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
           <Link
             href="/app/demarrer"
             className={cn(
-              "mb-2 flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors",
+              "mb-2 flex items-center gap-3 rounded-sm border px-3 py-2.5 text-sm font-semibold transition-colors",
               pathname === "/app/demarrer"
                 ? "border-[#f47a2a] bg-[#f47a2a] text-[#102a43]"
                 : "border-[#f47a2a]/30 bg-[#f47a2a]/10 text-[#ffad78] hover:bg-[#f47a2a]/15"
@@ -75,15 +75,15 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
+                "group flex items-center gap-3 rounded-sm border-l-2 px-3 py-2.5 text-sm font-semibold transition-colors",
                 active
-                  ? "bg-white/10 text-white"
-                  : "text-white/55 hover:bg-white/[0.06] hover:text-white"
+                  ? "border-[#f47a2a] bg-white/10 text-white"
+                  : "border-transparent text-white/55 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
               )}
             >
               <span
                 className={cn(
-                  "grid h-8 w-8 place-items-center rounded-lg transition-colors",
+                  "grid h-8 w-8 place-items-center rounded-sm border transition-colors",
                   active ? "bg-[#f47a2a] text-[#102a43]" : "bg-white/[0.05] text-[#55c2c7]"
                 )}
               >
@@ -98,7 +98,7 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
       <div className="border-t border-white/10 p-4">
         <button
           onClick={handleSignOut}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-semibold text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
         >
           <LogOut className="h-4 w-4" />
           Déconnexion

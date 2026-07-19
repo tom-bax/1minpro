@@ -84,7 +84,7 @@
   --chart-4: #88a398;
   --chart-5: #587066;
 
-  --radius: 1rem;                                 /* 16px = rayon md de la marque */
+  --radius: 0.3rem;                               /* angles précis, inspirés des documents de chantier */
 
   --sidebar: var(--brand-ink);
   --sidebar-foreground: var(--brand-paper);

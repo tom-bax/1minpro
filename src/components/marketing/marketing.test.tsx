@@ -18,7 +18,7 @@ describe("marketing public experience", () => {
 
     expect(html).toContain("Une visite terrain.");
     expect(html).toContain("DOSSIER CHANTIER");
-    expect(html).toContain("/brand/chantier-mesure.jpg");
+    expect(html).toContain("Artisane mesurant précisément un mur en rénovation");
     expect(html).toContain("DEV-2026-018");
     expect(html).toContain('href="/demo"');
     expect(html).toContain("Sans carte bancaire");

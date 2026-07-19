@@ -4,6 +4,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Plus, FileText } from "lucide-react";
+import { DataTableShell } from "@/components/app/data-table-shell";
+import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
+
+const primaryActionClass =
+  "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
 
 const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   brouillon: { label: "Brouillon", variant: "secondary" },
@@ -24,36 +30,33 @@ export default async function DevisPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Mes devis</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {devisList?.length ?? 0} devis au total
-          </p>
-        </div>
-        <Link href="/app/devis/nouveau" className={cn(buttonVariants(), "gap-2")}>
-          <Plus className="h-4 w-4" />
-          Nouveau devis
-        </Link>
-      </div>
-
-      {!devisList?.length ? (
-        <div className="rounded-xl border border-dashed border-border bg-card p-12 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <FileText className="h-6 w-6 text-primary" />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground">Aucun devis pour l&apos;instant</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Génère ton premier devis en moins d&apos;une minute.
-          </p>
-          <Link href="/app/devis/nouveau" className={cn(buttonVariants(), "mt-6 gap-2")}>
+      <PageHeader
+        eyebrow="CHIFFRAGE"
+        title="Mes devis"
+        description={`${devisList?.length ?? 0} devis au total · retrouve chaque chantier et son avancement.`}
+        action={(
+          <Link href="/app/devis/nouveau" className={cn(buttonVariants(), primaryActionClass, "gap-2")}>
             <Plus className="h-4 w-4" />
             Nouveau devis
           </Link>
-        </div>
+        )}
+      />
+
+      {!devisList?.length ? (
+        <EmptyState
+          icon={FileText}
+          title="Aucun devis pour l’instant"
+          description="Décris le chantier avec tes mots. 1minpro le transforme en devis clair, chiffré et prêt à envoyer."
+          action={(
+            <Link href="/app/devis/nouveau" className={cn(buttonVariants(), primaryActionClass, "gap-2")}>
+              <Plus className="h-4 w-4" />
+              Créer mon premier devis
+            </Link>
+          )}
+        />
       ) : (
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <table className="w-full text-sm">
+        <DataTableShell label="Liste des devis">
+          <table className="min-w-[720px] w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-card text-left">
                 <th className="px-4 py-3 font-medium text-muted-foreground">Numéro</th>
@@ -63,7 +66,7 @@ export default async function DevisPage() {
                 <th className="px-4 py-3 font-medium text-muted-foreground">Date</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-white/10">
               {devisList.map((d) => {
                 const statut = STATUT_LABELS[d.statut] ?? { label: d.statut, variant: "outline" as const };
                 const titre = (d.contenu as { titre?: string })?.titre ?? "—";
@@ -73,7 +76,7 @@ export default async function DevisPage() {
                   year: "numeric",
                 });
                 return (
-                  <tr key={d.id} className="hover:bg-card transition-colors">
+                  <tr key={d.id} className="transition-colors hover:bg-white/[0.03]">
                     <td className="px-4 py-3">
                       <Link href={`/app/devis/${d.id}`} className="font-mono text-primary hover:underline">
                         {d.numero}
@@ -92,7 +95,7 @@ export default async function DevisPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </DataTableShell>
       )}
     </div>
   );

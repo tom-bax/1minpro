@@ -14,10 +14,10 @@ const APRES = [
 
 export function ProblemeSolution() {
   return (
-    <section className="lp-container py-20 sm:py-24">
-      <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
+    <section className="lp-container py-20 sm:py-28">
+      <div className="grid gap-10 border-b-2 border-[#102a43] pb-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
         <div>
-          <span className="lp-eyebrow">Le vrai problème</span>
+          <span className="lp-eyebrow">SECTION 03 · CONSTAT TERRAIN</span>
           <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
             Le devis du soir commence sur le chantier.
           </h2>
@@ -28,9 +28,9 @@ export function ProblemeSolution() {
         </p>
       </div>
 
-      <div className="mt-12 grid gap-4 md:grid-cols-2">
-        <div className="rounded-[1.4rem] border border-[#cbd2d6] bg-[#dce2e4] p-6 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#68736e]">Avant</p>
+      <div className="grid border-x-2 border-b-2 border-[#102a43] md:grid-cols-2">
+        <div className="border-b-2 border-[#102a43] bg-[#e2ded5] p-6 md:border-b-0 md:border-r-2 sm:p-8">
+          <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#68736e]">ZONE A · LE SOIR AU BUREAU</p>
           <ul className="mt-6 space-y-5">
             {AVANT.map((item) => (
               <li key={item.texte} className="flex gap-3">
@@ -41,8 +41,8 @@ export function ProblemeSolution() {
           </ul>
         </div>
 
-        <div className="rounded-[1.4rem] border border-[#102a43] bg-[#102a43] p-6 text-white shadow-xl shadow-[#102a43]/10 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55c2c7]">Avec 1minpro</p>
+        <div className="bg-[#102a43] p-6 text-white sm:p-8">
+          <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#55c2c7]">ZONE B · SUR LE CHANTIER</p>
           <ul className="mt-6 space-y-5">
             {APRES.map((item) => (
               <li key={item.texte} className="flex gap-3">

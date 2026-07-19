@@ -11,7 +11,7 @@
 }
 
 .product-panel {
-  border: 1px solid rgba(251, 250, 247, 0.1);
+  border: 1px solid rgba(251, 250, 247, 0.15);
   background: var(--brand-graphite);
-  box-shadow: 0 20px 48px -38px rgba(0, 0, 0, 0.9);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.12);
 }

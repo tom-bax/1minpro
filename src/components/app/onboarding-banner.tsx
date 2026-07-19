@@ -23,7 +23,7 @@ export function OnboardingBanner({
     return (
       <Link
         href="/app/demarrer"
-        className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-100 dark:hover:bg-amber-950/50"
+        className="flex items-start gap-3 rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.07] p-4 text-foreground transition-colors hover:bg-[var(--brand-signal)]/[0.11]"
       >
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
         <span className="text-sm">
@@ -41,10 +41,10 @@ export function OnboardingBanner({
   return (
     <Link
       href="/app/demarrer"
-      className="flex items-center gap-4 rounded-xl border border-primary/40 bg-primary/5 p-4 transition-colors hover:bg-primary/10"
+      className="flex items-center gap-4 rounded-sm border border-[var(--brand-action-bright)]/35 bg-[var(--brand-action-bright)]/[0.06] p-4 transition-colors hover:bg-[var(--brand-action-bright)]/[0.1]"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
-        <Sparkles className="h-5 w-5 text-primary" />
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[var(--brand-action-bright)]/30 bg-[var(--brand-action-bright)]/10">
+        <Sparkles className="h-5 w-5 text-[var(--brand-action-bright)]" />
       </div>
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">
@@ -59,7 +59,7 @@ export function OnboardingBanner({
           </p>
         ) : null}
       </div>
-      <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary" />
+      <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-[var(--brand-action-bright)]" />
     </Link>
   );
 }

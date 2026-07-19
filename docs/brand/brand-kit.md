@@ -68,6 +68,12 @@ Les SVG sont indépendants des polices installées. Tous les exports sont reprod
 
 ## Règles d’interface
 
-La grille de base est de 8 px. Les angles sont contrôlés, les contours nets, les ombres basses. Le produit reste visible dès le premier écran. La mise en page doit rester lisible à 320 px et les animations respecter `prefers-reduced-motion`.
+La grille de base est de 8 px. Le langage d’interface s’inspire d’un dossier de chantier : angles droits ou très légèrement adoucis, cadres cotés, filets techniques, sections numérotées et micro-étiquettes monospace. Les ombres diffuses, halos, dégradés décoratifs et successions de cartes arrondies sont exclus. Le produit reste visible dès le premier écran, y compris dans une synthèse compacte sur mobile. La mise en page doit rester lisible à 320 px et les animations respecter `prefers-reduced-motion`.
+
+Les références au BTP servent la structure plutôt que le décor : repères, mesures, tableaux, papier, béton et signalétique. Une photographie doit montrer un geste réel, une matière ou une mesure ; jamais un portrait publicitaire générique.
+
+### Photographie de référence
+
+`public/brand/chantier-mesure.jpg` montre une professionnelle mesurant un mur en rénovation. Photographie de Kindel Media, téléchargée depuis [Pexels](https://www.pexels.com/photo/construction-worker-measuring-wall-8488020/), indiquée comme libre d’utilisation par la plateforme. Elle est recadrée et légèrement désaturée par CSS, sans modification du fichier source.
 
 Trois invariants ferment toute évolution : chrono reconnaissable, contrôle humain explicite, CTA orange réservé à l’action principale.

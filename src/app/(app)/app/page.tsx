@@ -17,6 +17,11 @@ import { computePrixEditStats, type PrixObservationRow } from "@/lib/devis/prix-
 import { StatCard } from "./_components/stat-card";
 import { getOnboardingStatus } from "@/lib/onboarding-server";
 import { OnboardingBanner } from "@/components/app/onboarding-banner";
+import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
+
+const primaryActionClass =
+  "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
 
 const eur = new Intl.NumberFormat("fr-FR", {
   style: "currency",
@@ -91,34 +96,26 @@ export default async function DashboardPage() {
     return (
       <div className="space-y-6">
         {onboarding ? <OnboardingBanner status={onboarding} context="dashboard" /> : null}
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            Bienvenue, {prenom} 👋
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            Tu n&apos;as pas encore de devis. Crée-en un en 1 minute.
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="TON ACTIVITÉ"
+          title={<>Bonjour, {prenom}.</>}
+          description="Ton compagnon de chantier est prêt. Commence par ton premier devis."
+        />
 
-        <div className="rounded-xl border border-dashed border-border bg-card p-12 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <FileText className="h-6 w-6 text-primary" />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground">
-            Crée ton premier devis
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground max-w-sm mx-auto">
-            Décris ton chantier et l&apos;IA génère un devis professionnel en moins
-            d&apos;une minute.
-          </p>
-          <Link
-            href="/app/devis/nouveau"
-            className={cn(buttonVariants(), "mt-6 gap-2")}
-          >
-            <Plus className="h-4 w-4" />
-            Nouveau devis
-          </Link>
-        </div>
+        <EmptyState
+          icon={FileText}
+          title="Crée ton premier devis"
+          description="Décris simplement le chantier : 1minpro structure les postes, applique tes prix et prépare un document professionnel."
+          action={(
+            <Link
+              href="/app/devis/nouveau"
+              className={cn(buttonVariants(), primaryActionClass, "gap-2")}
+            >
+              <Plus className="h-4 w-4" />
+              Nouveau devis
+            </Link>
+          )}
+        />
       </div>
     );
   }
@@ -126,21 +123,20 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       {onboarding ? <OnboardingBanner status={onboarding} context="dashboard" /> : null}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            Bienvenue, {prenom} 👋
-          </h1>
-          <p className="mt-1 text-muted-foreground">Voici où en est ton activité.</p>
-        </div>
-        <Link
-          href="/app/devis/nouveau"
-          className={cn(buttonVariants(), "gap-2")}
-        >
-          <Plus className="h-4 w-4" />
-          Nouveau devis
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="TON ACTIVITÉ"
+        title={<>Bonjour, {prenom}.</>}
+        description="Les chiffres utiles pour piloter tes devis, sans détour."
+        action={(
+          <Link
+            href="/app/devis/nouveau"
+            className={cn(buttonVariants(), primaryActionClass, "gap-2")}
+          >
+            <Plus className="h-4 w-4" />
+            Nouveau devis
+          </Link>
+        )}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

@@ -3,6 +3,7 @@ import { planLabel, isActive, FREE_DEVIS_PER_MONTH, FREE_MODIFS_PER_DEVIS, canCr
 import { isBillingConfigured } from "@/lib/billing/stripe";
 import { UpgradeButton, ManageButton } from "./_components/billing-actions";
 import { CheckCircle2, Sparkles, Clock } from "lucide-react";
+import { PageHeader } from "@/components/app/page-header";
 
 const PRO_FEATURES = [
   "Devis illimités générés par l'IA",
@@ -42,13 +43,14 @@ export default async function AbonnementPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Abonnement</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Gère ton plan et ta facturation.</p>
-      </div>
+      <PageHeader
+        eyebrow="TON PLAN"
+        title="Abonnement"
+        description="Ton niveau d’accès, tes limites et ta facturation en un coup d’œil."
+      />
 
       {checkout === "success" && (
-        <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+        <div className="flex items-center gap-2 rounded-sm border border-[var(--brand-action-bright)]/35 bg-[var(--brand-action-bright)]/10 px-4 py-3 text-sm text-foreground">
           <CheckCircle2 className="h-5 w-5" />
           Paiement confirmé — bienvenue sur le plan Pro ! (l’activation peut prendre quelques secondes)
         </div>
@@ -60,7 +62,7 @@ export default async function AbonnementPage({
       )}
 
       {/* Plan courant */}
-      <div className="rounded-2xl border border-border bg-card p-6">
+      <div className="product-panel rounded-sm border border-white/10 p-6">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Plan actuel</p>
@@ -70,7 +72,7 @@ export default async function AbonnementPage({
             )}
           </div>
           {active ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-action-bright)]/25 bg-[var(--brand-action-bright)]/10 px-3 py-1 text-xs font-semibold text-[var(--brand-action-bright)]">
               <CheckCircle2 className="h-3.5 w-3.5" /> Actif
             </span>
           ) : (
@@ -81,7 +83,7 @@ export default async function AbonnementPage({
         </div>
 
         {!active && (
-          <div className="mt-4 rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground">
+          <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-muted-foreground">
             {gate.allowed ? (
               <>Il te reste <strong className="text-foreground">{gate.remaining}</strong> devis ce mois-ci ({devisCount}/{FREE_DEVIS_PER_MONTH} utilisés) · {FREE_MODIFS_PER_DEVIS} modifications IA par devis.</>
             ) : (
@@ -95,23 +97,23 @@ export default async function AbonnementPage({
         </div>
 
         {!isBillingConfigured() && !active && (
-          <p className="mt-3 text-xs text-amber-600">
-            ⚠️ Le paiement Stripe n’est pas encore configuré (clés manquantes en production).
+          <p className="mt-3 text-xs text-[var(--brand-signal)]">
+            Le paiement n’est pas encore disponible sur cet environnement.
           </p>
         )}
       </div>
 
       {/* Détail du plan Pro */}
       {!active && (
-        <div className="rounded-2xl border border-primary bg-primary/10 p-6">
+        <div className="rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] p-6">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
+            <Sparkles className="h-5 w-5 text-[var(--brand-signal)]" />
             <h2 className="text-base font-semibold text-foreground">Plan Pro</h2>
           </div>
           <ul className="mt-4 space-y-2">
             {PRO_FEATURES.map((f) => (
               <li key={f} className="flex items-center gap-2 text-sm text-foreground">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--brand-action-bright)]" />
                 {f}
               </li>
             ))}

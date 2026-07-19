@@ -10,7 +10,7 @@ L’interface applique le système de marque [Temps maîtrisé](./brand/brand-ki
 
 **Audience :** artisan du bâtiment, souvent sur téléphone, avec peu de temps et une attention fragmentée.
 
-**Promesse :** « Une photo. Tes prix. Le devis est prêt. » Le mot *prêt* signifie prêt à relire — jamais envoyé sans validation humaine.
+**Promesse :** « Une visite terrain. Un devis prêt. » Le mot *prêt* signifie prêt à relire — jamais envoyé sans validation humaine.
 
 **Différence :** la photo et la voix sont l’entrée ; le catalogue et les prix réels de l’artisan sont la base ; les totaux sont recalculés côté serveur.
 
@@ -19,8 +19,10 @@ L’interface applique le système de marque [Temps maîtrisé](./brand/brand-ki
 - Béton clair `#e8e4dc`, papier `#fbfaf7`, bleu nuit `#102a43`.
 - Bleu outil `#0f6b78` pour les actions secondaires ; orange sécurité `#f47a2a` réservé à l’action principale et aux vérifications.
 - Inter pour le corps, Bricolage Grotesque pour le titrage.
-- Angles généreux mais contrôlés ; une hiérarchie nette ; pas de halos, blobs ou cartes imbriquées sans fonction.
-- L’aperçu produit est visible dès le premier écran. Les visuels décoratifs ne remplacent jamais une interface réelle.
+- Angles droits ou très légèrement adoucis, filets francs, repères de cote et sections numérotées. Pas de halos, blobs ou cartes imbriquées sans fonction.
+- La composition évoque le dossier de chantier et le plan d’exécution sans devenir rustique ni caricaturale.
+- L’aperçu produit est visible dès le premier écran en desktop et sous forme de synthèse avant le premier scroll sur mobile. Les visuels décoratifs ne remplacent jamais une interface réelle.
+- La photographie montre un geste de métier authentique. Sa source et sa licence sont consignées dans le brand kit.
 
 Les tokens de la surface publique sont regroupés dans `src/app/(public)/landing.css`. La démo possède ses variables compatibles dans `src/app/demo/demo-theme.css`.
 

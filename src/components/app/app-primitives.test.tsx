@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import Link from "next/link";
 import { Hammer, Plus } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { DataTableShell } from "./data-table-shell";
@@ -12,7 +13,7 @@ describe("authenticated product primitives", () => {
         eyebrow="PILOTAGE"
         title="Mes devis"
         description="Tout ton suivi chantier au même endroit."
-        action={<a href="/app/devis/nouveau">Nouveau devis</a>}
+        action={<Link href="/app/devis/nouveau">Nouveau devis</Link>}
       />,
     );
 

@@ -1,34 +1,37 @@
-/* ── Landing 1minpro — « compagnon de chantier » ───────────────────────────
- * Une surface minérale, chaude et très lisible. L'encre sombre porte le
- * contenu, le vert signale l'action et l'ocre sert de repère terrain.
+/* 1minpro — langage « dossier de chantier »
+ * Une grille de plan, des filets de cote et des surfaces franches. Les rares
+ * arrondis sont fonctionnels (champs/états), jamais décoratifs.
  */
 .lp-light {
-  --background: #e8e4dc;
+  --background: #eeeae2;
   --foreground: #102a43;
   --card: #fbfaf7;
   --card-foreground: #102a43;
   --popover: #fbfaf7;
   --popover-foreground: #102a43;
   --primary: #0f6b78;
-  --primary-foreground: #ffffff;
-  --secondary: #e9e4d8;
+  --primary-foreground: #fff;
+  --secondary: #e4dfd5;
   --secondary-foreground: #102a43;
-  --muted: #eee9de;
-  --muted-foreground: #66716c;
-  --accent: #f1b24a;
+  --muted: #e6e1d8;
+  --muted-foreground: #5c6b78;
+  --accent: #f47a2a;
   --accent-foreground: #102a43;
-  --border: #cbd2d6;
-  --input: #cbd2d6;
+  --border: #b8c0c4;
+  --input: #aeb8bd;
   --ring: #0f6b78;
-  background:
-    linear-gradient(rgba(20, 33, 29, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(20, 33, 29, 0.025) 1px, transparent 1px),
-    var(--background);
-  background-size: 28px 28px;
+  background-color: var(--background);
+  background-image:
+    linear-gradient(rgba(16, 42, 67, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 42, 67, 0.045) 1px, transparent 1px),
+    linear-gradient(rgba(16, 42, 67, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 42, 67, 0.075) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
 }
 
 .lp-light :is(a, button, input, textarea, select, summary):focus-visible {
-  outline: 3px solid rgba(11, 122, 105, 0.34);
+  outline: 3px solid rgba(15, 107, 120, 0.38);
   outline-offset: 3px;
 }
 
@@ -37,32 +40,23 @@
 }
 
 .lp-container {
-  width: min(100% - 2rem, 72rem);
+  width: min(100% - 2rem, 76rem);
   margin-inline: auto;
 }
 
 .lp-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  border: 1px solid #d1cab9;
-  border-radius: 999px;
-  background: rgba(255, 253, 248, 0.86);
-  padding: 0.42rem 0.72rem;
-  color: #4f5d57;
-  font-size: 0.74rem;
-  font-weight: 750;
-  letter-spacing: 0.055em;
+  min-height: 1.75rem;
+  border-left: 4px solid #f47a2a;
+  padding: 0.25rem 0 0.25rem 0.65rem;
+  color: #425466;
+  font-family: var(--font-geist-mono, ui-monospace), monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1.15;
   text-transform: uppercase;
-}
-
-.lp-eyebrow::before {
-  content: "";
-  width: 0.48rem;
-  height: 0.48rem;
-  border-radius: 999px;
-  background: #e49b24;
-  box-shadow: 0 0 0 4px rgba(228, 155, 36, 0.15);
 }
 
 .lp-button-primary,
@@ -73,74 +67,143 @@
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  border-radius: 0.9rem;
-  padding-inline: 1.25rem;
-  font-weight: 750;
-  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  border-radius: 2px;
+  padding-inline: 1.3rem;
+  font-weight: 800;
+  transition: box-shadow 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 
 .lp-button-primary {
-  background: #0f6b78;
-  color: #ffffff;
-  box-shadow: 0 12px 26px -16px rgba(11, 122, 105, 0.9);
+  border: 1px solid #c85410;
+  background: #f47a2a;
+  color: #102a43;
+  box-shadow: 5px 5px 0 #102a43;
 }
 
 .lp-button-dark {
+  border: 1px solid #102a43;
   background: #102a43;
-  color: #ffffff;
-  box-shadow: 0 12px 26px -16px rgba(20, 33, 29, 0.75);
+  color: #fff;
+  box-shadow: 5px 5px 0 #f47a2a;
 }
 
 .lp-button-ghost {
-  border: 1px solid #cbc4b5;
-  background: rgba(255, 253, 248, 0.78);
+  border: 1px solid #102a43;
+  background: #fbfaf7;
   color: #102a43;
 }
 
-.lp-button-primary:hover,
-.lp-button-dark:hover,
+.lp-button-primary:hover {
+  background: #ff8b40;
+  box-shadow: 3px 3px 0 #102a43;
+}
+
+.lp-button-dark:hover {
+  background: #183b56;
+  box-shadow: 3px 3px 0 #f47a2a;
+}
+
 .lp-button-ghost:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 30px -18px rgba(20, 33, 29, 0.72);
+  background: #102a43;
+  color: #fff;
 }
 
 .lp-product-shell {
   position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 1.5rem;
+  border: 2px solid #102a43;
+  border-radius: 2px;
   background: #102a43;
-  color: #ffffff;
-  box-shadow: 0 28px 70px -36px rgba(20, 33, 29, 0.9);
+  box-shadow: 10px 10px 0 rgba(15, 107, 120, 0.25);
 }
 
-.lp-product-shell::after {
-  content: "";
+.lp-technical-frame {
+  position: relative;
+  border: 1px solid #102a43;
+  background: #fbfaf7;
+}
+
+.lp-technical-frame::before,
+.lp-technical-frame::after {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.08), transparent 38%);
+  z-index: 2;
+  color: #102a43;
+  font-family: var(--font-geist-mono, ui-monospace), monospace;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
 }
 
-.lp-ticket-edge {
-  background-image: radial-gradient(circle at 0 50%, transparent 7px, #fbfaf7 8px);
-  background-size: 100% 20px;
+.lp-technical-frame::before {
+  content: "REPÈRE A-01";
+  top: -1.5rem;
+  left: 0;
+}
+
+.lp-technical-frame::after {
+  content: "COTE 01 / 100";
+  right: 0;
+  bottom: -1.5rem;
+}
+
+.lp-dimension-line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #5c6b78;
+  font-family: var(--font-geist-mono, ui-monospace), monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lp-dimension-line::before,
+.lp-dimension-line::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #7c898f;
+}
+
+.lp-section-index {
+  font-family: var(--font-geist-mono, ui-monospace), monospace;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .lp-card {
-  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+  border-radius: 2px !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
+
 .lp-card:hover {
-  border-color: #bdb5a5;
-  box-shadow: 0 18px 38px -24px rgba(20, 33, 29, 0.4);
-  transform: translateY(-2px);
+  border-color: #102a43;
+  box-shadow: 5px 5px 0 rgba(16, 42, 67, 0.12);
+}
+
+.lp-cut-corner {
+  clip-path: polygon(0 0, calc(100% - 1.4rem) 0, 100% 1.4rem, 100% 100%, 0 100%);
+}
+
+@media (max-width: 639px) {
+  .lp-container {
+    width: min(100% - 1.25rem, 76rem);
+  }
+
+  .lp-button-primary,
+  .lp-button-dark,
+  .lp-button-ghost {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-card:hover,
-  .lp-button-primary:hover,
-  .lp-button-dark:hover,
-  .lp-button-ghost:hover {
-    transform: none;
+  .lp-card,
+  .lp-button-primary,
+  .lp-button-dark,
+  .lp-button-ghost {
+    transition: none;
   }
 }

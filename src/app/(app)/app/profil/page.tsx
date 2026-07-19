@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { ProfilForm } from "./_components/profil-form";
+import { PageHeader } from "@/components/app/page-header";
 
 export default async function ProfilPage() {
   const supabase = await createClient();
@@ -14,13 +15,12 @@ export default async function ProfilPage() {
     .single();
 
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Mon profil artisan</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Ces informations apparaissent sur tes devis et calibrent le moteur IA.
-        </p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        eyebrow="TON ENTREPRISE"
+        title="Mon profil artisan"
+        description="Les coordonnées, garanties et réglages qui apparaissent sur tes documents et calibrent les estimations."
+      />
 
       <ProfilForm
         initial={{

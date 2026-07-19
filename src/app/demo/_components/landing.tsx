@@ -125,10 +125,6 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden">
         {/* halos chauds */}
-        <div
-          className="demo-glow pointer-events-none absolute left-1/2 top-[-10%] -z-0 h-[420px] w-[680px] rounded-full blur-3xl"
-          style={{ background: "radial-gradient(circle, rgba(180,83,9,0.22), transparent 70%)" }}
-        />
         <div className="mx-auto grid min-w-0 max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
           <div className="relative z-10 min-w-0">
             <Reveal>
@@ -378,7 +374,6 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
             className="relative overflow-hidden rounded-3xl px-6 py-14 text-center text-white sm:px-12"
             style={{ background: "var(--d-ink)" }}
           >
-            <div className="demo-glow pointer-events-none absolute left-1/2 top-0 h-64 w-96 rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(255,255,255,0.25), transparent 70%)" }} />
             <h2 className="relative font-display text-3xl font-bold sm:text-4xl">
               Ton prochain devis t’attend.
             </h2>

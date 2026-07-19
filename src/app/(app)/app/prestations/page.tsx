@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -9,6 +8,10 @@ import { PrestationsList } from "./_components/prestations-list";
 import { PrestationForm } from "./_components/prestation-form";
 import { ImportPrestations } from "./_components/import-prestations";
 import type { PrestationCatalogue } from "@/types/catalogue";
+import { PageHeader } from "@/components/app/page-header";
+
+const primaryActionClass =
+  "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
 
 export default async function CataloguePage() {
   const supabase = await createClient();
@@ -32,44 +35,38 @@ export default async function CataloguePage() {
   const tauxHoraire = profile?.taux_horaire ?? null;
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Catalogue de prestations</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            {prestations?.length ?? 0} prestation{(prestations?.length ?? 0) > 1 ? "s" : ""}
-            {tauxHoraire && ` · Taux horaire : ${tauxHoraire}€/h`}
-          </p>
-        </div>
-        <Dialog>
-          <DialogTrigger>
-            <span className={cn(buttonVariants())}>
-              <Plus className="h-4 w-4 mr-2" />
-              Nouvelle prestation
-            </span>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Ajouter une prestation</DialogTitle>
-            </DialogHeader>
-            <PrestationForm tauxHoraire={tauxHoraire} />
-          </DialogContent>
-        </Dialog>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <Dialog>
+        <PageHeader
+          eyebrow="TES PRIX"
+          title="Catalogue de prestations"
+          description={`${prestations?.length ?? 0} prestation${(prestations?.length ?? 0) > 1 ? "s" : ""}${tauxHoraire ? ` · taux horaire : ${tauxHoraire} €/h` : ""}. L’IA s’appuie ici sur ta réalité terrain.`}
+          action={(
+            <DialogTrigger>
+              <span className={cn(buttonVariants(), primaryActionClass)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Nouvelle prestation
+              </span>
+            </DialogTrigger>
+          )}
+        />
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ajouter une prestation</DialogTitle>
+          </DialogHeader>
+          <PrestationForm tauxHoraire={tauxHoraire} />
+        </DialogContent>
+      </Dialog>
 
       <ImportPrestations emphasize={(prestations?.length ?? 0) === 0} />
 
       {!tauxHoraire && (
-        <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-amber-800 dark:text-amber-200">Taux horaire non renseigné</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CardDescription className="text-amber-700 dark:text-amber-300 text-xs">
-              Le prix MO ne peut pas être calculé automatiquement. Lance le script seed avec les données artisan ou renseigne le taux horaire dans ton profil.
-            </CardDescription>
-          </CardContent>
-        </Card>
+        <section className="rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] px-5 py-4">
+          <p className="text-sm font-semibold text-[var(--brand-signal)]">Taux horaire à renseigner</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            Indique ton taux dans « Mon entreprise » pour calculer automatiquement la main-d’œuvre de chaque prestation.
+          </p>
+        </section>
       )}
 
       <PrestationsList

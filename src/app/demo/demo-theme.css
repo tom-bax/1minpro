@@ -26,20 +26,20 @@
 }
 
 .d-header {
-  background: color-mix(in srgb, var(--d-header-bg) 94%, transparent);
-  backdrop-filter: blur(14px);
+  border-bottom: 2px solid var(--d-ink);
+  background: var(--d-header-bg);
 }
 
 .d-surface {
   border: 1px solid var(--d-border);
-  border-radius: 1.05rem;
+  border-radius: 2px;
   background: var(--d-surface);
-  box-shadow: 0 16px 42px -32px rgba(16, 42, 67, 0.65);
+  box-shadow: 5px 5px 0 rgba(16, 42, 67, 0.12);
 }
 
 .d-input {
   border: 1px solid var(--d-border);
-  border-radius: 0.8rem;
+  border-radius: 2px;
   background: #ffffff;
   color: var(--d-ink);
 }
@@ -56,6 +56,10 @@
 .d-muted { color: var(--d-muted); }
 .d-accent-text { color: var(--d-accent); }
 .d-table-head { background: var(--d-surface-2); color: var(--d-muted); }
+
+.demo-root :is(.rounded-2xl, .rounded-3xl) {
+  border-radius: 2px !important;
+}
 
 .d-lift {
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;

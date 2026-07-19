@@ -30,19 +30,19 @@ const COLONNES = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#cbd2d6] bg-[#fbfaf7]">
+    <footer className="border-t-2 border-[#102a43] bg-[#fbfaf7]">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          <div>
+        <div className="grid gap-0 border-x-2 border-t-2 border-[#102a43] md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div className="border-b border-[#102a43] p-6 md:border-b-0 md:border-r">
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#5c6b78]">
               Le compagnon devis des artisans du bâtiment : photo, chiffrage, envoi et suivi dans un parcours simple.
             </p>
           </div>
 
-          {COLONNES.map((col) => (
-            <div key={col.titre}>
-              <p className="text-sm font-bold text-[#102a43]">{col.titre}</p>
+          {COLONNES.map((col, index) => (
+            <div key={col.titre} className="border-b border-[#102a43] p-6 md:border-b-0 md:border-r last:md:border-r-0">
+              <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.15em] text-[#0f6b78]">0{index + 1} · {col.titre}</p>
               <ul className="mt-4 space-y-2.5">
                 {col.liens.map((lien) => (
                   <li key={lien.label}>
@@ -59,7 +59,7 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col items-center gap-2 border-t border-[#cbd2d6] pt-6 text-sm text-[#5c6b78] sm:flex-row sm:justify-between">
+        <div className="flex flex-col gap-2 border-2 border-[#102a43] bg-[#e8e4dc] px-6 py-4 font-mono text-[0.65rem] uppercase tracking-[0.08em] text-[#5c6b78] sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} 1minpro — Tous droits réservés.</p>
           <p>Produit français · Support en français</p>
         </div>
