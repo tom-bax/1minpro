@@ -16,10 +16,26 @@ describe("marketing public experience", () => {
   it("shows the product workflow and a no-account demo in the first screen", () => {
     const html = render(<Hero />);
 
-    expect(html).toContain("Une photo. Tes prix.");
-    expect(html).toContain("Ce que tu donnes à l&#x27;IA");
+    expect(html).toContain("Une visite terrain.");
+    expect(html).toContain("DOSSIER CHANTIER");
+    expect(html).toContain("/brand/chantier-mesure.jpg");
+    expect(html).toContain("DEV-2026-018");
     expect(html).toContain('href="/demo"');
     expect(html).toContain("Sans carte bancaire");
+  });
+
+  it("uses a recognisable construction-document visual language", () => {
+    const html = [
+      render(<Hero />),
+      render(<Fonctionnalites />),
+      render(<Tarifs />),
+      render(<CtaFinal />),
+    ].join("\n");
+
+    expect(html).toContain('data-visual-language="chantier-technique"');
+    expect(html).toContain("SECTION 01");
+    expect(html).toContain("REPÈRE");
+    expect(html).toContain("COTE");
   });
 
   it("keeps every acquisition surface connected to the demo or signup", () => {
