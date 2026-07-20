@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isShareValid } from "@/lib/devis/share";
+import { evaluateClientResponse } from "@/lib/devis/respond-guard";
 import { getSiteOrigin } from "@/lib/url";
 import { sendDevisDecisionEmail } from "@/lib/email";
 import type { DevisContenu } from "@/types/devis";
@@ -36,14 +36,6 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
   }
   const { token, action, signature } = parsed.data;
 
-  if (action === "accept" && (!signature || signature.length < 2)) {
-    return {
-      success: false,
-      error: "Merci d'indiquer votre nom complet pour valider la signature « Bon pour accord ».",
-      code: "validation",
-    };
-  }
-
   const admin = createAdminClient();
 
   const { data: devis, error } = await admin
@@ -56,22 +48,21 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
     return { success: false, error: "Devis introuvable ou lien invalide.", code: "not_found" };
   }
 
-  if (!isShareValid(devis.share_expires_at)) {
-    return { success: false, error: "Ce lien a expiré. Contactez votre artisan pour en recevoir un nouveau.", code: "expired" };
-  }
-
-  if (devis.statut === "accepte" || devis.statut === "refuse") {
-    return {
-      success: false,
-      error: devis.statut === "accepte" ? "Ce devis a déjà été accepté." : "Ce devis a déjà été refusé.",
-      code: "already",
-    };
+  // Garde-fou pur (validation signature / expiration / immuabilité) — testé.
+  const decision = evaluateClientResponse({
+    action,
+    signature,
+    statut: devis.statut,
+    shareExpiresAt: devis.share_expires_at,
+  });
+  if (!decision.ok) {
+    return { success: false, error: decision.error, code: decision.code };
   }
 
   const now = new Date().toISOString();
   const update =
-    action === "accept"
-      ? { statut: "accepte", accepte_le: now, refuse_le: null, signature_client: signature!.trim() }
+    decision.statut === "accepte"
+      ? { statut: "accepte", accepte_le: now, refuse_le: null, signature_client: decision.signature }
       : { statut: "refuse", refuse_le: now };
 
   const { error: updateError } = await admin.from("devis").update(update).eq("id", devis.id);
@@ -94,7 +85,7 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
       await sendDevisDecisionEmail({
         to: profile.email_pro,
         artisanNom: profile.raison_sociale ?? "Artisan",
-        clientNom: action === "accept" ? signature!.trim() : "Le client",
+        clientNom: decision.signature ?? "Le client",
         numero: devis.numero,
         totalTtc: contenu.total_ttc,
         accepte: action === "accept",
