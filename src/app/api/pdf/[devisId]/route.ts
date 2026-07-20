@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DevisPDF } from "@/components/pdf/DevisPDF";
 import type { DevisContenu } from "@/types/devis";
 import type { ArtisanInfo } from "@/components/pdf/DevisPDF";
+import { assessPdfReadiness, PDF_SIRET_MISSING_ERROR } from "@/lib/devis/pdf-readiness";
 
 export async function GET(
   _req: NextRequest,
@@ -33,8 +34,19 @@ export async function GET(
     .eq("id", user.id)
     .single();
 
+  // Garde-fou : le SIRET bloque (mention identifiant l'entreprise, obligatoire).
+  // Message centralisé + testé dans lib/devis/pdf-readiness. Le check inline
+  // conserve le narrowing TS de `profile` pour la suite.
   if (!profile?.siret) {
-    return Response.json({ error: "SIRET manquant dans le profil — complète tes informations avant de générer un PDF." }, { status: 422 });
+    return Response.json({ error: PDF_SIRET_MISSING_ERROR }, { status: 422 });
+  }
+  // Les autres mentions légales manquantes (décennale, médiateur, adresse…)
+  // n'empêchent pas la génération mais sont signalées pour observabilité.
+  const readiness = assessPdfReadiness(profile);
+  if (readiness.ok && readiness.warnings.length > 0) {
+    console.warn(
+      `[pdf] devis=${devisId} mentions légales incomplètes: ${readiness.warnings.join(", ")}`
+    );
   }
 
   // Récupérer client (si lié)
