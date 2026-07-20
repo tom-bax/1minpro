@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { shareDevis } from "../_actions/share";
+import { trackConversion } from "@/lib/analytics";
 
 interface Props {
   devisId: string;
@@ -46,6 +47,7 @@ export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUr
     }
 
     setShareUrl(result.shareUrl);
+    trackConversion("devis_sent", { by_email: result.emailSent === true });
     if (result.emailSkipped) {
       toast.success("Lien de partage créé. L'envoi automatique par email n'est pas activé — copie le lien ci-dessous pour l'envoyer toi-même.");
     } else if (result.emailSent) {

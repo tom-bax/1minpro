@@ -65,6 +65,17 @@ Monitoring skip-gracieux : **sans DSN, rien n'est envoyé** (aucun crash). Pour 
 - **Source maps (optionnel)** — pour dé-minifier les stack traces : `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (build-time). Sans `SENTRY_AUTH_TOKEN`, l'upload est désactivé proprement, le build passe.
 - Redéployer. Test : déclencher une erreur → elle apparaît dans Sentry sous ~1 min.
 
+## Suivi de conversion — Vercel Web Analytics (manuel : 1 toggle)
+Mesure d'audience **sans cookie ni identifiant persistant** → conforme aux lignes directrices
+CNIL sur la mesure d'audience, donc **aucun bandeau de consentement requis** (cohérent avec la
+direction de marque « pas de clutter »).
+- **Activation** : Vercel → projet 1minpro → onglet **Analytics** → *Enable*. Gratuit à ce volume.
+  Sans activation, le composant `<Analytics/>` est inerte (aucune donnée, aucun crash).
+- **Code** : `<Analytics/>` dans `src/app/layout.tsx` (pages vues) + `trackConversion()` dans
+  `src/lib/analytics.ts` (union fermée d'events, no-op silencieux si l'analytics échoue).
+- **Events de conversion suivis** : `signup_completed`, `prestations_imported`, `devis_generated`,
+  `devis_sent`, `devis_accepted`, `checkout_started`. Visibles dans Vercel → Analytics → Events.
+
 ## DNS — `1minpro.com/signup` peut renvoyer 404
 Le domaine peut encore pointer vers un site **Hostinger Horizons** qui intercepte avant Vercel.
 Dans Hostinger : désactiver le site Horizons **ou** basculer les nameservers sur `ns1.vercel-dns.com` / `ns2.vercel-dns.com`.

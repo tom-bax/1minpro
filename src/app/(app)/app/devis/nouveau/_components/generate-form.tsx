@@ -15,6 +15,7 @@ import { MAX_DEVIS_IMAGES, type DevisImage } from "@/lib/ai/config";
 import { saveDevis } from "@/app/(app)/app/devis/_actions/save";
 import { DevisContenu, LigneDevis, UNITES, TVA_RATES } from "@/types/devis";
 import { cn } from "@/lib/utils";
+import { trackConversion } from "@/lib/analytics";
 
 const EXEMPLES = [
   "Pose carrelage 20m² salle de bain avec dépose ancien carrelage",
@@ -123,6 +124,10 @@ export function GenerateForm({ metier }: Props) {
       setDevis(result.devis);
       setEditedDevis(structuredClone(result.devis));
       setStep("preview");
+      trackConversion("devis_generated", {
+        from_photo: photos.length > 0,
+        lignes: result.devis.lignes.length,
+      });
       toast.success("Devis généré !");
     });
   }

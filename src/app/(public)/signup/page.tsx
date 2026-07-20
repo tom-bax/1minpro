@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { trackConversion } from "@/lib/analytics";
 
 type Mode = "password" | "magic";
 
@@ -47,6 +48,7 @@ export default function SignupPage() {
       toast.error(error.message);
       return;
     }
+    trackConversion("signup_completed", { method: "password" });
     // Si la confirmation d'email est activée côté Supabase, aucune session
     // n'est ouverte immédiatement : on invite à confirmer plutôt que de router
     // vers /app (qui rebondirait vers /login).
@@ -74,6 +76,7 @@ export default function SignupPage() {
     if (error) {
       toast.error(error.message);
     } else {
+      trackConversion("signup_completed", { method: "magic_link" });
       setSent(true);
       toast.success("Compte créé ! Vérifie ta boîte mail.");
     }

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UNITES } from "@/types/devis";
 import type { ParsedPrestation } from "@/lib/ai/import-prestations";
 import { parsePrestations, saveParsedPrestations } from "../_actions/import";
+import { trackConversion } from "@/lib/analytics";
 
 /** Ligne en cours de revue : prestation parsée + prix en texte éditable + inclusion. */
 type Row = ParsedPrestation & { include: boolean; prixStr: string };
@@ -88,6 +89,7 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
         toast.error(res.error);
         return;
       }
+      trackConversion("prestations_imported", { count: res.count });
       toast.success(`${res.count} prestation(s) ajoutée(s) au catalogue.`);
       setRows(null);
       setText("");

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Sparkles, Settings } from "lucide-react";
 import { createCheckoutSession, createPortalSession } from "../_actions/billing";
+import { trackConversion } from "@/lib/analytics";
 
 export function UpgradeButton({ disabled }: { disabled?: boolean }) {
   const [loading, setLoading] = useState(false);
@@ -16,6 +17,7 @@ export function UpgradeButton({ disabled }: { disabled?: boolean }) {
       toast.error(res.error);
       return;
     }
+    trackConversion("checkout_started");
     window.location.href = res.url;
   }
 

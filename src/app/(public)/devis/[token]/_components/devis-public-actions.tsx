@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { respondToDevis } from "../_actions/respond";
+import { trackConversion } from "@/lib/analytics";
 
 interface Props {
   token: string;
@@ -44,6 +45,7 @@ export function DevisPublicActions({ token }: Props) {
       toast.error(res.error);
       return;
     }
+    trackConversion("devis_accepted");
     toast.success("Devis accepté — merci !");
     router.refresh();
   }
