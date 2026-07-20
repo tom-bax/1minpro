@@ -14,9 +14,9 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://1minpro.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "1minpro — Une photo, tes prix, le devis est prêt",
+  title: "1minpro — Le chantier dicte, ton devis prend forme",
   description:
-    "Photographie ou décris ton chantier : 1minpro prépare un devis professionnel avec tes prix, prêt à vérifier. Test gratuit, sans inscription.",
+    "Photographie ou décris ton chantier : 1minpro prépare un devis professionnel avec tes propres prix. Tu vérifies chaque ligne avant l’envoi.",
   keywords: [
     "logiciel devis bâtiment",
     "devis IA artisan",
@@ -31,15 +31,15 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     url: SITE_URL,
     siteName: "1minpro",
-    title: "1minpro — Une photo, tes prix, le devis est prêt",
+    title: "1minpro — Le chantier dicte, ton devis prend forme",
     description:
-      "Photo ou note vocale du chantier → devis professionnel avec tes tarifs, prêt à vérifier. Test gratuit, sans inscription.",
+      "Photo ou note vocale du chantier → devis professionnel avec tes propres prix, toujours sous ton contrôle.",
     images: [{ url: "/brand/social-card.png", width: 1200, height: 630, alt: "1minpro — Le devis prend forme pendant que le chantier est encore frais" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "1minpro — Une photo, tes prix, le devis est prêt",
-    description: "Photo ou note vocale du chantier → devis professionnel avec tes tarifs. Pour les artisans du bâtiment.",
+    title: "1minpro — Le chantier dicte, ton devis prend forme",
+    description: "Photo ou note vocale du chantier → devis professionnel avec tes propres prix, toujours sous ton contrôle.",
     images: ["/brand/social-card.png"],
   },
 };

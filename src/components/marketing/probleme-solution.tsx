@@ -15,10 +15,10 @@ const APRES = [
 export function ProblemeSolution() {
   return (
     <section className="lp-container py-20 sm:py-28">
-      <div className="grid gap-10 border-b-2 border-[#102a43] pb-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
+      <div className="grid gap-10 pb-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
         <div>
           <span className="lp-eyebrow">SECTION 03 · CONSTAT TERRAIN</span>
-          <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
+          <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#172b3d] sm:text-5xl">
             Le devis du soir commence sur le chantier.
           </h2>
         </div>
@@ -28,8 +28,8 @@ export function ProblemeSolution() {
         </p>
       </div>
 
-      <div className="grid border-x-2 border-b-2 border-[#102a43] md:grid-cols-2">
-        <div className="border-b-2 border-[#102a43] bg-[#e2ded5] p-6 md:border-b-0 md:border-r-2 sm:p-8">
+      <div className="grid overflow-hidden rounded-xl border border-[#d4d1c8] bg-[#fffefb] shadow-[0_14px_40px_rgba(23,43,61,0.07)] md:grid-cols-2">
+        <div className="bg-[#ebe7de] p-6 md:border-r md:border-[#d4d1c8] sm:p-8">
           <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#68736e]">ZONE A · LE SOIR AU BUREAU</p>
           <ul className="mt-6 space-y-5">
             {AVANT.map((item) => (
@@ -41,12 +41,12 @@ export function ProblemeSolution() {
           </ul>
         </div>
 
-        <div className="bg-[#102a43] p-6 text-white sm:p-8">
-          <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#55c2c7]">ZONE B · SUR LE CHANTIER</p>
+        <div className="bg-[#172b3d] p-6 text-white sm:p-8">
+          <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#8eafb0]">ZONE B · SUR LE CHANTIER</p>
           <ul className="mt-6 space-y-5">
             {APRES.map((item) => (
               <li key={item.texte} className="flex gap-3">
-                <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-[#55c2c7]" />
+                <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-[#8eafb0]" />
                 <span className="text-sm leading-relaxed text-white/75">{item.texte}</span>
               </li>
             ))}

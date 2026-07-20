@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Décris le chantier, vérifie le devis et envoie-le pendant que la visite est encore fraîche.",
     start_url: "/",
     display: "standalone",
-    background_color: "#E8E4DC",
-    theme_color: "#102A43",
+    background_color: "#F4F1EA",
+    theme_color: "#172B3D",
     lang: "fr",
     icons: [
       { src: "/brand/app-icon-192.png", sizes: "192x192", type: "image/png" },

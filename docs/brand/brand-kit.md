@@ -10,30 +10,30 @@
 
 ## Logo chronomètre
 
-Le symbole est un chronomètre construit autour du chiffre **1**. La couronne orange indique le départ ; l’aiguille orange matérialise l’action en cours ; le cadran bleu nuit installe la fiabilité. Le 1 reste lisible au centre, même à petite taille.
+Le symbole est un chronomètre construit autour du chiffre **1**. La couronne terre cuite indique le départ ; l’aiguille matérialise l’action en cours ; le cadran bleu encre installe la fiabilité. Le 1 reste lisible au centre, même à petite taille.
 
 - Taille minimale numérique : 20 px.
 - Zone de protection : un quart du diamètre autour du cadran.
 - Utiliser le symbole seul pour l’application et les petits formats.
 - Utiliser le wordmark encre sur fond clair et papier sur fond sombre.
 - Ne jamais incliner, étirer, ombrer ou ajouter un effet de vitesse.
-- L’orange appartient uniquement à la couronne, l’aiguille et aux signaux importants.
+- La terre cuite appartient uniquement à la couronne, l’aiguille et aux signaux importants.
 
 ## Palette chantier
 
 | Rôle | Nom | Hex | Usage |
 |---|---|---:|---|
-| Autorité | Bleu nuit | `#102A43` | Titres, navigation, surfaces premium |
-| Profondeur | Bleu acier | `#183B56` | Cartes sombres, application |
-| Lecture | Papier | `#FBFAF7` | Documents, cartes, texte inversé |
-| Matière | Béton clair | `#E8E4DC` | Fond public, séparations larges |
-| Action | Bleu outil | `#0F6B78` | Liens, boutons secondaires, focus |
-| Action sombre | Bleu clair | `#55C2C7` | États actifs sur bleu nuit |
-| Signal | Orange sécurité | `#F47A2A` | CTA principal, vérification, chrono |
-| Structure | Acier clair | `#CBD2D6` | Bordures, tableaux, graduations |
+| Autorité | Bleu encre | `#172B3D` | Titres, navigation, surfaces premium |
+| Profondeur | Bleu acier | `#213F52` | Cartes sombres, application |
+| Lecture | Papier cassé | `#FFFEFB` | Documents, cartes, texte inversé |
+| Matière | Papier de plan | `#F4F1EA` | Fond public, séparations larges |
+| Action | Vert ardoise | `#2F6668` | Liens, boutons secondaires, focus |
+| Action claire | Ardoise claire | `#8EAFB0` | États actifs sur bleu encre |
+| Signal | Terre cuite sécurité | `#B9562F` | CTA principal, vérification, chrono |
+| Structure | Béton clair | `#D4D1C8` | Bordures, tableaux, graduations |
 | Secondaire | Ardoise | `#5C6B78` | Aides, légendes, métadonnées |
 
-La palette associe les codes de l’outil professionnel, du plan et de la signalétique chantier sans illustrer littéralement le BTP. L’orange reste rare afin de conserver sa force. Les dégradés tech sont exclus.
+La palette associe les codes de l’outil professionnel, du plan et de la signalétique chantier sans illustrer littéralement le BTP. La terre cuite reste rare afin de conserver sa force. Les dégradés tech sont exclus.
 
 ## Typographie
 
@@ -68,7 +68,7 @@ Les SVG sont indépendants des polices installées. Tous les exports sont reprod
 
 ## Règles d’interface
 
-La grille de base est de 8 px. Le langage d’interface s’inspire d’un dossier de chantier : angles droits ou très légèrement adoucis, cadres cotés, filets techniques, sections numérotées et micro-étiquettes monospace. Les ombres diffuses, halos, dégradés décoratifs et successions de cartes arrondies sont exclus. Le produit reste visible dès le premier écran, y compris dans une synthèse compacte sur mobile. La mise en page doit rester lisible à 320 px et les animations respecter `prefers-reduced-motion`.
+La grille de base est de 8 px. Le langage d’interface s’inspire d’un dossier de chantier sans l’imiter : angles modérément adoucis, surfaces ouvertes, quelques filets techniques, sections numérotées et micro-étiquettes monospace. Les repères BTP restent rares et intentionnels. Les halos, dégradés décoratifs et successions de cartes génériques sont exclus. Le produit reste visible dès le premier écran, y compris dans une synthèse compacte sur mobile. La mise en page doit rester lisible à 320 px et les animations respecter `prefers-reduced-motion`.
 
 Les références au BTP servent la structure plutôt que le décor : repères, mesures, tableaux, papier, béton et signalétique. Une photographie doit montrer un geste réel, une matière ou une mesure ; jamais un portrait publicitaire générique.
 
@@ -76,4 +76,4 @@ Les références au BTP servent la structure plutôt que le décor : repères, m
 
 `public/brand/chantier-mesure.jpg` montre une professionnelle mesurant un mur en rénovation. Photographie de Kindel Media, téléchargée depuis [Pexels](https://www.pexels.com/photo/construction-worker-measuring-wall-8488020/), indiquée comme libre d’utilisation par la plateforme. Elle est recadrée et légèrement désaturée par CSS, sans modification du fichier source.
 
-Trois invariants ferment toute évolution : chrono reconnaissable, contrôle humain explicite, CTA orange réservé à l’action principale.
+Trois invariants ferment toute évolution : chrono reconnaissable, contrôle humain explicite, terre cuite réservée à l’action principale.

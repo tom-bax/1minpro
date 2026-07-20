@@ -1,24 +1,24 @@
 /* 1minpro — canonical brand system: « Temps maîtrisé » */
 :root {
-  --brand-ink: #102a43;
-  --brand-graphite: #183b56;
-  --brand-paper: #fbfaf7;
-  --brand-concrete: #e8e4dc;
-  --brand-action: #0f6b78;
-  --brand-action-bright: #55c2c7;
-  --brand-signal: #f47a2a;
-  --brand-line: #cbd2d6;
+  --brand-ink: #172b3d;
+  --brand-graphite: #213f52;
+  --brand-paper: #fffefb;
+  --brand-concrete: #f4f1ea;
+  --brand-action: #2f6668;
+  --brand-action-bright: #8eafb0;
+  --brand-signal: #b9562f;
+  --brand-line: #d4d1c8;
   --brand-muted: #5c6b78;
-  --brand-success-soft: #dcefeb;
-  --brand-warning-soft: #fff0e2;
+  --brand-success-soft: #e2eeec;
+  --brand-warning-soft: #f5e8df;
 
   --brand-font-display: var(--font-bricolage), Inter, system-ui, sans-serif;
   --brand-font-body: var(--font-inter), system-ui, sans-serif;
 
-  --brand-radius-sm: 0.125rem;
-  --brand-radius-md: 0.25rem;
-  --brand-radius-lg: 0.375rem;
-  --brand-shadow-soft: 6px 6px 0 rgba(16, 42, 67, 0.12);
+  --brand-radius-sm: 0.375rem;
+  --brand-radius-md: 0.625rem;
+  --brand-radius-lg: 1rem;
+  --brand-shadow-soft: 0 14px 36px rgba(23, 43, 61, 0.1);
   --brand-grid: 8px;
 }
 

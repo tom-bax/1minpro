@@ -16,14 +16,14 @@ FONT_DIR = (
     / "canvas-design/canvas-fonts"
 )
 
-INK = "#102A43"
-GRAPHITE = "#183B56"
-PAPER = "#FBFAF7"
-CONCRETE = "#E8E4DC"
-ACTION = "#0F6B78"
-ACTION_BRIGHT = "#55C2C7"
-SIGNAL = "#F47A2A"
-LINE = "#CBD2D6"
+INK = "#172B3D"
+GRAPHITE = "#213F52"
+PAPER = "#FFFEFB"
+CONCRETE = "#F4F1EA"
+ACTION = "#2F6668"
+ACTION_BRIGHT = "#8EAFB0"
+SIGNAL = "#B9562F"
+LINE = "#D4D1C8"
 MUTED = "#5C6B78"
 
 
@@ -183,12 +183,12 @@ def generate_board() -> None:
 
     d.text((106, 752), "PALETTE CHANTIER", font=body_bold, fill=INK)
     swatches = [
-        (INK, "NUIT", "#102A43"),
-        (PAPER, "PAPIER", "#FBFAF7"),
-        (CONCRETE, "BÉTON", "#E8E4DC"),
-        (ACTION, "OUTIL", "#0F6B78"),
-        (SIGNAL, "SÉCURITÉ", "#F47A2A"),
-        (LINE, "ACIER", "#CBD2D6"),
+        (INK, "NUIT", "#172B3D"),
+        (PAPER, "PAPIER", "#FFFEFB"),
+        (CONCRETE, "BÉTON", "#F4F1EA"),
+        (ACTION, "OUTIL", "#2F6668"),
+        (SIGNAL, "SÉCURITÉ", "#B9562F"),
+        (LINE, "ACIER", "#D4D1C8"),
     ]
     for index, (color, label, value) in enumerate(swatches):
         x = 106 + index * 185

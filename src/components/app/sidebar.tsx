@@ -32,7 +32,7 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
             <span className="block font-heading text-xl font-extrabold tracking-[-0.035em] text-white">
               1minpro
             </span>
-            <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-[#55c2c7]">
+            <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-[#8eafb0]">
               Espace artisan
             </span>
           </span>
@@ -42,7 +42,7 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
       <div className="px-4 pt-5">
         <Link
           href={CREATE_QUOTE_ACTION.href}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-sm border border-[#ff9a58] bg-[#f47a2a] px-4 text-sm font-extrabold text-[#102a43] shadow-[4px_4px_0_rgba(85,194,199,0.16)] transition-colors hover:bg-[#ff8b40]"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-sm border border-[#cf7757] bg-[#b9562f] px-4 text-sm font-extrabold text-white shadow-[4px_4px_0_rgba(142,175,176,0.16)] transition-colors hover:bg-[#a54827]"
         >
           <Plus className="h-4 w-4" strokeWidth={2.8} />
           {CREATE_QUOTE_ACTION.label}
@@ -59,8 +59,8 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
             className={cn(
               "mb-2 flex items-center gap-3 rounded-sm border px-3 py-2.5 text-sm font-semibold transition-colors",
               pathname === "/app/demarrer"
-                ? "border-[#f47a2a] bg-[#f47a2a] text-[#102a43]"
-                : "border-[#f47a2a]/30 bg-[#f47a2a]/10 text-[#ffad78] hover:bg-[#f47a2a]/15"
+                ? "border-[#b9562f] bg-[#b9562f] text-white"
+                : "border-[#b9562f]/30 bg-[#b9562f]/10 text-[#e4a387] hover:bg-[#b9562f]/15"
             )}
           >
             <Rocket className="h-4 w-4" />
@@ -77,14 +77,14 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
               className={cn(
                 "group flex items-center gap-3 rounded-sm border-l-2 px-3 py-2.5 text-sm font-semibold transition-colors",
                 active
-                  ? "border-[#f47a2a] bg-white/10 text-white"
+                  ? "border-[#b9562f] bg-white/10 text-white"
                   : "border-transparent text-white/55 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
               )}
             >
               <span
                 className={cn(
                   "grid h-8 w-8 place-items-center rounded-sm border transition-colors",
-                  active ? "bg-[#f47a2a] text-[#102a43]" : "bg-white/[0.05] text-[#55c2c7]"
+                  active ? "bg-[#b9562f] text-white" : "bg-white/[0.05] text-[#8eafb0]"
                 )}
               >
                 <item.icon className="h-4 w-4" />

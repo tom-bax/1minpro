@@ -1,13 +1,13 @@
 .demo-root {
-  --d-page: #e8e4dc;
-  --d-surface: #fbfaf7;
+  --d-page: #f4f1ea;
+  --d-surface: #fffefb;
   --d-surface-2: #dce2e4;
-  --d-ink: #102a43;
+  --d-ink: #172b3d;
   --d-muted: #5c6b78;
-  --d-border: #cbd2d6;
-  --d-accent: #0f6b78;
+  --d-border: #d4d1c8;
+  --d-accent: #2f6668;
   --d-on-accent: #ffffff;
-  --d-header-bg: #102a43;
+  --d-header-bg: #172b3d;
   color: var(--d-ink);
   font-family: var(--font-inter), system-ui, sans-serif;
   overflow-x: clip;
@@ -19,8 +19,8 @@
 
 .d-page {
   background:
-    linear-gradient(rgba(16, 42, 67, 0.032) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(16, 42, 67, 0.032) 1px, transparent 1px),
+    linear-gradient(rgba(23, 43, 61, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 43, 61, 0.032) 1px, transparent 1px),
     var(--d-page);
   background-size: 28px 28px;
 }
@@ -34,7 +34,7 @@
   border: 1px solid var(--d-border);
   border-radius: 2px;
   background: var(--d-surface);
-  box-shadow: 5px 5px 0 rgba(16, 42, 67, 0.12);
+  box-shadow: 5px 5px 0 rgba(23, 43, 61, 0.12);
 }
 
 .d-input {
@@ -68,7 +68,7 @@
 .d-lift:hover {
   transform: translateY(-2px);
   border-color: #bdb5a5;
-  box-shadow: 0 18px 38px -24px rgba(16, 42, 67, 0.42);
+  box-shadow: 0 18px 38px -24px rgba(23, 43, 61, 0.42);
 }
 
 .reveal {
@@ -91,7 +91,7 @@
 }
 
 .demo-row-added {
-  background: #dcefeb;
+  background: #e2eeec;
   animation: demo-highlight 1.5s ease-out;
 }
 
@@ -104,7 +104,7 @@
   border: 1px solid var(--d-border);
   background: var(--d-surface);
   color: var(--d-ink);
-  box-shadow: 0 18px 45px -24px rgba(16, 42, 67, 0.55);
+  box-shadow: 0 18px 45px -24px rgba(23, 43, 61, 0.55);
 }
 
 @keyframes demo-fade-up {

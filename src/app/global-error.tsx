@@ -19,8 +19,8 @@ export default function GlobalError({
       <body
         style={{
           margin: 0,
-          background: "#E8E4DC",
-          color: "#102A43",
+          background: "#F4F1EA",
+          color: "#172B3D",
           fontFamily: "Inter, system-ui, sans-serif",
         }}
       >
@@ -41,17 +41,17 @@ export default function GlobalError({
                 height: "72px",
                 margin: "0 auto 24px",
                 placeItems: "center",
-                border: "5px solid #55C2C7",
+                border: "5px solid #8EAFB0",
                 borderRadius: "50%",
-                background: "#102A43",
-                color: "#FBFAF7",
+                background: "#172B3D",
+                color: "#FFFEFB",
                 fontSize: "36px",
                 fontWeight: 800,
               }}
             >
               1
             </div>
-            <p style={{ color: "#0F6B78", fontSize: "12px", fontWeight: 800, letterSpacing: "0.16em" }}>
+            <p style={{ color: "#2F6668", fontSize: "12px", fontWeight: 800, letterSpacing: "0.16em" }}>
               LE CHRONO S’EST ARRÊTÉ
             </p>
             <h1 style={{ margin: "12px 0", fontSize: "clamp(32px, 7vw, 48px)", lineHeight: 1.05 }}>
@@ -67,8 +67,8 @@ export default function GlobalError({
                 minHeight: "48px",
                 border: 0,
                 borderRadius: "12px",
-                background: "#F47A2A",
-                color: "#102A43",
+                background: "#B9562F",
+                color: "#172B3D",
                 cursor: "pointer",
                 fontSize: "16px",
                 fontWeight: 800,

@@ -95,16 +95,16 @@ export default function SignupPage() {
     >
       <p className="mb-6 text-sm text-[#5c6b78]">
         Déjà un compte ?{" "}
-        <Link href="/login" className="font-bold text-[#0f6b78] hover:underline">
+        <Link href="/login" className="font-bold text-[#2f6668] hover:underline">
           Se connecter
         </Link>
       </p>
           {sent ? (
-            <div className="rounded-xl bg-[#dcefeb] px-4 py-6 text-center">
-              <p className="font-heading font-bold text-[#102a43]">Vérifie ta boîte mail</p>
+            <div className="rounded-xl bg-[#e2eeec] px-4 py-6 text-center">
+              <p className="font-heading font-bold text-[#172b3d]">Vérifie ta boîte mail</p>
               <p className="mt-2 text-sm text-[#5c6b78]">
                 Un lien d&apos;activation a été envoyé à{" "}
-                <span className="font-bold text-[#102a43]">{email}</span>
+                <span className="font-bold text-[#172b3d]">{email}</span>
               </p>
             </div>
           ) : (
@@ -114,7 +114,7 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={() => setMode("password")}
-                  className={`min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${mode === "password" ? "bg-[#102a43] text-white" : "text-[#5c6b78] hover:text-[#102a43]"}`}
+                  className={`min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${mode === "password" ? "bg-[#172b3d] text-white" : "text-[#5c6b78] hover:text-[#172b3d]"}`}
                   aria-pressed={mode === "password"}
                 >
                   Mot de passe
@@ -122,7 +122,7 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={() => setMode("magic")}
-                  className={`min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${mode === "magic" ? "bg-[#102a43] text-white" : "text-[#5c6b78] hover:text-[#102a43]"}`}
+                  className={`min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${mode === "magic" ? "bg-[#172b3d] text-white" : "text-[#5c6b78] hover:text-[#172b3d]"}`}
                   aria-pressed={mode === "magic"}
                 >
                   Lien magique
@@ -170,7 +170,7 @@ export default function SignupPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="min-h-12 w-full rounded-xl bg-[#f47a2a] px-4 py-3 text-sm font-bold text-[#102a43] transition-colors hover:bg-[#ff9552] disabled:opacity-50"
+                    className="min-h-12 w-full rounded-xl bg-[#b9562f] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#a54827] disabled:opacity-50"
                   >
                     {loading ? "Création…" : "Créer mon compte gratuit"}
                   </button>
@@ -193,7 +193,7 @@ export default function SignupPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="min-h-12 w-full rounded-xl bg-[#f47a2a] px-4 py-3 text-sm font-bold text-[#102a43] transition-colors hover:bg-[#ff9552] disabled:opacity-50"
+                    className="min-h-12 w-full rounded-xl bg-[#b9562f] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#a54827] disabled:opacity-50"
                   >
                     {loading ? "Envoi…" : "Recevoir un lien d'activation"}
                   </button>
@@ -201,15 +201,15 @@ export default function SignupPage() {
               )}
 
               <div className="my-5 flex items-center gap-3">
-                <div className="h-px flex-1 bg-[#cbd2d6]" />
+                <div className="h-px flex-1 bg-[#d4d1c8]" />
                 <span className="text-xs text-[#7a847f]">ou</span>
-                <div className="h-px flex-1 bg-[#cbd2d6]" />
+                <div className="h-px flex-1 bg-[#d4d1c8]" />
               </div>
 
               <button
                 type="button"
                 onClick={handleGoogle}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#cbd2d6] bg-white px-4 py-3 text-sm font-bold text-[#102a43] transition-colors hover:bg-[#e8e4dc]"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#d4d1c8] bg-white px-4 py-3 text-sm font-bold text-[#172b3d] transition-colors hover:bg-[#f4f1ea]"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden>
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />

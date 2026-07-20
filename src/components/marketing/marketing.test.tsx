@@ -6,6 +6,7 @@ import { Fonctionnalites } from "./fonctionnalites";
 import { Footer } from "./footer";
 import { Hero } from "./hero";
 import { LandingHeader } from "./landing-header";
+import { Preuve } from "./preuve";
 import { Tarifs } from "./tarifs";
 
 function render(component: React.ReactNode): string {
@@ -16,7 +17,10 @@ describe("marketing public experience", () => {
   it("shows the product workflow and a no-account demo in the first screen", () => {
     const html = render(<Hero />);
 
-    expect(html).toContain("Une visite terrain.");
+    expect(html).toContain("Le chantier dicte.");
+    expect(html).toContain("Ton devis prend forme.");
+    expect(html).toContain("tes propres prix");
+    expect(html).toContain("Rien ne part sans ton accord");
     expect(html).toContain("DOSSIER CHANTIER");
     expect(html).toContain("Artisane mesurant précisément un mur en rénovation");
     expect(html).toContain("DEV-2026-018");
@@ -24,7 +28,15 @@ describe("marketing public experience", () => {
     expect(html).toContain("Sans carte bancaire");
   });
 
-  it("uses a recognisable construction-document visual language", () => {
+  it("distinguishes 1minpro from generic speed-first AI tools", () => {
+    const html = [render(<Hero />), render(<Preuve />)].join("\n");
+
+    expect(html).toContain("Pensé pour l’artisan seul");
+    expect(html).toContain("Tu gardes le dernier mot");
+    expect(html).not.toMatch(/magique|révolutionnaire|devis parfait/i);
+  });
+
+  it("uses construction details as accents without turning the page into a rigid grid", () => {
     const html = [
       render(<Hero />),
       render(<Fonctionnalites />),
@@ -32,10 +44,12 @@ describe("marketing public experience", () => {
       render(<CtaFinal />),
     ].join("\n");
 
-    expect(html).toContain('data-visual-language="chantier-technique"');
+    expect(html).toContain('data-visual-language="chantier-humain"');
     expect(html).toContain("SECTION 01");
     expect(html).toContain("REPÈRE");
     expect(html).toContain("COTE");
+    expect(html.match(/border-2/g)?.length ?? 0).toBeLessThanOrEqual(6);
+    expect(html).toContain("rounded-xl");
   });
 
   it("keeps every acquisition surface connected to the demo or signup", () => {

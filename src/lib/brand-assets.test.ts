@@ -27,12 +27,12 @@ describe("1minpro brand system", () => {
     const css = read("src/app/brand.css");
 
     for (const declaration of [
-      "--brand-ink: #102a43",
-      "--brand-paper: #fbfaf7",
-      "--brand-concrete: #e8e4dc",
-      "--brand-action: #0f6b78",
-      "--brand-signal: #f47a2a",
-      "--brand-line: #cbd2d6",
+      "--brand-ink: #172b3d",
+      "--brand-paper: #fffefb",
+      "--brand-concrete: #f4f1ea",
+      "--brand-action: #2f6668",
+      "--brand-signal: #b9562f",
+      "--brand-line: #d4d1c8",
     ]) {
       expect(css).toContain(declaration);
     }

@@ -2,7 +2,7 @@
 
 Ce document est la référence de la surface publique 1minpro. Il évite qu’une future page revienne à une landing SaaS générique ou qu’une promesse dépasse le produit livré.
 
-L’interface applique le système de marque [Temps maîtrisé](./brand/brand-kit.md) : bleu nuit, bleu outil, orange sécurité, béton clair et chronomètre construit autour du chiffre 1.
+L’interface applique le système de marque [Temps maîtrisé](./brand/brand-kit.md) : bleu encre, vert ardoise, terre cuite, papier chaud et chronomètre construit autour du chiffre 1.
 
 ## Positionnement
 
@@ -10,17 +10,18 @@ L’interface applique le système de marque [Temps maîtrisé](./brand/brand-ki
 
 **Audience :** artisan du bâtiment, souvent sur téléphone, avec peu de temps et une attention fragmentée.
 
-**Promesse :** « Une visite terrain. Un devis prêt. » Le mot *prêt* signifie prêt à relire — jamais envoyé sans validation humaine.
+**Promesse :** « Le chantier dicte. Ton devis prend forme. » Le résultat est toujours présenté comme un brouillon à relire — jamais envoyé sans validation humaine.
 
 **Différence :** la photo et la voix sont l’entrée ; le catalogue et les prix réels de l’artisan sont la base ; les totaux sont recalculés côté serveur.
 
 ## Direction visuelle
 
-- Béton clair `#e8e4dc`, papier `#fbfaf7`, bleu nuit `#102a43`.
-- Bleu outil `#0f6b78` pour les actions secondaires ; orange sécurité `#f47a2a` réservé à l’action principale et aux vérifications.
+- Béton clair `#f4f1ea`, papier `#fffefb`, bleu nuit `#172b3d`.
+- Vert ardoise `#2f6668` pour les actions secondaires ; terre cuite `#b9562f` réservée à l’action principale et aux vérifications.
+- Répartition cible : 68 % papier, 22 % encre, 7 % vert ardoise, 3 % terre cuite. La couleur signal ne forme jamais une grande surface décorative.
 - Inter pour le corps, Bricolage Grotesque pour le titrage.
-- Angles droits ou très légèrement adoucis, filets francs, repères de cote et sections numérotées. Pas de halos, blobs ou cartes imbriquées sans fonction.
-- La composition évoque le dossier de chantier et le plan d’exécution sans devenir rustique ni caricaturale.
+- Angles modérément adoucis, surfaces ouvertes et filets réservés aux séparations utiles. Les repères de cote et sections numérotées restent des accents, pas une grille omniprésente.
+- La composition évoque le dossier de chantier par quelques détails précis, tout en restant fluide, chaleureuse et contemporaine.
 - L’aperçu produit est visible dès le premier écran en desktop et sous forme de synthèse avant le premier scroll sur mobile. Les visuels décoratifs ne remplacent jamais une interface réelle.
 - La photographie montre un geste de métier authentique. Sa source et sa licence sont consignées dans le brand kit.
 

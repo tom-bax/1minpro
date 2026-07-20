@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" data-brand-concept="stopwatch-one" role="img" aria-label="Chronomètre 1minpro">
-  <rect width="128" height="128" rx="28" fill="#102A43"/>
-  <path d="M55 15h18v12H55z" fill="#F47A2A"/><path d="m88 28 10 10" stroke="#F47A2A" stroke-width="8" stroke-linecap="round"/>
-  <circle cx="64" cy="70" r="43" fill="#FBFAF7"/>
-  <circle cx="64" cy="70" r="35" fill="#102A43" stroke="#55C2C7" stroke-width="3"/>
-  <path d="M50 65 62 54v34" fill="none" stroke="#FBFAF7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m68 71 18-17" fill="none" stroke="#F47A2A" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="68" cy="71" r="4" fill="#F47A2A"/>
+  <rect width="128" height="128" rx="28" fill="#172B3D"/>
+  <path d="M55 15h18v12H55z" fill="#B9562F"/><path d="m88 28 10 10" stroke="#B9562F" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="64" cy="70" r="43" fill="#FFFEFB"/>
+  <circle cx="64" cy="70" r="35" fill="#172B3D" stroke="#8EAFB0" stroke-width="3"/>
+  <path d="M50 65 62 54v34" fill="none" stroke="#FFFEFB" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m68 71 18-17" fill="none" stroke="#B9562F" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="68" cy="71" r="4" fill="#B9562F"/>
 </svg>

@@ -481,9 +481,9 @@ export function DemoApp() {
 
             <DevisDocument devis={devis} accent={accent} highlight={highlight} />
 
-            <div className="mt-6 overflow-hidden rounded-2xl bg-[#102a43] p-5 text-white print:hidden sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+            <div className="mt-6 overflow-hidden rounded-2xl bg-[#172b3d] p-5 text-white print:hidden sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
               <div>
-                <div className="text-xs font-bold uppercase tracking-[0.16em] text-[#55c2c7]">
+                <div className="text-xs font-bold uppercase tracking-[0.16em] text-[#8eafb0]">
                   Ton devis est prêt
                 </div>
                 <div className="mt-2 font-display text-xl font-bold">
@@ -497,7 +497,7 @@ export function DemoApp() {
               <div className="mt-5 shrink-0 sm:mt-0 sm:text-right">
                 <Link
                   href="/signup"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#f47a2a] px-5 py-3 text-sm font-bold text-[#102a43] transition-transform hover:-translate-y-0.5"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#b9562f] px-5 py-3 text-sm font-bold text-white transition-transform hover:-translate-y-0.5"
                 >
                   Créer mon espace gratuit →
                 </Link>
@@ -554,7 +554,7 @@ export function DemoApp() {
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
                 href="/signup"
-                className="rounded-xl bg-[#0f6b78] px-6 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                className="rounded-xl bg-[#2f6668] px-6 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
               >
                 Créer mon espace gratuit
               </Link>
@@ -593,7 +593,7 @@ export function DemoApp() {
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
                 href="/signup"
-                className="rounded-xl bg-[#0f6b78] px-6 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                className="rounded-xl bg-[#2f6668] px-6 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
               >
                 Continuer avec mon espace →
               </Link>

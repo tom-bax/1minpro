@@ -33,7 +33,7 @@ export default async function DashboardLayout({
     <div className="product-app flex min-h-dvh">
       <Sidebar showDemarrer={onboarding ? !onboarding.isComplete : false} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/10 bg-[#102a43]/95 px-4 backdrop-blur-xl sm:px-6 lg:justify-end">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/10 bg-[#172b3d]/95 px-4 backdrop-blur-xl sm:px-6 lg:justify-end">
           <Link href="/app" className="inline-flex items-center gap-2 lg:hidden" aria-label="1minpro — accueil">
             <Image src="/brand/mark.svg" alt="" width={30} height={30} className="h-[1.875rem] w-[1.875rem]" />
             <span className="font-heading text-lg font-extrabold tracking-[-0.035em] text-white">1minpro</span>

@@ -30,24 +30,24 @@ export const FAQ_ITEMS = [
 export function FAQ() {
   return (
     <section id="faq" className="mx-auto max-w-4xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28">
-      <div className="grid gap-6 border-b-2 border-[#102a43] pb-9 sm:grid-cols-[0.55fr_1.45fr] sm:items-end">
+      <div className="grid gap-6 pb-9 sm:grid-cols-[0.55fr_1.45fr] sm:items-end">
         <span className="lp-eyebrow">SECTION 06 · NOTES</span>
-        <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#102a43] sm:text-5xl">
+        <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#172b3d] sm:text-5xl">
           Les réponses, sans petite ligne cachée.
         </h2>
       </div>
 
-      <div className="border-x-2 border-b-2 border-[#102a43] bg-[#fbfaf7]">
+      <div className="overflow-hidden rounded-xl border border-[#d4d1c8] bg-[#fffefb] shadow-[0_12px_35px_rgba(23,43,61,0.05)]">
         {FAQ_ITEMS.map((item, index) => (
           <details
             key={item.q}
-            className="group border-b border-[#102a43]/35 px-5 py-5 last:border-b-0 [&_summary::-webkit-details-marker]:hidden"
+            className="group border-b border-[#d4d1c8] px-5 py-5 last:border-b-0 [&_summary::-webkit-details-marker]:hidden"
           >
-            <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-bold text-[#102a43]">
-              <span><b className="mr-3 font-mono text-[0.65rem] text-[#0f6b78]">N.{String(index + 1).padStart(2, "0")}</b>{item.q}</span>
-              <ChevronDown className="h-4 w-4 shrink-0 text-[#0f6b78] transition-transform group-open:rotate-180" />
+            <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-bold text-[#172b3d]">
+              <span><b className="mr-3 font-mono text-[0.65rem] text-[#2f6668]">N.{String(index + 1).padStart(2, "0")}</b>{item.q}</span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#2f6668] transition-transform group-open:rotate-180" />
             </summary>
-            <p className="mt-4 border-l-2 border-[#f47a2a] pl-5 text-sm leading-6 text-[#5c6b78]">{item.r}</p>
+            <p className="mt-4 border-l-2 border-[#b9562f] pl-5 text-sm leading-6 text-[#5c6b78]">{item.r}</p>
           </details>
         ))}
       </div>
