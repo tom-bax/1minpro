@@ -78,3 +78,38 @@ describe("selectDevisToRelance", () => {
     expect(selectDevisToRelance(list, NOW)).toHaveLength(1);
   });
 });
+
+describe("cycle de relance après un renvoi manuel", () => {
+  const NOW = new Date("2026-07-20T10:00:00.000Z");
+  const ilYaJours = (n: number) =>
+    new Date(NOW.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+
+  const devisEpuise = {
+    statut: "envoye",
+    envoye_le: ilYaJours(30),
+    share_expires_at: new Date(NOW.getTime() + 86_400_000).toISOString(),
+    relances_count: RELANCE_MAX,
+    derniere_relance_le: ilYaJours(10),
+  };
+
+  it("un devis ayant épuisé ses relances n'est plus relancé", () => {
+    expect(shouldRelance(devisEpuise, NOW)).toBe(false);
+  });
+
+  it("après un renvoi (compteur remis à zéro), les relances repartent", () => {
+    // C'est exactement l'état écrit par shareDevis lors d'un (ré)envoi :
+    // envoye_le rafraîchi, relances_count = 0, derniere_relance_le = null.
+    const apresRenvoi = {
+      ...devisEpuise,
+      envoye_le: ilYaJours(10),
+      relances_count: 0,
+      derniere_relance_le: null,
+    };
+    expect(shouldRelance(apresRenvoi, NOW)).toBe(true);
+  });
+
+  it("sans remise à zéro, le renvoi seul ne suffirait pas (régression protégée)", () => {
+    const renvoiSansReset = { ...devisEpuise, envoye_le: ilYaJours(10) };
+    expect(shouldRelance(renvoiSansReset, NOW)).toBe(false);
+  });
+});

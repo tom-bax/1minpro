@@ -76,6 +76,12 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
       share_expires_at: expiresAt,
       statut: "envoye",
       envoye_le: new Date().toISOString(),
+      // Un (ré)envoi redémarre le cycle de relance. Sans cette remise à zéro,
+      // un devis déjà relancé RELANCE_MAX fois restait bloqué : l'artisan le
+      // renvoyait à la main, `envoye_le` repartait, mais `relances_count` gardait
+      // sa valeur → plus aucune relance automatique ne partait jamais.
+      relances_count: 0,
+      derniere_relance_le: null,
     })
     .eq("id", devisId)
     .eq("artisan_id", user.id);
