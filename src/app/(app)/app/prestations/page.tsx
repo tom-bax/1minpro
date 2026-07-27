@@ -11,6 +11,7 @@ import type { PrestationCatalogue } from "@/types/catalogue";
 import { PageHeader } from "@/components/app/page-header";
 import { LoadErrorState } from "@/components/app/load-error-state";
 import { listState, reportLoadError } from "@/lib/list-state";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 
 const primaryActionClass =
   "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
@@ -20,19 +21,28 @@ export default async function CataloguePage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: prestations, error }, { data: profile }] = await Promise.all([
-    supabase
-      .from("prestations_catalogue")
-      .select("*")
-      .eq("artisan_id", user.id)
-      .order("categorie")
-      .order("nom"),
+  // Paginé : au-delà de 1000 prestations, l'API en renvoie 1000 sans le signaler
+  // et l'artisan ne verrait plus — ni ne pourrait corriger — la fin de son propre
+  // catalogue. `order("id")` fournit l'ordre total requis par la pagination.
+  const [catalogueRead, { data: profile }] = await Promise.all([
+    fetchAllRows<PrestationCatalogue>((from, to) =>
+      supabase
+        .from("prestations_catalogue")
+        .select("*")
+        .eq("artisan_id", user.id)
+        .order("categorie")
+        .order("nom")
+        .order("id")
+        .range(from, to)
+    ),
     supabase
       .from("profiles")
       .select("taux_horaire, marge_materiaux_pct")
       .eq("id", user.id)
       .single(),
   ]);
+  const prestations = catalogueRead.rows;
+  const error = catalogueRead.error ?? (catalogueRead.truncated ? new Error("lecture partielle") : null);
 
   const tauxHoraire = profile?.taux_horaire ?? null;
 
@@ -53,7 +63,7 @@ export default async function CataloguePage() {
           description={
             etat === "error"
               ? `${tauxHoraire ? `Taux horaire : ${tauxHoraire} €/h. ` : ""}L’IA s’appuie ici sur ta réalité terrain.`
-              : `${prestations?.length ?? 0} prestation${(prestations?.length ?? 0) > 1 ? "s" : ""}${tauxHoraire ? ` · taux horaire : ${tauxHoraire} €/h` : ""}. L’IA s’appuie ici sur ta réalité terrain.`
+              : `${prestations.length} prestation${prestations.length > 1 ? "s" : ""}${tauxHoraire ? ` · taux horaire : ${tauxHoraire} €/h` : ""}. L’IA s’appuie ici sur ta réalité terrain.`
           }
           action={(
             <DialogTrigger>
@@ -87,7 +97,7 @@ export default async function CataloguePage() {
         <LoadErrorState quoi="ton catalogue" />
       ) : (
         <PrestationsList
-          prestations={(prestations as PrestationCatalogue[]) ?? []}
+          prestations={prestations}
           tauxHoraire={tauxHoraire}
         />
       )}

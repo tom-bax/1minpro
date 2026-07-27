@@ -22,6 +22,9 @@ import {
 } from "@/lib/billing/subscription";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import { filterPrestationsByContext } from "@/lib/ai/catalogue-filter";
+import { decideCatalogue } from "@/lib/ai/catalogue-readiness";
+import { fetchAllRows } from "@/lib/supabase/paginate";
+import { reportLoadError } from "@/lib/list-state";
 
 export type GenerateInput = {
   description: string;
@@ -35,7 +38,17 @@ export type GenerateInput = {
 
 type GenerateResult =
   | { success: true; devis: DevisContenu; inputTokens: number; outputTokens: number }
-  | { success: false; error: string; code?: "rate_limit" | "auth" | "ai" | "validation" | "trial_limit" };
+  | {
+      success: false;
+      error: string;
+      code?:
+        | "rate_limit"
+        | "auth"
+        | "ai"
+        | "validation"
+        | "trial_limit"
+        | "catalogue_indisponible";
+    };
 
 export async function generateDevis(input: GenerateInput | string): Promise<GenerateResult> {
   // Compatibilité ascendante : accepte une string simple ou l'objet complet
@@ -66,7 +79,7 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
 
   // ── Chargement parallèle : profil + compteur de devis du mois + catalogue ──
   // Ces trois requêtes sont indépendantes → une seule latence au lieu de trois.
-  const [{ data: profile }, { count: devisCount }, { data: prestations }] = await Promise.all([
+  const [{ data: profile }, { count: devisCount }, catalogueRead] = await Promise.all([
     supabase
       .from("profiles")
       .select("metier, raison_sociale, tva_default, marge_default, taux_horaire, marge_materiaux_pct, abonnement_status")
@@ -77,12 +90,20 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
       .select("*", { count: "exact", head: true })
       .eq("artisan_id", user.id)
       .gte("created_at", monthStartIso),
-    supabase
-      .from("prestations_catalogue")
-      .select("*")
-      .eq("artisan_id", user.id)
-      .eq("actif", true)
-      .order("categorie"),
+    // Catalogue PAGINÉ : l'API Supabase plafonne à 1000 lignes sans le signaler.
+    // Au-delà, les prestations de fin d'alphabet n'atteindraient jamais le modèle,
+    // qui chiffrerait ces postes hors du catalogue de l'artisan. `order("id")`
+    // donne l'ordre total sans lequel deux tranches peuvent se recouvrir.
+    fetchAllRows<PrestationCatalogue>((from, to) =>
+      supabase
+        .from("prestations_catalogue")
+        .select("*")
+        .eq("artisan_id", user.id)
+        .eq("actif", true)
+        .order("categorie")
+        .order("id")
+        .range(from, to)
+    ),
   ]);
 
   // ── Gating abonnement (offre gratuite : 3 devis / mois) ────────────────────
@@ -95,7 +116,24 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
     };
   }
 
-  const catalogue: CatalogueContext = { prestations: (prestations as PrestationCatalogue[]) ?? [] };
+  // Un catalogue VIDE est légitime (compte neuf) : on bascule alors volontairement
+  // sur des prix de marché. Un catalogue ILLISIBLE ne l'est pas — sans ce garde-fou,
+  // une lecture en échec produit exactement le même résultat qu'un catalogue vide :
+  // le prompt générique, donc un devis chiffré sur des tarifs qui ne sont PAS ceux
+  // de l'artisan, présenté sans le moindre signe distinctif. Il pourrait l'envoyer
+  // tel quel. On préfère ne pas générer.
+  const decision = decideCatalogue(catalogueRead);
+  if (decision === "refus") {
+    reportLoadError("catalogue_generation", catalogueRead.error ?? new Error("lecture partielle"));
+    return {
+      success: false,
+      error:
+        "Tes prix n'ont pas pu être chargés. On ne te propose pas un devis chiffré sur des tarifs génériques sans te le dire — réessaie dans un moment.",
+      code: "catalogue_indisponible",
+    };
+  }
+
+  const catalogue: CatalogueContext = { prestations: catalogueRead.rows };
 
   // ── Sélection du system prompt ────────────────────────────────────────────
   const tvaSuggestion = determineTvaRate({
@@ -107,7 +145,7 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
   // Nombre de prestations réellement injectées au prompt (pour le log de coût).
   let prestationsInjectees = 0;
 
-  if (catalogue.prestations.length > 0) {
+  if (decision === "calibre") {
     // Prompt plaquiste calibré sur le catalogue réel.
     // Le catalogue non vide SUFFIT à activer le calibrage : les prestations importées
     // portent déjà leur prix (`prix_mo_unitaire_ht`). Le taux horaire n'est qu'un
