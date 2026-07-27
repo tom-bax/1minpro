@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Loader2, Sparkles, RotateCcw, Save, Pencil, ImagePlus, X, Mic } from "lucide-react";
 import { useSpeech } from "./use-speech";
@@ -16,6 +16,12 @@ import { saveDevis } from "@/app/(app)/app/devis/_actions/save";
 import { DevisContenu, LigneDevis, UNITES, TVA_RATES } from "@/types/devis";
 import { cn } from "@/lib/utils";
 import { trackConversion } from "@/lib/analytics";
+import {
+  encodeDraft,
+  decodeDraft,
+  draftAgeLabel,
+  DRAFT_STORAGE_KEY,
+} from "@/lib/devis/draft";
 
 const EXEMPLES = [
   "Pose carrelage 20m² salle de bain avec dépose ancien carrelage",
@@ -82,6 +88,58 @@ export function GenerateForm({ metier }: Props) {
   const [isGenerating, startGenerating] = useTransition();
   const [isSaving, startSaving] = useTransition();
 
+  // ── Brouillon : survivre à un onglet déchargé ───────────────────────────────
+  // Entre la génération et l'enregistrement, le devis n'existe que dans l'état
+  // React. Sur un chantier, l'artisan bascule d'appli pour répondre à un appel ;
+  // iOS décharge l'onglet, la page se recharge, tout est perdu — et une
+  // génération de son quota est partie pour rien.
+  const [recovered, setRecovered] = useState<string | null>(null);
+  const restored = useRef(false);
+
+  function clearDraft() {
+    try {
+      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // Stockage indisponible (mode privé strict) : le brouillon n'est qu'un
+      // filet de sécurité, son absence ne doit jamais gêner le devis en cours.
+    }
+  }
+
+  // Relecture au montage, une seule fois.
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    try {
+      const draft = decodeDraft(window.sessionStorage.getItem(DRAFT_STORAGE_KEY), Date.now());
+      if (!draft) return;
+      /* eslint-disable react-hooks/set-state-in-effect --
+         Réhydratation depuis un système externe (sessionStorage), impossible au
+         rendu : le serveur n'a pas de stockage, et le faire à l'initialisation
+         provoquerait un écart d'hydratation. Même cas que use-speech.ts et
+         demo-app.tsx. */
+      setDevis(draft.proposition);
+      setEditedDevis(draft.edited);
+      setStep("preview");
+      setRecovered(draftAgeLabel(draft.savedAt, Date.now()));
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {
+      // idem : un stockage inaccessible ne casse pas la page.
+    }
+  }, []);
+
+  // Écriture à chaque modification du devis relu.
+  useEffect(() => {
+    if (!editedDevis) return;
+    try {
+      window.sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        encodeDraft(editedDevis, devis, Date.now())
+      );
+    } catch {
+      // Quota dépassé ou stockage refusé : on continue sans filet.
+    }
+  }, [editedDevis, devis]);
+
   // ── Génération ──────────────────────────────────────────────────────────────
   async function handleAddPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -124,6 +182,7 @@ export function GenerateForm({ metier }: Props) {
       setDevis(result.devis);
       setEditedDevis(structuredClone(result.devis));
       setStep("preview");
+      setRecovered(null);
       trackConversion("devis_generated", {
         from_photo: photos.length > 0,
         lignes: result.devis.lignes.length,
@@ -159,10 +218,23 @@ export function GenerateForm({ metier }: Props) {
   function handleSave() {
     if (!editedDevis) return;
     startSaving(async () => {
+      // Le brouillon est retiré AVANT l'enregistrement : `saveDevis` redirige en
+      // cas de succès, ce composant ne reprend jamais la main pour nettoyer, et
+      // un devis déjà enregistré ressusciterait à la visite suivante.
+      clearDraft();
       // On passe la proposition IA d'origine (`devis`) pour mesurer l'écart avec les
       // prix validés par l'artisan — carburant du calibrage « TES prix ».
       const result = await saveDevis(editedDevis, undefined, { propositionIA: devis });
       if (result && !result.success) {
+        // Échec : on remet le filet, sinon un rechargement perdrait le devis.
+        try {
+          window.sessionStorage.setItem(
+            DRAFT_STORAGE_KEY,
+            encodeDraft(editedDevis, devis, Date.now())
+          );
+        } catch {
+          // sans stockage, le devis reste de toute façon à l'écran
+        }
         toast.error(result.error);
       }
     });
@@ -320,6 +392,19 @@ export function GenerateForm({ metier }: Props) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      {/* Devis retrouvé après un rechargement : le dire, pour que l'artisan
+          sache d'où sort ce qu'il a sous les yeux. */}
+      {recovered && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+          <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <p>
+            <span className="font-medium text-foreground">Ton devis a été retrouvé.</span>{" "}
+            Tu l’avais généré {recovered} — reprends où tu en étais, ou clique sur
+            « Régénérer » pour repartir de zéro.
+          </p>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
@@ -337,7 +422,14 @@ export function GenerateForm({ metier }: Props) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => { setStep("form"); setDevis(null); setEditedDevis(null); }}
+            onClick={() => {
+              // Abandon volontaire : le brouillon n'a plus lieu d'être.
+              clearDraft();
+              setStep("form");
+              setDevis(null);
+              setEditedDevis(null);
+              setRecovered(null);
+            }}
             className="gap-1.5"
           >
             <RotateCcw className="h-3.5 w-3.5" />
