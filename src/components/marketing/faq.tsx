@@ -39,15 +39,19 @@ export function FAQ() {
 
       <div className="overflow-hidden rounded-xl border border-[#d4d1c8] bg-[#fffefb] shadow-[0_12px_35px_rgba(23,43,61,0.05)]">
         {FAQ_ITEMS.map((item, index) => (
+          // Le padding appartient au <summary>, jamais au <details> : c'est le
+          // <summary> qui est cliquable. Sur <details>, il créait une bande morte
+          // de 20 px au-dessus et en dessous de chaque question — au doigt, on
+          // visait la ligne visible et il ne se passait rien.
           <details
             key={item.q}
-            className="group border-b border-[#d4d1c8] px-5 py-5 last:border-b-0 [&_summary::-webkit-details-marker]:hidden"
+            className="group border-b border-[#d4d1c8] last:border-b-0 [&_summary::-webkit-details-marker]:hidden"
           >
-            <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-bold text-[#172b3d]">
+            <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-5 text-sm font-bold text-[#172b3d]">
               <span><b className="mr-3 font-mono text-[0.65rem] text-[#2f6668]">N.{String(index + 1).padStart(2, "0")}</b>{item.q}</span>
               <ChevronDown className="h-4 w-4 shrink-0 text-[#2f6668] transition-transform group-open:rotate-180" />
             </summary>
-            <p className="mt-4 border-l-2 border-[#b9562f] pl-5 text-sm leading-6 text-[#5c6b78]">{item.r}</p>
+            <p className="mx-5 mb-5 border-l-2 border-[#b9562f] pl-5 text-sm leading-6 text-[#5c6b78]">{item.r}</p>
           </details>
         ))}
       </div>

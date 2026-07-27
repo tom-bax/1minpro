@@ -80,4 +80,25 @@ describe("marketing public experience", () => {
     expect(html).not.toMatch(/bonne TVA/i);
     expect(html).toContain("TVA à vérifier");
   });
+
+  // Sur un <details>, seul le <summary> est cliquable. Un padding porté par le
+  // <details> fabrique une bande morte tout autour de la question : au doigt on
+  // vise la ligne visible et rien ne s'ouvre. Le padding doit rester sur le
+  // <summary> pour que la zone tapable épouse la ligne qu'on voit.
+  it("makes the whole visible FAQ row tappable, not just the text", () => {
+    const html = render(<FAQ />);
+
+    const details = html.match(/<details[^>]*>/g) ?? [];
+    expect(details.length).toBeGreaterThan(0);
+    for (const tag of details) {
+      expect(tag).not.toMatch(/class="[^"]*\bp[xy]?-\d/);
+    }
+
+    const summaries = html.match(/<summary[^>]*>/g) ?? [];
+    expect(summaries.length).toBe(details.length);
+    for (const tag of summaries) {
+      expect(tag).toMatch(/class="[^"]*\bpx-5\b/);
+      expect(tag).toMatch(/class="[^"]*\bpy-5\b/);
+    }
+  });
 });
