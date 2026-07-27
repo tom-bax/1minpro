@@ -67,7 +67,7 @@ export function PrestationsList({ prestations, tauxHoraire }: Props) {
     return (
       <div className="text-center py-12 text-muted-foreground">
         <p className="text-lg font-medium">Catalogue vide</p>
-        <p className="text-sm mt-1">Ajoute ta première prestation ou lance le script seed avec les données de l’artisan.</p>
+        <p className="text-sm mt-1">Colle ta grille tarifaire dans l’import express ci-dessus, ou ajoute ta première prestation à la main. C’est ce qui permet à l’IA de chiffrer sur tes prix.</p>
       </div>
     );
   }
