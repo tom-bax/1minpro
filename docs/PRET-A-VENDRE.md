@@ -159,3 +159,92 @@ volume le justifie.
 - Pages **404 / erreur** de marque, en français, avec issue de secours
 - Aucun jargon technique visible par l'artisan
 - Auth vérifiée de bout en bout ; PDF conforme (gating SIRET)
+- **Devis lisible et corrigeable au téléphone** (relecture, consultation, démo)
+- **Une panne de base n'affiche plus « aucune donnée »** — état distinct, rien n'est perdu
+- **Chiffres du dashboard exacts** au-delà de 1000 lignes (pagination + fenêtre explicite)
+- **Numéro de devis jamais inventé** : un compteur illisible fait renoncer, pas deviner
+- **Un artisan installé n'est jamais renvoyé à la mise en route** sur une coupure
+- **La zone tapable épouse la ligne visible** dans les FAQ (landing et démo)
+
+### Un fil rouge : une erreur n'est jamais un zéro
+
+Quatre des correctifs ci-dessus ferment la même faille de raisonnement. Avec
+l'API Supabase, `const { data } = await ...` met `data` à `null` **aussi bien**
+quand il n'y a rien à lire que quand la lecture a échoué ; idem pour `count`.
+Chaque `?? 0` ou `!data?.length` posé dessus transforme une panne passagère en
+affirmation fausse : « aucun devis », « catalogue vide », « compte neuf »,
+« crée ton premier devis ».
+
+À garder comme réflexe : **lire l'`error` avant d'interpréter l'absence de
+données**. Les fonctions pures `listState()`, `readCounters()` et
+`nextDevisSequence()` encodent cette règle et sont testées — s'appuyer dessus
+plutôt que de refaire le test à la main.
+
+---
+
+## Limites connues — assumées, pas oubliées
+
+Ces points sont **identifiés et bornés**. Aucun ne bloque l'ouverture des ventes ;
+ils sont écrits ici pour qu'on ne les redécouvre pas dans six mois en croyant à
+une régression.
+
+### Numérotation des devis — course résiduelle
+
+`saveDevis` numérote depuis un `count(*)` applicatif. Un compteur illisible fait
+désormais renoncer proprement, mais **deux enregistrements vraiment simultanés**
+peuvent encore lire la même valeur et produire deux fois le même numéro.
+
+*Remède* : reproduire pour les devis ce que la migration 005 fait déjà pour les
+factures — un compteur atomique en base (`next_devis_numero`) plus un index
+unique `(artisan_id, numero)`. C'est une **migration 007**, donc une étape
+manuelle de plus avant la mise en production : à arbitrer.
+
+*Pourquoi c'est supportable en l'état* : l'enregistrement est un geste volontaire
+et non répétitif, et le bouton est désactivé pendant l'opération. Les **factures**,
+elles — les seules soumises à une obligation légale de séquence — sont déjà
+protégées atomiquement.
+
+### Plafond de 1000 lignes de l'API Supabase
+
+L'API plafonne toute requête à 1000 lignes **sans le signaler**. Les chiffres du
+dashboard sont traités (pagination pour les devis, fenêtre explicite sur les
+observations de prix). Restent trois lectures plafonnées :
+
+| Écran | Effet au-delà de 1000 | Gravité |
+|---|---|---|
+| `/app/devis` | ne liste que les 1000 devis les plus récents | faible — trié par date, déterministe |
+| `/app/factures` | idem | faible — idem |
+| catalogue (`/app/prestations` **et** envoi à l'IA) | les prestations au-delà de la 1000ᵉ, dans l'ordre alphabétique de catégorie, ne s'affichent plus et n'atteignent plus le modèle | à surveiller |
+
+Le catalogue est le seul qui touche la promesse « TES prix ». L'import étant
+plafonné à **60 prestations par passe**, il faut ~17 imports pour atteindre le
+seuil : ce n'est pas imminent. *Remède le jour venu* : `fetchAllRows()`
+(`lib/supabase/paginate.ts`) est déjà écrit et testé, il suffit de l'appliquer.
+
+Les deux listes demandent, elles, une **pagination d'interface** — une
+fonctionnalité, pas un correctif.
+
+---
+
+## Vérifier le rendu mobile — la méthode qui marche
+
+Le rendu mobile est **réellement mesuré**, pas supposé : Chrome piloté en
+`isMobile` + `hasTouch`, viewports 375 px (iPhone SE, le pire cas courant) et
+390 px, avec détection des débordements horizontaux, des contenus rognés et des
+cibles tactiles sous 44 px.
+
+Trois pièges rencontrés, à ne pas refaire :
+
+1. **`next build` pendant que `next dev` tourne** écrase `.next` : le serveur de
+   dev se met alors à servir des pages **sans CSS**. Les mesures prises dans cet
+   état inventent des défauts qui n'existent pas (des boutons de 52 px mesurés à
+   24 px). *Toujours arrêter le serveur de dev avant de builder.*
+2. **Les blocs animés au scroll** (`Reveal`) n'ont leur taille finale qu'une fois
+   croisés par l'IntersectionObserver. Sans balayage de la page avant mesure,
+   l'audit passe à côté de sections entières.
+3. **Une page de test sans `<meta name="viewport">`** est rendue par Chrome dans
+   un layout viewport de 980 px : l'émulation mobile ne veut alors plus rien dire.
+
+Les écrans authentifiés (`/app/**`) ne sont pas atteignables sans session : leur
+mise en page est vérifiée en chargeant le **markup exact** avec le **CSS compilé
+du build**, et protégée par des tests de garde sur la source.
