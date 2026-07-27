@@ -91,6 +91,25 @@ endpoint sortant : sans secret, l'URL serait publiquement déclenchable
 
 ---
 
+## 3 ter. 🟠 La boîte de contact doit être relevée
+
+`LEGAL_IDENTITY.email` (`src/lib/legal.ts`) vaut **`devis@1minpro.com`**. Cette
+adresse est affichée dans les mentions légales, les CGU, la politique de
+confidentialité, **et** derrière le lien « Besoin d'aide » de l'application.
+
+Deux points à vérifier avant d'ouvrir les ventes :
+
+1. **Est-ce une vraie boîte relevée ?** Les mentions légales imposent un contact
+   qui fonctionne (art. 6-III LCEN), et l'offre Pro promet un « support
+   prioritaire ». Si `devis@` n'est qu'une identité d'envoi, les demandes des
+   artisans tombent dans le vide.
+2. **Cohérence avec le domaine d'envoi.** Les emails transactionnels partiront
+   de `send.1minpro.com` (cf. §2). Prévoir une adresse de contact distincte et
+   relevée — par exemple `contact@1minpro.com` — et l'utiliser dans
+   `LEGAL_IDENTITY.email` si `devis@` n'est pas surveillée.
+
+---
+
 ## 4. 🟢 Mesure d'audience — Vercel Analytics
 
 Vercel → projet `1minpro` → onglet **Analytics** → *Enable* (gratuit à ce

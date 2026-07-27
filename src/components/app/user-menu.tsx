@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Building2, LogOut } from "lucide-react";
+import { Building2, LifeBuoy, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { LEGAL_IDENTITY } from "@/lib/legal";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -50,6 +51,15 @@ export function UserMenu({ displayName, email }: UserMenuProps) {
         <DropdownMenuItem onClick={() => router.push("/app/profil")}>
           <Building2 className="h-4 w-4" />
           Mon entreprise
+        </DropdownMenuItem>
+        {/* Support joignable aussi sur mobile : l'artisan est souvent sur chantier. */}
+        <DropdownMenuItem
+          onSelect={() => {
+            window.location.href = `mailto:${LEGAL_IDENTITY.email}?subject=${encodeURIComponent("Aide 1minpro")}`;
+          }}
+        >
+          <LifeBuoy className="h-4 w-4" />
+          Besoin d’aide
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
