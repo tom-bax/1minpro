@@ -8,7 +8,18 @@
 // Capacités : analyse de PHOTOS du chantier (Claude vision) + application des
 // TARIFS personnalisés appris de l'artisan (priceOverrides).
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { consumeDemoIpQuota } from "@/lib/demo/ip-throttle";
+
+/** IP de l'appelant, telle que transmise par le proxy Vercel. */
+async function readClientIp(): Promise<string> {
+  try {
+    const h = await headers();
+    return (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
 import Anthropic from "@anthropic-ai/sdk";
 import {
   ANTHROPIC_TOOL_INPUT_SCHEMA,
@@ -272,7 +283,14 @@ export async function generateDemoDevis(
         ? "Travaux à chiffrer d'après les photos du chantier."
         : trade?.examples[0] ?? "Travaux de rénovation.";
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  // Garde-fou de coût sur endpoint PUBLIC : le compteur cookie se contourne
+  // (navigation privée, script). Au-delà du quota par IP, on sert le repli
+  // déterministe — le visiteur obtient toujours un devis, sans appel IA facturé.
+  const ipQuota = consumeDemoIpQuota(await readClientIp());
+  if (!ipQuota.allowed) {
+    console.warn("[generateDemoDevis] quota IP atteint — repli déterministe");
+  }
+  const apiKey = ipQuota.allowed ? process.env.ANTHROPIC_API_KEY : undefined;
 
   let devis: DemoDevis;
   let source: "ai" | "demo" = "demo";
