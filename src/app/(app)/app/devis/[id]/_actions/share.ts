@@ -128,8 +128,17 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
   revalidatePath(`/app/devis/${devisId}`);
 
   if (!emailResult.sent && "error" in emailResult && emailResult.error) {
-    // Le partage est enregistré, mais l'email a échoué : on remonte l'info.
-    return { success: false, error: `Lien créé mais l'email n'a pas pu être envoyé : ${emailResult.error}` };
+    // L'email a échoué MAIS le lien de partage est bien enregistré : on ne
+    // renvoie pas un échec sec. On remonte le lien avec une consigne claire
+    // (le copier et l'envoyer soi-même) plutôt que le message brut du
+    // fournisseur d'emails, incompréhensible pour un artisan.
+    console.error("[shareDevis] envoi email échoué:", emailResult.error);
+    return {
+      success: true,
+      shareUrl,
+      emailSent: false,
+      emailSkipped: true,
+    };
   }
 
   return {
