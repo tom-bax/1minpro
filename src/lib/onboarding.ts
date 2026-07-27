@@ -43,6 +43,27 @@ export type OnboardingStatus = {
   progressPct: number;
 };
 
+/** Ce qu'on retient d'un `count: "exact"` Supabase. */
+export type CountResult = { count: number | null; error: unknown };
+
+/**
+ * Compteurs exploitables, ou `null` si l'un d'eux est illisible.
+ *
+ * Un compteur qu'on n'a pas pu lire n'est **pas** un compteur à zéro. Avec un
+ * `?? 0`, une simple coupure fait passer un artisan installé pour un compte
+ * vierge : le dashboard le redirige vers l'onboarding et la bannière de mise en
+ * route réapparaît partout. `null` remonte l'ignorance au lieu de l'inventer.
+ */
+export function readCounters(
+  prestations: CountResult,
+  devis: CountResult
+): { nbPrestations: number; nbDevis: number } | null {
+  if (prestations.error || devis.error) return null;
+  if (typeof prestations.count !== "number" || typeof devis.count !== "number") return null;
+  if (prestations.count < 0 || devis.count < 0) return null;
+  return { nbPrestations: prestations.count, nbDevis: devis.count };
+}
+
 export function computeOnboardingStatus(input: OnboardingInput): OnboardingStatus {
   const tauxDone = input.tauxHoraire != null && input.tauxHoraire > 0;
   const catalogueDone = input.nbPrestations > 0;

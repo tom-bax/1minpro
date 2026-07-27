@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeOnboardingStatus } from "@/lib/onboarding";
+import { computeOnboardingStatus, readCounters } from "@/lib/onboarding";
 
 describe("computeOnboardingStatus", () => {
   it("nouvel artisan : rien de fait, pas prêt à chiffrer, prochaine étape = taux horaire", () => {
@@ -44,5 +44,31 @@ describe("computeOnboardingStatus", () => {
   it("taux horaire à 0 ou négatif ne compte pas comme fait", () => {
     expect(computeOnboardingStatus({ tauxHoraire: 0, nbPrestations: 1, nbDevis: 0 }).steps[0].done).toBe(false);
     expect(computeOnboardingStatus({ tauxHoraire: -5, nbPrestations: 1, nbDevis: 0 }).steps[0].done).toBe(false);
+  });
+});
+
+describe("readCounters — un compteur illisible n'est pas un compteur à zéro", () => {
+  const ok = (n: number) => ({ count: n, error: null });
+
+  it("rend les compteurs quand les deux sont lus", () => {
+    expect(readCounters(ok(3), ok(12))).toEqual({ nbPrestations: 3, nbDevis: 12 });
+  });
+
+  it("accepte un vrai zéro : un compte réellement neuf reste détecté", () => {
+    expect(readCounters(ok(0), ok(0))).toEqual({ nbPrestations: 0, nbDevis: 0 });
+  });
+
+  // LE défaut corrigé : avec `?? 0`, un artisan installé passait pour un compte
+  // vierge — dashboard redirigé vers /app/demarrer, bannière de mise en route
+  // ressuscitée sur toutes les pages.
+  it("renonce dès qu'un compteur est illisible", () => {
+    expect(readCounters({ count: null, error: null }, ok(12))).toBeNull();
+    expect(readCounters(ok(3), { count: null, error: null })).toBeNull();
+    expect(readCounters({ count: 3, error: { message: "réseau" } }, ok(12))).toBeNull();
+    expect(readCounters(ok(3), { count: 12, error: { message: "réseau" } })).toBeNull();
+  });
+
+  it("renonce sur un compteur aberrant", () => {
+    expect(readCounters(ok(-1), ok(0))).toBeNull();
   });
 });

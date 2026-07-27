@@ -1,10 +1,19 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { computeOnboardingStatus, type OnboardingStatus } from "@/lib/onboarding";
+import {
+  computeOnboardingStatus,
+  readCounters,
+  type OnboardingStatus,
+} from "@/lib/onboarding";
+import { reportLoadError } from "@/lib/list-state";
 
 /**
  * Charge le statut d'onboarding de l'artisan courant (taux horaire + catalogue actif
- * + nombre de devis). `null` si non authentifié. Requêtes count légères (`head`).
+ * + nombre de devis). Requêtes count légères (`head`).
+ *
+ * Rend `null` quand le statut est **indéterminable** — non authentifié, ou
+ * compteurs illisibles. Les appelants traitent `null` comme « on ne sait pas » :
+ * ni bannière d'onboarding, ni redirection. Jamais comme « rien de fait ».
  *
  * `nbPrestations` compte les prestations **actives** pour coller à la condition qui
  * active le prompt calibré dans `generate.ts` (catalogue actif non vide).
@@ -19,23 +28,33 @@ export const getOnboardingStatus = cache(async (): Promise<OnboardingStatus | nu
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ data: profile }, { count: nbPrestations }, { count: nbDevis }] =
-    await Promise.all([
-      supabase.from("profiles").select("taux_horaire").eq("id", user.id).single(),
-      supabase
-        .from("prestations_catalogue")
-        .select("*", { count: "exact", head: true })
-        .eq("artisan_id", user.id)
-        .eq("actif", true),
-      supabase
-        .from("devis")
-        .select("*", { count: "exact", head: true })
-        .eq("artisan_id", user.id),
-    ]);
+  const [{ data: profile }, prestations, devis] = await Promise.all([
+    supabase.from("profiles").select("taux_horaire").eq("id", user.id).single(),
+    supabase
+      .from("prestations_catalogue")
+      .select("*", { count: "exact", head: true })
+      .eq("artisan_id", user.id)
+      .eq("actif", true),
+    supabase
+      .from("devis")
+      .select("*", { count: "exact", head: true })
+      .eq("artisan_id", user.id),
+  ]);
+
+  // `null` est déjà la valeur « statut indisponible » que tous les appelants
+  // savent traiter (ni bannière, ni redirection) : on la rend ici aussi plutôt
+  // que d'inventer des zéros.
+  const compteurs = readCounters(prestations, devis);
+  if (!compteurs) {
+    reportLoadError(
+      "onboarding_status",
+      prestations.error ?? devis.error ?? new Error("compteurs indisponibles")
+    );
+    return null;
+  }
 
   return computeOnboardingStatus({
     tauxHoraire: profile?.taux_horaire ?? null,
-    nbPrestations: nbPrestations ?? 0,
-    nbDevis: nbDevis ?? 0,
+    ...compteurs,
   });
 });
