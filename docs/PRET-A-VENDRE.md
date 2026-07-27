@@ -121,7 +121,26 @@ conversions déjà instrumentées : `signup_completed`, `prestations_imported`,
 
 ---
 
-## 5. 🟢 Rate-limiting (optionnel)
+## 5. 🟢 Budget IA de la démo publique
+
+`/demo` est **public** et appelle Anthropic (vision incluse). Deux garde-fous
+sont en place :
+
+1. **Compteur cookie** — 3 devis par visiteur (usage normal) ;
+2. **Quota par IP** — 12 générations IA / heure / IP, en mémoire du processus.
+   Au-delà, le visiteur reçoit le **repli déterministe** : il obtient toujours
+   un devis, mais sans appel IA facturé.
+
+> ⚠️ **Portée du quota IP** : il est *par instance serverless*. Sous forte
+> charge, plusieurs instances coexistent et la limite effective est un multiple
+> de 12/h. C'est une **défense en profondeur** contre l'abus opportuniste
+> (cookies effacés, navigation privée, script simple), **pas** un rate-limiter
+> distribué. Si la démo est un jour massivement exposée (campagne, presse),
+> recréer une base Upstash et brancher un vrai rate-limit partagé (cf. §6).
+
+---
+
+## 6. 🟢 Rate-limiting (optionnel)
 
 Les variables `UPSTASH_*` ont été retirées (base supprimée). Le code dégrade
 proprement : **aucun rate-limit anti-rafale**, mais le **quota freemium mensuel**
