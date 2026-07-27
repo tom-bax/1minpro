@@ -372,10 +372,17 @@ export function GenerateForm({ metier }: Props) {
         />
       </div>
 
-      {/* Lignes */}
+      {/* Lignes.
+          Les 6 colonnes réclament 420 px de largeurs fixes : sur un téléphone
+          (375 px), « PU HT », « TVA » et « Total HT » sortaient de l'écran et le
+          conteneur `overflow-hidden` les rendait inatteignables. C'est justement
+          l'écran où l'artisan CORRIGE ses prix — le cœur de la promesse.
+          En dessous de `sm`, chaque poste s'empile avec ses libellés ; à partir de
+          `sm`, `sm:contents` dissout les enveloppes et restitue la grille d'origine
+          à l'identique. */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        {/* En-têtes */}
-        <div className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 bg-card border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        {/* En-têtes — masqués sur téléphone, où chaque champ porte son libellé. */}
+        <div className="hidden gap-2 px-4 py-2 bg-card border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wide sm:grid sm:grid-cols-[1fr_80px_80px_100px_70px_90px]">
           <span>Description</span>
           <span className="text-right">Qté</span>
           <span>Unité</span>
@@ -389,7 +396,7 @@ export function GenerateForm({ metier }: Props) {
           <div
             key={i}
             className={cn(
-              "grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 items-center",
+              "grid grid-cols-2 gap-1 px-4 py-2.5 items-center sm:grid-cols-[1fr_80px_80px_100px_70px_90px] sm:gap-2 sm:py-2",
               i % 2 === 0 ? "bg-card" : "bg-card/50",
               "border-b border-border last:border-0"
             )}
@@ -398,49 +405,66 @@ export function GenerateForm({ metier }: Props) {
             <input
               value={ligne.description}
               onChange={(e) => updateLigne(i, "description", e.target.value)}
-              className="w-full text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1"
+              aria-label={`Poste ${i + 1} — description`}
+              className="col-span-2 w-full text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1 sm:col-span-1"
             />
             {/* Quantité */}
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={ligne.quantite}
-              onChange={(e) => updateLigne(i, "quantite", parseFloat(e.target.value) || 0)}
-              className="w-full text-sm text-right text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1"
-            />
+            <label className="flex items-center gap-1.5 sm:contents">
+              <span className="text-xs text-muted-foreground sm:hidden">Qté</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={ligne.quantite}
+                onChange={(e) => updateLigne(i, "quantite", parseFloat(e.target.value) || 0)}
+                aria-label={`Poste ${i + 1} — quantité`}
+                className="w-full text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1 sm:text-right"
+              />
+            </label>
             {/* Unité */}
-            <select
-              value={ligne.unite}
-              onChange={(e) => updateLigne(i, "unite", e.target.value)}
-              className="text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded cursor-pointer"
-            >
-              {UNITES.map((u) => (
-                <option key={u} value={u}>{u}</option>
-              ))}
-            </select>
+            <label className="flex items-center gap-1.5 sm:contents">
+              <span className="text-xs text-muted-foreground sm:hidden">Unité</span>
+              <select
+                value={ligne.unite}
+                onChange={(e) => updateLigne(i, "unite", e.target.value)}
+                aria-label={`Poste ${i + 1} — unité`}
+                className="text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded cursor-pointer"
+              >
+                {UNITES.map((u) => (
+                  <option key={u} value={u}>{u}</option>
+                ))}
+              </select>
+            </label>
             {/* Prix unitaire */}
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={ligne.prix_unitaire_ht}
-              onChange={(e) =>
-                updateLigne(i, "prix_unitaire_ht", parseFloat(e.target.value) || 0)
-              }
-              className="w-full text-sm text-right text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1"
-            />
+            <label className="flex items-center gap-1.5 sm:contents">
+              <span className="text-xs text-muted-foreground sm:hidden">PU HT</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={ligne.prix_unitaire_ht}
+                onChange={(e) =>
+                  updateLigne(i, "prix_unitaire_ht", parseFloat(e.target.value) || 0)
+                }
+                aria-label={`Poste ${i + 1} — prix unitaire HT`}
+                className="w-full text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded px-1 sm:text-right"
+              />
+            </label>
             {/* TVA */}
-            <select
-              value={ligne.tva}
-              onChange={(e) => updateLigne(i, "tva", parseFloat(e.target.value) as LigneDevis["tva"])}
-              className="text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded cursor-pointer"
-            >
-              {TVA_RATES.map((t) => (
-                <option key={t} value={t}>{t}%</option>
-              ))}
-            </select>
-            {/* Total HT */}
+            <label className="flex items-center gap-1.5 sm:contents">
+              <span className="text-xs text-muted-foreground sm:hidden">TVA</span>
+              <select
+                value={ligne.tva}
+                onChange={(e) => updateLigne(i, "tva", parseFloat(e.target.value) as LigneDevis["tva"])}
+                aria-label={`Poste ${i + 1} — taux de TVA`}
+                className="text-sm text-foreground bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-ring focus:rounded cursor-pointer"
+              >
+                {TVA_RATES.map((t) => (
+                  <option key={t} value={t}>{t}%</option>
+                ))}
+              </select>
+            </label>
+            {/* Total HT — calculé, jamais saisi. */}
             <span className="text-sm text-right font-medium text-foreground">
               {ligne.total_ht.toLocaleString("fr-FR", {
                 minimumFractionDigits: 2,
