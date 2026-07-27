@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isShareValid } from "@/lib/devis/share";
+import { reportLoadError } from "@/lib/list-state";
 import type { DevisContenu } from "@/types/devis";
 import { DevisPublicActions } from "./_components/devis-public-actions";
 import { CheckCircle2, XCircle, Download, Clock } from "lucide-react";
@@ -49,13 +50,30 @@ export default async function DevisPublicPage({
   const { token } = await params;
   const admin = createAdminClient();
 
+  // `maybeSingle()` et non `single()` : `single()` renvoie une ERREUR quand il n'y
+  // a aucune ligne, ce qui rend « lien inconnu » et « base injoignable »
+  // indiscernables. `maybeSingle()` sépare proprement les deux.
   const { data: devis, error } = await admin
     .from("devis")
     .select("id, numero, statut, contenu, created_at, share_expires_at, accepte_le, refuse_le, signature_client, artisan_id, client_id")
     .eq("share_token", token)
-    .single();
+    .maybeSingle();
 
-  if (error || !devis) {
+  // C'est le CLIENT de l'artisan qui lit cette page. Lui annoncer que le devis
+  // « n'existe plus » parce qu'une requête a échoué, c'est faire passer l'artisan
+  // pour quelqu'un qui envoie des liens morts — au moment précis où il attend une
+  // signature. Et l'artisan ne le saura jamais.
+  if (error) {
+    reportLoadError("devis_public", error);
+    return (
+      <ErrorState
+        title="Devis momentanément indisponible"
+        message="Le devis existe bien, mais nous n'arrivons pas à l'afficher à l'instant. Réessayez dans quelques minutes — le lien reste valable."
+      />
+    );
+  }
+
+  if (!devis) {
     return <ErrorState title="Devis introuvable" message="Ce lien est invalide ou le devis n'existe plus." />;
   }
 
