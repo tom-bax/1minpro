@@ -14,7 +14,11 @@ import {
   type CatalogueContext,
 } from "@/lib/ai/prompts";
 import { determineTvaRate, type TypeBatiment, type TypeTravaux } from "@/lib/tva/rules";
-import { canCreateDevis, FREE_DEVIS_PER_MONTH } from "@/lib/billing/subscription";
+import {
+  canCreateDevis,
+  currentMonthStartIso,
+  FREE_DEVIS_PER_MONTH,
+} from "@/lib/billing/subscription";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import { filterPrestationsByContext } from "@/lib/ai/catalogue-filter";
 
@@ -57,9 +61,7 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
 
   // Freemium : le quota de devis est MENSUEL (remis à zéro chaque mois calendaire).
   const now = new Date();
-  const monthStartIso = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
-  ).toISOString();
+  const monthStartIso = currentMonthStartIso(now);
 
   // ── Chargement parallèle : profil + compteur de devis du mois + catalogue ──
   // Ces trois requêtes sont indépendantes → une seule latence au lieu de trois.

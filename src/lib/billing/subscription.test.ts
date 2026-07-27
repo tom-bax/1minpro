@@ -5,6 +5,7 @@ import {
   canModifyDevis,
   mapStripeStatus,
   planLabel,
+  currentMonthStartIso,
   FREE_DEVIS_PER_MONTH,
   FREE_MODIFS_PER_DEVIS,
 } from "./subscription";
@@ -97,5 +98,50 @@ describe("planLabel", () => {
     expect(planLabel("canceled")).toBe("Résilié");
     expect(planLabel("trial")).toBe("Gratuit");
     expect(planLabel(null)).toBe("Gratuit");
+  });
+});
+
+describe("currentMonthStartIso — borne unique du quota mensuel", () => {
+  it("renvoie le 1er du mois à minuit UTC", () => {
+    expect(currentMonthStartIso(new Date("2026-07-17T13:45:12.345Z"))).toBe(
+      "2026-07-01T00:00:00.000Z"
+    );
+  });
+
+  it("gère le tout premier instant du mois", () => {
+    expect(currentMonthStartIso(new Date("2026-08-01T00:00:00.000Z"))).toBe(
+      "2026-08-01T00:00:00.000Z"
+    );
+  });
+
+  it("gère le tout dernier instant du mois", () => {
+    expect(currentMonthStartIso(new Date("2026-08-31T23:59:59.999Z"))).toBe(
+      "2026-08-01T00:00:00.000Z"
+    );
+  });
+
+  it("gère le passage d'année (janvier)", () => {
+    expect(currentMonthStartIso(new Date("2027-01-03T08:00:00.000Z"))).toBe(
+      "2027-01-01T00:00:00.000Z"
+    );
+  });
+
+  it("gère février d'une année bissextile", () => {
+    expect(currentMonthStartIso(new Date("2028-02-29T12:00:00.000Z"))).toBe(
+      "2028-02-01T00:00:00.000Z"
+    );
+  });
+
+  it("le quota se remet à zéro à la bascule de mois", () => {
+    const finJuillet = currentMonthStartIso(new Date("2026-07-31T23:00:00.000Z"));
+    const debutAout = currentMonthStartIso(new Date("2026-08-01T01:00:00.000Z"));
+    expect(finJuillet).not.toBe(debutAout);
+  });
+
+  it("affichage et blocage partagent la même borne (anti-divergence)", () => {
+    // La page abonnement et l'action de génération appellent tous deux cette
+    // fonction : à instant égal, la fenêtre comptée doit être identique.
+    const t = new Date("2026-07-17T22:30:00.000Z");
+    expect(currentMonthStartIso(t)).toBe(currentMonthStartIso(new Date(t)));
   });
 });

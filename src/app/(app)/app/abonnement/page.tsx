@@ -1,5 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
-import { planLabel, isActive, FREE_DEVIS_PER_MONTH, FREE_MODIFS_PER_DEVIS, canCreateDevis } from "@/lib/billing/subscription";
+import {
+  planLabel,
+  isActive,
+  FREE_DEVIS_PER_MONTH,
+  FREE_MODIFS_PER_DEVIS,
+  canCreateDevis,
+  currentMonthStartIso,
+} from "@/lib/billing/subscription";
 import { isBillingConfigured } from "@/lib/billing/stripe";
 import { formatProAmount, formatProPeriod } from "@/lib/billing/plan";
 import { UpgradeButton, ManageButton } from "./_components/billing-actions";
@@ -27,7 +34,7 @@ export default async function AbonnementPage({
 
   // Compteur MENSUEL (aligné sur l'offre gratuite : 3 devis / mois calendaire).
   const now = new Date();
-  const monthStartIso = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const monthStartIso = currentMonthStartIso(now);
 
   const [{ data: profile }, { count }] = await Promise.all([
     supabase.from("profiles").select("abonnement_status, subscription_period_end").eq("id", user!.id).single(),
