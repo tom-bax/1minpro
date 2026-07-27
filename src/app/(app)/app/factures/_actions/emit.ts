@@ -12,6 +12,7 @@ import { FACTURE_STATUT } from "@/lib/facturation/statuts";
 import { assessFactureEmission } from "@/lib/facturation/emission-guard";
 import type { FactureContenu } from "@/lib/facturation/types";
 import type { DevisContenu } from "@/types/devis";
+import { reportLoadError } from "@/lib/list-state";
 
 const EmitSchema = z.object({
   devisId: z.string().uuid("Identifiant de devis invalide."),
@@ -46,12 +47,18 @@ export async function emettreFacture(raw: EmitInput): Promise<EmitResult> {
   if (!user) return { success: false, error: "Non authentifié." };
 
   // Devis : appartenance (RLS + filtre explicite) et statut « accepté ».
-  const { data: devis } = await supabase
+  const { data: devis, error: devisError } = await supabase
     .from("devis")
     .select("id, numero, contenu, statut, client_id")
     .eq("id", devisId)
     .eq("artisan_id", user.id)
-    .single();
+    .maybeSingle();
+  // « Introuvable » sur une lecture en échec est faux ET inquiétant : on facture
+  // ici, l'artisan croirait son devis accepté disparu au moment d'encaisser.
+  if (devisError) {
+    reportLoadError("facturation_devis", devisError);
+    return { success: false, error: "Impossible de lire ce devis pour l'instant. Réessaie dans un moment." };
+  }
   if (!devis) return { success: false, error: "Devis introuvable." };
 
   const devisContenu = devis.contenu as unknown as DevisContenu;
@@ -163,12 +170,18 @@ export async function creerAvoir(raw: AvoirInput): Promise<EmitResult> {
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Non authentifié." };
 
-  const { data: facture } = await supabase
+  const { data: facture, error: factureError } = await supabase
     .from("factures")
     .select("id, contenu, statut, client_id, devis_id")
     .eq("id", factureId)
     .eq("artisan_id", user.id)
-    .single();
+    .maybeSingle();
+  // Une facture qu'on n'a pas pu lire n'est pas une facture absente — et sur un
+  // registre comptable, la nuance n'est pas rhétorique.
+  if (factureError) {
+    reportLoadError("facturation_facture", factureError);
+    return { success: false, error: "Impossible de lire cette facture pour l'instant. Réessaie dans un moment." };
+  }
   if (!facture) return { success: false, error: "Facture introuvable." };
   if (facture.statut === FACTURE_STATUT.ANNULEE) {
     return { success: false, error: "Cette facture est déjà annulée." };

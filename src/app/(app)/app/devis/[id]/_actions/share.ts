@@ -10,6 +10,7 @@ import {
   SHARE_DEFAULT_VALIDITE_JOURS,
 } from "@/lib/devis/share";
 import { getSiteOrigin } from "@/lib/url";
+import { reportLoadError } from "@/lib/list-state";
 import { sendDevisShareEmail } from "@/lib/email";
 import type { DevisContenu } from "@/types/devis";
 
@@ -56,9 +57,16 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
     .select("id, numero, contenu, statut, share_token, share_expires_at, client_id")
     .eq("id", devisId)
     .eq("artisan_id", user.id)
-    .single();
+    .maybeSingle();
 
-  if (devisError || !devis) {
+  // Même distinction : « introuvable » est réservé à un devis réellement absent.
+  // Sur une panne, l'artisan est en train d'envoyer à son client — il doit savoir
+  // que c'est passager, pas que son devis a disparu.
+  if (devisError) {
+    reportLoadError("envoi_devis", devisError);
+    return { success: false, error: "Impossible de lire ce devis pour l'instant. Réessaie dans un moment." };
+  }
+  if (!devis) {
     return { success: false, error: "Devis introuvable." };
   }
 

@@ -10,6 +10,9 @@ import { SendDevisDialog } from "./_components/send-devis-dialog";
 import { FacturerDialog } from "./_components/facturer-dialog";
 import { getSiteOrigin } from "@/lib/url";
 import { buildShareUrl } from "@/lib/devis/share";
+import { PageHeader } from "@/components/app/page-header";
+import { LoadErrorState } from "@/components/app/load-error-state";
+import { reportLoadError } from "@/lib/list-state";
 
 const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
   brouillon: { label: "Brouillon", variant: "secondary" },
@@ -38,12 +41,25 @@ export default async function DevisDetailPage({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const { data: devis } = await supabase
+  const { data: devis, error } = await supabase
     .from("devis")
     .select("*")
     .eq("id", id)
     .eq("artisan_id", user!.id)
-    .single();
+    .maybeSingle();
+
+  // Une lecture en échec affichait un 404 : l'artisan cliquait sur SON devis et
+  // apprenait qu'il n'existe pas. `maybeSingle()` sépare « pas de ligne » de
+  // « requête échouée » ; seule la première justifie un 404.
+  if (error) {
+    reportLoadError("devis_detail", error);
+    return (
+      <div className="mx-auto max-w-4xl space-y-6">
+        <PageHeader eyebrow="CHIFFRAGE" title="Devis" description="Le détail de ce chantier." />
+        <LoadErrorState quoi="ce devis" />
+      </div>
+    );
+  }
 
   if (!devis) notFound();
 
