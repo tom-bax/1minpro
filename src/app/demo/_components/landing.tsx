@@ -355,12 +355,16 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
             { q: "Ça coûte combien ?", a: "La démo et le plan de démarrage sont gratuits. Le plan Pro est affiché à 29 € HT par mois, sans engagement." },
           ].map((item, i) => (
             <Reveal key={i} delay={i * 60}>
-              <details className="d-surface group p-4 [&_summary]:cursor-pointer">
-                <summary className="flex items-center justify-between font-semibold d-ink marker:content-['']">
+              {/* Padding sur le <summary>, jamais sur le <details> : seul le
+                  <summary> est cliquable. Sur <details>, les 16 px de pourtour
+                  étaient une bande morte — au doigt, on visait la question et
+                  rien ne s'ouvrait. */}
+              <details className="d-surface group [&_summary]:cursor-pointer">
+                <summary className="flex items-center justify-between gap-4 p-4 font-semibold d-ink marker:content-['']">
                   {item.q}
                   <span className="d-accent-text text-xl transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-2 text-sm d-muted">{item.a}</p>
+                <p className="mx-4 mb-4 text-sm d-muted">{item.a}</p>
               </details>
             </Reveal>
           ))}
