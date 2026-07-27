@@ -21,7 +21,20 @@ export interface FactureExistante {
   type: string;
   statut: string;
   acompte_pct?: number | null;
+  /** Date de création ISO — sert à repérer une double soumission. */
+  created_at?: string | null;
 }
+
+/**
+ * Fenêtre pendant laquelle une facture strictement identique est considérée
+ * comme une **double soumission** et non comme une seconde facture voulue.
+ *
+ * Le bouton est déjà désactivé pendant l'envoi côté client, mais cela ne couvre
+ * pas la course : deux clics très rapprochés (écran tactile, appareil lent)
+ * peuvent lire la base avant que le premier n'ait inséré. Pour un acompte, les
+ * deux passeraient le plafond de 100 % et le client serait facturé deux fois.
+ */
+export const DOUBLE_SUBMIT_WINDOW_MS = 10_000;
 
 export type EmissionDecision =
   // Union discriminée sur `type` : sur un acompte autorisé, `acomptePct` est
@@ -34,7 +47,8 @@ export type EmissionRefus =
   | "devis_non_accepte"
   | "acompte_pct_invalide"
   | "acompte_cumul_depasse"
-  | "solde_deja_emis";
+  | "solde_deja_emis"
+  | "double_soumission";
 
 /** Une facture annulée ne compte plus dans les cumuls. */
 function estActive(f: FactureExistante): boolean {
@@ -54,6 +68,30 @@ export function aDejaUnSolde(factures: readonly FactureExistante[]): boolean {
 }
 
 /**
+ * Une facture **strictement identique** vient-elle d'être émise ?
+ *
+ * Filet contre la double soumission : deux clics rapprochés sur « Émettre »
+ * peuvent lire la base avant que le premier n'ait inséré. Deux acomptes de 30 %
+ * passeraient alors le plafond de 100 % — et le client serait facturé deux fois.
+ * L'unicité du solde est déjà couverte ailleurs ; ici on borne les acomptes.
+ */
+export function estDoubleSoumission(
+  factures: readonly FactureExistante[],
+  type: FactureType,
+  acomptePct: number | null,
+  now: Date
+): boolean {
+  const seuil = now.getTime() - DOUBLE_SUBMIT_WINDOW_MS;
+  return factures.some((f) => {
+    if (!estActive(f) || f.type !== type) return false;
+    if (type === "acompte" && Number(f.acompte_pct) !== acomptePct) return false;
+    if (!f.created_at) return false;
+    const t = Date.parse(f.created_at);
+    return !Number.isNaN(t) && t >= seuil && t <= now.getTime();
+  });
+}
+
+/**
  * Décide si une facture peut être émise, et sous quelle forme.
  *
  * @returns `ok:true` (type + pourcentage normalisé) ou `ok:false` avec un message
@@ -64,9 +102,12 @@ export function assessFactureEmission(params: {
   devisStatut: string | null | undefined;
   acomptePct?: number | null;
   facturesExistantes?: readonly FactureExistante[];
+  /** Instant de référence — injectable pour les tests. */
+  now?: Date;
 }): EmissionDecision {
   const { type, devisStatut, acomptePct } = params;
   const factures = params.facturesExistantes ?? [];
+  const now = params.now ?? new Date();
 
   if (devisStatut !== DEVIS_STATUT.ACCEPTE) {
     return {
@@ -98,6 +139,15 @@ export function assessFactureEmission(params: {
             ? "Les acomptes couvrent déjà 100 % de ce devis. Émets la facture de solde."
             : `Acomptes déjà facturés : ${dejaFacture} %. Tu ne peux pas dépasser 100 % (reste ${restant} %).`,
         code: "acompte_cumul_depasse",
+      };
+    }
+
+    if (estDoubleSoumission(factures, "acompte", pct, now)) {
+      return {
+        ok: false,
+        error:
+          "Une facture d'acompte identique vient d'être émise. Vérifie la liste de tes factures avant d'en créer une autre.",
+        code: "double_soumission",
       };
     }
 
