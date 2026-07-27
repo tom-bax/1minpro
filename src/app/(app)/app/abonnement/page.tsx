@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { planLabel, isActive, FREE_DEVIS_PER_MONTH, FREE_MODIFS_PER_DEVIS, canCreateDevis } from "@/lib/billing/subscription";
 import { isBillingConfigured } from "@/lib/billing/stripe";
+import { formatProAmount, formatProPeriod } from "@/lib/billing/plan";
 import { UpgradeButton, ManageButton } from "./_components/billing-actions";
 import { CheckCircle2, Sparkles, Clock } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
@@ -110,6 +111,17 @@ export default async function AbonnementPage({
             <Sparkles className="h-5 w-5 text-[var(--brand-signal)]" />
             <h2 className="text-base font-semibold text-foreground">Plan Pro</h2>
           </div>
+          {/* Le montant doit être visible AVANT le clic : l'artisan ne doit pas
+              découvrir le prix sur la page de paiement Stripe. */}
+          <p className="mt-3 flex items-baseline gap-1.5">
+            <span className="font-heading text-3xl font-extrabold tabular-nums text-foreground">
+              {formatProAmount()}
+            </span>
+            <span className="text-sm text-muted-foreground">{formatProPeriod()}</span>
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Sans engagement — résiliable à tout moment.
+          </p>
           <ul className="mt-4 space-y-2">
             {PRO_FEATURES.map((f) => (
               <li key={f} className="flex items-center gap-2 text-sm text-foreground">

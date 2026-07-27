@@ -32,6 +32,10 @@ export const envSchema = z.object({
   SENTRY_DSN: z.string().url().optional(),
   NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
   CRON_SECRET: z.string().min(1).optional(),
+  // Adresse professionnelle des mentions légales (art. 6-III LCEN). Optionnelle :
+  // `lib/legal.ts` applique un défaut, mais la variable doit être déclarée ici
+  // pour rester la source unique du contrat d'environnement.
+  LEGAL_ADDRESS: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -66,6 +70,7 @@ export function getEnv(): Env {
     SENTRY_DSN: process.env.SENTRY_DSN,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     CRON_SECRET: process.env.CRON_SECRET,
+    LEGAL_ADDRESS: process.env.LEGAL_ADDRESS,
   });
   return cached;
 }

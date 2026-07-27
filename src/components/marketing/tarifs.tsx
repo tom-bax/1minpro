@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import {
+  formatProAmount,
+  formatProPeriod,
+  FREE_DEVIS_PER_MONTH,
+  FREE_MODIFS_PER_DEVIS,
+} from "@/lib/billing/plan";
 
 const PLANS = [
   {
@@ -11,8 +17,8 @@ const PLANS = [
     href: "/demo",
     featured: false,
     avantages: [
-      "3 devis IA par mois",
-      "2 modifications IA par devis",
+      `${FREE_DEVIS_PER_MONTH} devis IA par mois`,
+      `${FREE_MODIFS_PER_DEVIS} modifications IA par devis`,
       "Photo → devis",
       "Envoi & signature en ligne",
       "PDF conforme",
@@ -21,8 +27,8 @@ const PLANS = [
   },
   {
     nom: "Pro",
-    prix: "29 €",
-    periode: "/ mois HT",
+    prix: formatProAmount(),
+    periode: formatProPeriod(),
     accroche: "Pour l'artisan qui tourne.",
     cta: "Passer au Pro",
     href: "/signup",

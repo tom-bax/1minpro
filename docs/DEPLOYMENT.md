@@ -58,6 +58,25 @@ Optionnelles (skip gracieux si absentes) : `RESEND_API_KEY`, `RESEND_FROM`, `NEX
 Créer un produit + prix récurrent → `STRIPE_PRICE_ID` ; webhook vers `/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET` ; `STRIPE_SECRET_KEY`.
 Sans ces variables, le paiement est désactivé proprement (bouton off).
 
+**Produit créé (mode test, 2026-07)** : « 1minpro Pro », 29 €/mois récurrent →
+`STRIPE_PRICE_ID = price_1TvLdMIR0yAyIiowpRE63ra7` (identifiant public, pas un secret).
+Webhook à faire pointer sur `https://1minpro.com/api/stripe/webhook` avec **exactement** les
+5 événements traités par le code (`api/stripe/webhook/route.ts`) : `checkout.session.completed`,
+`customer.subscription.created`, `customer.subscription.updated`,
+`customer.subscription.deleted`, `invoice.payment_failed`.
+
+> ⚠️ **À trancher avant d'ouvrir les ventes — HT vs TTC.** Le prix affiché (landing + page
+> abonnement) annonce **29 € HT** (`lib/billing/plan.ts`, `PRO_PRICE_BASIS`), usage B2B
+> standard. Le prix Stripe créé en test est réglé **taxes incluses** (« Ce tarif sera exprimé
+> TTC »). En l'état, l'artisan est débité de 29 € TTC (≈ 24,17 € HT) alors qu'on lui annonce
+> 29 € HT (≈ 34,80 € TTC) : ~17 % de recette en moins que le prix affiché. Deux issues
+> cohérentes — **soit** régler le prix Stripe en HT + TVA automatique, **soit** passer
+> `PRO_PRICE_BASIS` à `"TTC"` dans `lib/billing/plan.ts` (l'affichage suit partout).
+> Décision produit : elle appartient à Tom.
+
+**Prix affiché = source unique** : `src/lib/billing/plan.ts`. Ne jamais recoder un montant en
+dur dans un composant — la landing et `/app/abonnement` lisent tous deux ce module.
+
 ## Sentry (manuel)
 Monitoring skip-gracieux : **sans DSN, rien n'est envoyé** (aucun crash). Pour l'activer :
 - Créer un projet Sentry (plateforme **Next.js**) → récupérer le DSN.

@@ -144,7 +144,15 @@ Règles :
   // ── Anthropic ─────────────────────────────────────────────────────────────
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return { success: false, error: "Clé API Anthropic manquante — configure ANTHROPIC_API_KEY dans .env.local", code: "ai" };
+    // Message destiné à l'artisan : pas de nom de variable ni de fichier de conf.
+    // Le détail technique part dans les logs serveur, pas à l'écran.
+    console.error("[generateDevis] ANTHROPIC_API_KEY absente — génération IA indisponible");
+    return {
+      success: false,
+      error:
+        "La génération de devis est momentanément indisponible. Réessaie dans quelques minutes — si ça persiste, contacte le support.",
+      code: "ai",
+    };
   }
 
   const client = new Anthropic({ apiKey });
