@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 import { Download, ReceiptText } from "lucide-react";
 import { DataTableShell } from "@/components/app/data-table-shell";
 import { EmptyState } from "@/components/app/empty-state";
+import { LoadErrorState } from "@/components/app/load-error-state";
 import { PageHeader } from "@/components/app/page-header";
+import { listState, reportLoadError } from "@/lib/list-state";
 
 const TYPE_LABELS: Record<string, string> = {
   acompte: "Acompte",
@@ -36,21 +38,32 @@ export default async function FacturesPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: factures } = await supabase
+  const { data: factures, error } = await supabase
     .from("factures")
     .select("id, numero, type, statut, total_ttc, net_a_payer_ttc, emise_le, created_at")
     .eq("artisan_id", user!.id)
     .order("created_at", { ascending: false });
+
+  // Une lecture qui échoue ne doit jamais s'afficher comme « aucune facture » :
+  // sur un registre comptable, l'inquiétude serait immédiate — et infondée.
+  const etat = listState(error, factures);
+  if (etat === "error") reportLoadError("liste_factures", error);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="ENCAISSEMENTS"
         title="Mes factures"
-        description={`${factures?.length ?? 0} facture${(factures?.length ?? 0) > 1 ? "s" : ""} · créées depuis tes devis acceptés.`}
+        description={
+          etat === "error"
+            ? "Créées depuis tes devis acceptés."
+            : `${factures?.length ?? 0} facture${(factures?.length ?? 0) > 1 ? "s" : ""} · créées depuis tes devis acceptés.`
+        }
       />
 
-      {!factures?.length ? (
+      {etat === "error" ? (
+        <LoadErrorState quoi="tes factures" />
+      ) : etat === "empty" ? (
         <EmptyState
           icon={ReceiptText}
           title="Aucune facture pour l’instant"
@@ -75,7 +88,7 @@ export default async function FacturesPage() {
               </tr>
             </thead>
             <tbody>
-              {factures.map((f) => {
+              {(factures ?? []).map((f) => {
                 const st = STATUT_LABELS[f.statut] ?? STATUT_LABELS.emise;
                 return (
                   <tr key={f.id} className="border-b border-white/10 transition-colors last:border-0 hover:bg-white/[0.03]">

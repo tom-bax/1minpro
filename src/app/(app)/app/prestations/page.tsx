@@ -9,6 +9,8 @@ import { PrestationForm } from "./_components/prestation-form";
 import { ImportPrestations } from "./_components/import-prestations";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import { PageHeader } from "@/components/app/page-header";
+import { LoadErrorState } from "@/components/app/load-error-state";
+import { listState, reportLoadError } from "@/lib/list-state";
 
 const primaryActionClass =
   "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
@@ -18,7 +20,7 @@ export default async function CataloguePage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: prestations }, { data: profile }] = await Promise.all([
+  const [{ data: prestations, error }, { data: profile }] = await Promise.all([
     supabase
       .from("prestations_catalogue")
       .select("*")
@@ -34,13 +36,25 @@ export default async function CataloguePage() {
 
   const tauxHoraire = profile?.taux_horaire ?? null;
 
+  // Le cas le plus dangereux de la confusion « erreur = vide ». Annoncer
+  // « Catalogue vide » à un artisan dont la grille tarifaire est intacte
+  // l'invite à la RÉIMPORTER — c'est-à-dire à la dupliquer entièrement, avec
+  // des prix en double que l'IA utilisera ensuite. On coupe court : ni compteur
+  // à zéro, ni import mis en avant, ni liste vide tant qu'on n'a pas lu.
+  const etat = listState(error, prestations);
+  if (etat === "error") reportLoadError("catalogue_prestations", error);
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Dialog>
         <PageHeader
           eyebrow="TES PRIX"
           title="Catalogue de prestations"
-          description={`${prestations?.length ?? 0} prestation${(prestations?.length ?? 0) > 1 ? "s" : ""}${tauxHoraire ? ` · taux horaire : ${tauxHoraire} €/h` : ""}. L’IA s’appuie ici sur ta réalité terrain.`}
+          description={
+            etat === "error"
+              ? `${tauxHoraire ? `Taux horaire : ${tauxHoraire} €/h. ` : ""}L’IA s’appuie ici sur ta réalité terrain.`
+              : `${prestations?.length ?? 0} prestation${(prestations?.length ?? 0) > 1 ? "s" : ""}${tauxHoraire ? ` · taux horaire : ${tauxHoraire} €/h` : ""}. L’IA s’appuie ici sur ta réalité terrain.`
+          }
           action={(
             <DialogTrigger>
               <span className={cn(buttonVariants(), primaryActionClass)}>
@@ -58,7 +72,7 @@ export default async function CataloguePage() {
         </DialogContent>
       </Dialog>
 
-      <ImportPrestations emphasize={(prestations?.length ?? 0) === 0} />
+      {etat !== "error" && <ImportPrestations emphasize={etat === "empty"} />}
 
       {!tauxHoraire && (
         <section className="rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] px-5 py-4">
@@ -69,10 +83,14 @@ export default async function CataloguePage() {
         </section>
       )}
 
-      <PrestationsList
-        prestations={(prestations as PrestationCatalogue[]) ?? []}
-        tauxHoraire={tauxHoraire}
-      />
+      {etat === "error" ? (
+        <LoadErrorState quoi="ton catalogue" />
+      ) : (
+        <PrestationsList
+          prestations={(prestations as PrestationCatalogue[]) ?? []}
+          tauxHoraire={tauxHoraire}
+        />
+      )}
     </div>
   );
 }
