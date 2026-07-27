@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LogOut, Plus, Rocket } from "lucide-react";
+import { LifeBuoy, LogOut, Plus, Rocket } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,7 @@ import {
   CREATE_QUOTE_ACTION,
   isAppNavItemActive,
 } from "@/components/app/navigation";
+import { LEGAL_IDENTITY } from "@/lib/legal";
 
 export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
   const pathname = usePathname();
@@ -95,7 +96,16 @@ export function Sidebar({ showDemarrer = false }: { showDemarrer?: boolean }) {
         })}
       </nav>
 
-      <div className="border-t border-white/10 p-4">
+      <div className="space-y-1 border-t border-white/10 p-4">
+        {/* Canal de support : l'offre Pro promet un « support prioritaire », il
+            doit être joignable depuis le produit, pas seulement des pages légales. */}
+        <a
+          href={`mailto:${LEGAL_IDENTITY.email}?subject=${encodeURIComponent("Aide 1minpro")}`}
+          className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-semibold text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
+        >
+          <LifeBuoy className="h-4 w-4" />
+          Besoin d’aide
+        </a>
         <button
           onClick={handleSignOut}
           className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-semibold text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
