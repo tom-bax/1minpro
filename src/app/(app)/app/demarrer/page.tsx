@@ -1,18 +1,33 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { CheckCircle2, Circle, ArrowRight, PartyPopper } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { getOnboardingStatus } from "@/lib/onboarding-server";
 import { PageHeader } from "@/components/app/page-header";
+import { LoadErrorState } from "@/components/app/load-error-state";
 
 const primaryActionClass =
   "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
 
 export default async function DemarrerPage() {
   const status = await getOnboardingStatus();
-  if (!status) redirect("/login");
+
+  // Statut indisponible ≠ session expirée. L'authentification est déjà assurée
+  // par le layout (app) ; renvoyer vers /login sur une simple coupure
+  // déconnecterait l'artisan sans raison. On affiche l'échec de chargement.
+  if (!status) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <PageHeader
+          eyebrow="MISE EN ROUTE"
+          title="Prépare ton compagnon"
+          description={<>Trois étapes pour que 1minpro chiffre sur <strong className="text-foreground">tes</strong> prix, pas sur des tarifs génériques.</>}
+        />
+        <LoadErrorState quoi="ta mise en route" />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
