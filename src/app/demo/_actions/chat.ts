@@ -5,7 +5,8 @@
 // Claude (tool_use) si ANTHROPIC_API_KEY présent, sinon repli déterministe.
 // Ne renvoie jamais d'échec : au pire, devis inchangé + message d'aide.
 
-import Anthropic from "@anthropic-ai/sdk";
+import { createAnthropicClient } from "@/lib/ai/client";
+import { AI_TIMEOUT_MS } from "@/lib/ai/config";
 import type { DevisContenu } from "@/types/devis";
 import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
 import { applyToolOps } from "@/lib/ai/chat/diff-engine";
@@ -37,7 +38,7 @@ async function editWithClaude(
 ): Promise<ChatEditResponse> {
   const trade = getTrade(input.tradeId);
   const tradeLabel = trade?.label ?? "du bâtiment";
-  const client = new Anthropic({ apiKey });
+  const client = createAnthropicClient(apiKey, AI_TIMEOUT_MS.demo);
 
   // L'API exige que la conversation COMMENCE par un message "user" et alterne.
   // On retire donc les messages d'accueil / assistant en tête de l'historique.

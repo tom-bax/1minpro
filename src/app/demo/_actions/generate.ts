@@ -21,6 +21,8 @@ async function readClientIp(): Promise<string> {
   }
 }
 import Anthropic from "@anthropic-ai/sdk";
+import { createAnthropicClient } from "@/lib/ai/client";
+import { AI_TIMEOUT_MS } from "@/lib/ai/config";
 import {
   ANTHROPIC_TOOL_INPUT_SCHEMA,
   type DevisContenu,
@@ -148,7 +150,7 @@ async function generateWithClaude(
   const overrides = input.priceOverrides ?? {};
   const images = (input.images ?? []).slice(0, 3);
 
-  const client = new Anthropic({ apiKey });
+  const client = createAnthropicClient(apiKey, AI_TIMEOUT_MS.demo);
 
   const userContent: Anthropic.ContentBlockParam[] = [];
   for (const img of images) {

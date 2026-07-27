@@ -1,12 +1,13 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
+import { createAnthropicClient, isTimeoutError, AI_TIMEOUT_MESSAGE } from "@/lib/ai/client";
 import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { ANTHROPIC_TOOL_INPUT_SCHEMA, DevisContenu, DevisToolOutputSchema } from "@/types/devis";
 import { computeTotals } from "@/lib/devis/totals";
-import { AI_MODEL, AI_MAX_TOKENS, MAX_DEVIS_IMAGES, type DevisImage } from "@/lib/ai/config";
+import { AI_MODEL, AI_MAX_TOKENS, AI_TIMEOUT_MS, MAX_DEVIS_IMAGES, type DevisImage } from "@/lib/ai/config";
 import {
   buildSystemPromptPlaquiste,
   buildUserPromptDevis,
@@ -157,7 +158,7 @@ Règles :
     };
   }
 
-  const client = new Anthropic({ apiKey });
+  const client = createAnthropicClient(apiKey, AI_TIMEOUT_MS.generateDevis);
   const startedAt = Date.now();
   let inputTokens = 0;
   let outputTokens = 0;
@@ -257,15 +258,31 @@ Règles :
     });
     console.error("[generateDevis] error:", msg);
     const isValidation = err instanceof Error && (err as { _validation?: boolean })._validation === true;
+    const timedOut = isTimeoutError(err);
     // Observabilité : capture dans Sentry (no-op sans DSN). Une validation (sortie modèle
-    // mal formée) est attendue → tag distinct pour ne pas la traiter comme un incident.
+    // mal formée) et un dépassement de délai sont attendus → tags distincts pour ne pas
+    // les traiter comme des incidents.
     Sentry.captureException(err, {
-      tags: { feature: "generate_devis", kind: isValidation ? "validation" : "ai" },
+      tags: {
+        feature: "generate_devis",
+        kind: isValidation ? "validation" : timedOut ? "timeout" : "ai",
+      },
       user: { id: user.id },
       extra: { inputTokens, outputTokens, catalogue: catalogue.prestations.length },
     });
-    return isValidation
-      ? { success: false, error: "L'IA a renvoyé un devis mal formé. Reformule ta demande et réessaie.", code: "validation" }
-      : { success: false, error: "Erreur lors de la génération. Réessaie dans un instant.", code: "ai" };
+    if (isValidation) {
+      return {
+        success: false,
+        error: "L'IA a renvoyé un devis mal formé. Reformule ta demande et réessaie.",
+        code: "validation",
+      };
+    }
+    // Un dépassement de délai se corrige (réessayer, alléger les photos) : on le
+    // dit, au lieu d'un « erreur » générique qui laisse l'artisan sans recours.
+    return {
+      success: false,
+      error: timedOut ? AI_TIMEOUT_MESSAGE : "Erreur lors de la génération. Réessaie dans un instant.",
+      code: "ai",
+    };
   }
 }

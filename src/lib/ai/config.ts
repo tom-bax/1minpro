@@ -19,6 +19,36 @@ export const AI_MAX_TOKENS = {
   importPrestations: 3072,
 } as const;
 
+/**
+ * Délai maximal d'un appel Anthropic, en millisecondes.
+ *
+ * Sans timeout explicite, un appel qui traîne occupe la fonction jusqu'à la
+ * limite de la plateforme : l'artisan reste devant un indicateur de chargement
+ * sans fin, puis reçoit une erreur d'infrastructure illisible. Avec cette borne,
+ * l'échec devient **rapide, prévisible et traduisible** en message actionnable.
+ *
+ * Valeurs calibrées sur l'usage réel : une génération avec photos (vision) est
+ * la plus longue ; un tour de chat et un import sont nettement plus courts.
+ */
+export const AI_TIMEOUT_MS = {
+  /** Génération d'un devis, photos comprises. */
+  generateDevis: 90_000,
+  /** Tour de chat de modification. */
+  chatDevis: 45_000,
+  /** Import d'une grille tarifaire. */
+  importPrestations: 45_000,
+  /** Démo publique — plus court : le repli déterministe prend le relais. */
+  demo: 30_000,
+} as const;
+
+/**
+ * Nouvelles tentatives automatiques du SDK sur erreur réseau ou 5xx.
+ *
+ * Une seule : au-delà, l'attente cumulée devient perceptible pour l'artisan et
+ * le coût double sans garantie de succès.
+ */
+export const AI_MAX_RETRIES = 1;
+
 /** Nombre max de messages d'historique renvoyés au chat (garde-fou coût). */
 export const AI_CHAT_MAX_HISTORY = 20;
 

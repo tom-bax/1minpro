@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import { createAnthropicClient } from "@/lib/ai/client";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
@@ -9,7 +10,7 @@ import { determineTvaRate } from "@/lib/tva/rules";
 import type { DevisContenu } from "@/types/devis";
 import type { PrestationCatalogue } from "@/types/catalogue";
 import type { ArtisanContext, CatalogueContext } from "@/lib/ai/prompts";
-import { AI_MODEL, AI_MAX_TOKENS, AI_CHAT_MAX_HISTORY } from "@/lib/ai/config";
+import { AI_MODEL, AI_MAX_TOKENS, AI_CHAT_MAX_HISTORY, AI_TIMEOUT_MS } from "@/lib/ai/config";
 import { canModifyDevis, FREE_MODIFS_PER_DEVIS } from "@/lib/billing/subscription";
 
 export interface ChatMessage {
@@ -123,7 +124,7 @@ export async function POST(
   // Construire le contexte du devis pour le message système
   const devisContext = `\n\n## DEVIS ACTUEL (N°${devisRow.numero})\n\n${JSON.stringify(devisActuel, null, 2)}`;
 
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
+  const client = createAnthropicClient(process.env.ANTHROPIC_API_KEY!, AI_TIMEOUT_MS.chatDevis);
 
   // Appel Claude avec tool_use
   const messages: Anthropic.MessageParam[] = [
