@@ -60,7 +60,7 @@ export async function emettreFacture(raw: EmitInput): Promise<EmitResult> {
   // d'acomptes, unicité du solde) ET au calcul du net à payer d'un solde.
   const { data: existantes } = await supabase
     .from("factures")
-    .select("type, statut, total_ttc, acompte_pct")
+    .select("type, statut, total_ttc, acompte_pct, created_at")
     .eq("devis_id", devisId)
     .eq("artisan_id", user.id);
 

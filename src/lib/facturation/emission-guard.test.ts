@@ -151,3 +151,74 @@ describe("helpers de cumul", () => {
     expect(aDejaUnSolde([solde("payee")])).toBe(true);
   });
 });
+
+describe("assessFactureEmission — double soumission (double-clic)", () => {
+  const NOW = new Date("2026-07-20T10:00:00.000Z");
+  const ilYa = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
+
+  it("REFUSE un acompte identique émis il y a 2 secondes", () => {
+    const d = assessFactureEmission({
+      type: "acompte",
+      devisStatut: "accepte",
+      acomptePct: 30,
+      facturesExistantes: [{ ...acompte(30), created_at: ilYa(2_000) }],
+      now: NOW,
+    });
+    expect(d).toMatchObject({ ok: false, code: "double_soumission" });
+  });
+
+  it("autorise le même acompte au-delà de la fenêtre (émission voulue)", () => {
+    const d = assessFactureEmission({
+      type: "acompte",
+      devisStatut: "accepte",
+      acomptePct: 30,
+      facturesExistantes: [{ ...acompte(30), created_at: ilYa(60_000) }],
+      now: NOW,
+    });
+    expect(d).toMatchObject({ ok: true, acomptePct: 30 });
+  });
+
+  it("autorise un acompte de pourcentage DIFFÉRENT dans la fenêtre", () => {
+    const d = assessFactureEmission({
+      type: "acompte",
+      devisStatut: "accepte",
+      acomptePct: 20,
+      facturesExistantes: [{ ...acompte(30), created_at: ilYa(2_000) }],
+      now: NOW,
+    });
+    expect(d).toMatchObject({ ok: true, acomptePct: 20 });
+  });
+
+  it("ignore une facture annulée, même récente", () => {
+    const d = assessFactureEmission({
+      type: "acompte",
+      devisStatut: "accepte",
+      acomptePct: 30,
+      facturesExistantes: [{ ...acompte(30, "annulee"), created_at: ilYa(1_000) }],
+      now: NOW,
+    });
+    expect(d).toMatchObject({ ok: true });
+  });
+
+  it("tolère une facture sans date de création", () => {
+    const d = assessFactureEmission({
+      type: "acompte",
+      devisStatut: "accepte",
+      acomptePct: 30,
+      facturesExistantes: [{ ...acompte(30), created_at: null }],
+      now: NOW,
+    });
+    expect(d).toMatchObject({ ok: true });
+  });
+
+  it("le plafond de 100 % reste prioritaire sur la détection de doublon", () => {
+    const d = assessFactureEmission({
+      type: "acompte",
+      devisStatut: "accepte",
+      acomptePct: 80,
+      facturesExistantes: [{ ...acompte(80), created_at: ilYa(1_000) }],
+      now: NOW,
+    });
+    expect(d).toMatchObject({ ok: false, code: "acompte_cumul_depasse" });
+  });
+});
