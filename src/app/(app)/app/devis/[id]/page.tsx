@@ -136,8 +136,12 @@ export default async function DevisDetailPage({
         </div>
       )}
 
+      {/* Les 6 colonnes réclament 420 px de largeurs fixes : elles ne tiennent pas
+          sur un téléphone. En dessous de `sm`, chaque poste se lit empilé avec ses
+          libellés — exactement ce que voit déjà le client sur /devis/[token].
+          À partir de `sm`, la grille d'origine est restituée à l'identique. */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 bg-card border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <div className="hidden gap-2 px-4 py-2 bg-card border-b border-border text-xs font-medium text-muted-foreground uppercase tracking-wide sm:grid sm:grid-cols-[1fr_80px_80px_100px_70px_90px]">
           <span>Description</span>
           <span className="text-right">Qté</span>
           <span>Unité</span>
@@ -148,15 +152,22 @@ export default async function DevisDetailPage({
         {contenu.lignes.map((l, i) => (
           <div
             key={i}
-            className="grid grid-cols-[1fr_80px_80px_100px_70px_90px] gap-2 px-4 py-2 items-center border-b border-border last:border-0 text-sm"
+            className="grid grid-cols-2 gap-1 px-4 py-2.5 items-center border-b border-border last:border-0 text-sm sm:grid-cols-[1fr_80px_80px_100px_70px_90px] sm:gap-2 sm:py-2"
           >
-            <span className="text-foreground">{l.description}</span>
-            <span className="text-right text-foreground">{l.quantite}</span>
+            <span className="col-span-2 text-foreground sm:col-span-1">{l.description}</span>
+            <span className="text-muted-foreground sm:text-right sm:text-foreground">
+              <span className="sm:hidden">Qté </span>
+              {l.quantite}
+            </span>
             <span className="text-muted-foreground">{l.unite}</span>
-            <span className="text-right text-foreground">
+            <span className="text-muted-foreground sm:text-right sm:text-foreground">
+              <span className="sm:hidden">PU HT </span>
               {l.prix_unitaire_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
             </span>
-            <span className="text-right text-muted-foreground">{l.tva}%</span>
+            <span className="text-muted-foreground sm:text-right">
+              <span className="sm:hidden">TVA </span>
+              {l.tva}%
+            </span>
             <span className="text-right font-medium text-foreground">
               {l.total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
             </span>
