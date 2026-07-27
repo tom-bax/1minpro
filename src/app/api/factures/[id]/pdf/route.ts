@@ -6,6 +6,7 @@ import { FacturePDF } from "@/components/pdf/FacturePDF";
 import { buildMentionsLegales } from "@/lib/facturation/mentions";
 import type { FactureContenu, FactureType } from "@/lib/facturation/types";
 import type { FactureArtisanInfo } from "@/components/pdf/FacturePDF";
+import { assessPdfReadiness, PDF_SIRET_MISSING_ERROR } from "@/lib/devis/pdf-readiness";
 
 export const runtime = "nodejs";
 
@@ -38,10 +39,14 @@ export async function GET(
     .eq("id", user.id)
     .single();
 
+  // Même garde-fou que le PDF de devis — message centralisé, une seule source.
   if (!profile?.siret) {
-    return Response.json(
-      { error: "SIRET manquant dans le profil — complète tes informations avant de générer un PDF." },
-      { status: 422 }
+    return Response.json({ error: PDF_SIRET_MISSING_ERROR }, { status: 422 });
+  }
+  const readiness = assessPdfReadiness(profile);
+  if (readiness.ok && readiness.warnings.length > 0) {
+    console.warn(
+      `[pdf-facture] facture=${id} mentions légales incomplètes: ${readiness.warnings.join(", ")}`
     );
   }
 
