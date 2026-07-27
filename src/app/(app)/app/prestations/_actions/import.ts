@@ -1,12 +1,12 @@
 "use server";
 
-import Anthropic from "@anthropic-ai/sdk";
+import { createAnthropicClient } from "@/lib/ai/client";
 import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { AI_MODEL, AI_MAX_TOKENS } from "@/lib/ai/config";
+import { AI_MODEL, AI_MAX_TOKENS, AI_TIMEOUT_MS } from "@/lib/ai/config";
 import {
   IMPORT_PRESTATIONS_TOOL_SCHEMA,
   ParsedPrestationSchema,
@@ -58,7 +58,7 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
     .eq("id", user.id)
     .single();
 
-  const client = new Anthropic({ apiKey });
+  const client = createAnthropicClient(apiKey, AI_TIMEOUT_MS.importPrestations);
   const startedAt = Date.now();
   let inputTokens = 0;
   let outputTokens = 0;
