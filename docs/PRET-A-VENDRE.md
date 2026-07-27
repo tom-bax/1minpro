@@ -165,20 +165,34 @@ volume le justifie.
 - **Numéro de devis jamais inventé** : un compteur illisible fait renoncer, pas deviner
 - **Un artisan installé n'est jamais renvoyé à la mise en route** sur une coupure
 - **La zone tapable épouse la ligne visible** dans les FAQ (landing et démo)
+- **Un devis généré survit à un onglet déchargé** — l'appel client en plein chantier
+- **Jamais de devis chiffré sur des prix génériques** sans que ce soit assumé
+- **« Introuvable » est réservé à ce qui est absent**, y compris pour le client
+- **Un écran lent montre qu'il charge** au lieu de paraître planté
 
 ### Un fil rouge : une erreur n'est jamais un zéro
 
-Quatre des correctifs ci-dessus ferment la même faille de raisonnement. Avec
+Cinq des correctifs ci-dessus ferment la même faille de raisonnement. Avec
 l'API Supabase, `const { data } = await ...` met `data` à `null` **aussi bien**
 quand il n'y a rien à lire que quand la lecture a échoué ; idem pour `count`.
 Chaque `?? 0` ou `!data?.length` posé dessus transforme une panne passagère en
 affirmation fausse : « aucun devis », « catalogue vide », « compte neuf »,
-« crée ton premier devis ».
+« crée ton premier devis », « ce devis n'existe plus ».
+
+Deux cas méritent d'être retenus, parce qu'ils ne se voyaient pas :
+
+- un **catalogue illisible** devenait un catalogue vide, donc le prompt
+  « prix de marché » — l'artisan recevait un devis chiffré sur des tarifs qui ne
+  sont pas les siens, impossible à distinguer d'un devis calibré ;
+- `.single()` renvoie une **erreur quand il n'y a aucune ligne** : « lien
+  inconnu » et « base injoignable » arrivaient sous la même forme, et le client
+  de l'artisan lisait « ce devis n'existe plus ». Utiliser `maybeSingle()` pour
+  toute lecture qui décide d'une existence.
 
 À garder comme réflexe : **lire l'`error` avant d'interpréter l'absence de
-données**. Les fonctions pures `listState()`, `readCounters()` et
-`nextDevisSequence()` encodent cette règle et sont testées — s'appuyer dessus
-plutôt que de refaire le test à la main.
+données**. Les fonctions pures `listState()`, `readCounters()`,
+`nextDevisSequence()` et `decideCatalogue()` encodent cette règle et sont
+testées — s'appuyer dessus plutôt que de refaire le test à la main.
 
 ---
 
@@ -208,21 +222,22 @@ protégées atomiquement.
 
 L'API plafonne toute requête à 1000 lignes **sans le signaler**. Les chiffres du
 dashboard sont traités (pagination pour les devis, fenêtre explicite sur les
-observations de prix). Restent trois lectures plafonnées :
+observations de prix), et le **catalogue** l'est aussi désormais — c'était le
+seul plafond qui touchait la promesse « TES prix ». Restent deux lectures
+plafonnées :
 
 | Écran | Effet au-delà de 1000 | Gravité |
 |---|---|---|
 | `/app/devis` | ne liste que les 1000 devis les plus récents | faible — trié par date, déterministe |
 | `/app/factures` | idem | faible — idem |
-| catalogue (`/app/prestations` **et** envoi à l'IA) | les prestations au-delà de la 1000ᵉ, dans l'ordre alphabétique de catégorie, ne s'affichent plus et n'atteignent plus le modèle | à surveiller |
 
-Le catalogue est le seul qui touche la promesse « TES prix ». L'import étant
-plafonné à **60 prestations par passe**, il faut ~17 imports pour atteindre le
-seuil : ce n'est pas imminent. *Remède le jour venu* : `fetchAllRows()`
-(`lib/supabase/paginate.ts`) est déjà écrit et testé, il suffit de l'appliquer.
+Ces deux-là demandent une **pagination d'interface** — une fonctionnalité, pas
+un correctif — et ne faussent **aucun total affiché**.
 
-Les deux listes demandent, elles, une **pagination d'interface** — une
-fonctionnalité, pas un correctif.
+*Pour toute nouvelle lecture de liste* : `fetchAllRows()`
+(`lib/supabase/paginate.ts`) est écrit et testé, avec un ordre total explicite
+(sans `ORDER BY`, PostgREST trie par `ctid` et deux tranches peuvent se
+recouvrir).
 
 ---
 
