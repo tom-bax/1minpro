@@ -5,6 +5,7 @@ import { STATUT } from "@/lib/devis/statuts";
 import { sendDevisRelanceEmail } from "@/lib/email";
 import { buildShareUrl } from "@/lib/devis/share";
 import { getSiteOrigin } from "@/lib/url";
+import { verifyCronAuth } from "@/lib/cron-auth";
 
 // Envoi d'emails + service_role → runtime Node, pas l'edge.
 export const runtime = "nodejs";
@@ -22,9 +23,11 @@ export const maxDuration = 60;
  * « envoyé ». Un devis accepté/refusé entre-temps n'est jamais relancé.
  */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return Response.json({ error: "Non autorisé" }, { status: 401 });
+  // Endpoint SORTANT (envoi d'emails aux clients) : sans secret configuré on
+  // refuse d'exécuter, au lieu de laisser l'URL publiquement déclenchable.
+  const auth = verifyCronAuth(req.headers.get("authorization"), process.env.CRON_SECRET);
+  if (!auth.ok) {
+    return Response.json({ error: auth.error }, { status: auth.status });
   }
 
   const admin = createAdminClient();

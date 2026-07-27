@@ -78,6 +78,19 @@ Les mentions manquantes sont journalisées à chaque génération de PDF.
 
 ---
 
+## 3 bis. 🟠 `CRON_SECRET` — obligatoire pour les relances
+
+Déjà posé en production. **À ne pas retirer** : sans lui, la tâche planifiée
+`/api/cron/relances` **refuse de s'exécuter** (503) et plus aucune relance
+automatique ne part.
+
+C'est volontaire — cet endpoint envoie des emails aux clients de l'artisan. Le
+skip-gracieux appliqué aux services optionnels **ne s'applique pas** à un
+endpoint sortant : sans secret, l'URL serait publiquement déclenchable
+(envoi en masse par un tiers, réputation du domaine d'envoi dégradée).
+
+---
+
 ## 4. 🟢 Mesure d'audience — Vercel Analytics
 
 Vercel → projet `1minpro` → onglet **Analytics** → *Enable* (gratuit à ce
