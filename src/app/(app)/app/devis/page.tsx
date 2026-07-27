@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 import { Plus, FileText } from "lucide-react";
 import { DataTableShell } from "@/components/app/data-table-shell";
 import { EmptyState } from "@/components/app/empty-state";
+import { LoadErrorState } from "@/components/app/load-error-state";
 import { PageHeader } from "@/components/app/page-header";
+import { listState, reportLoadError } from "@/lib/list-state";
 
 const primaryActionClass =
   "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
@@ -22,18 +24,27 @@ export default async function DevisPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const { data: devisList } = await supabase
+  const { data: devisList, error } = await supabase
     .from("devis")
     .select("id, numero, statut, total_ttc, total_ht, created_at, contenu")
     .eq("artisan_id", user!.id)
     .order("created_at", { ascending: false });
+
+  // Un échec de chargement n'est pas un catalogue vide : ne jamais annoncer
+  // « 0 devis » à un artisan dont on n'a simplement pas pu lire les données.
+  const etat = listState(error, devisList);
+  if (etat === "error") reportLoadError("liste_devis", error);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="CHIFFRAGE"
         title="Mes devis"
-        description={`${devisList?.length ?? 0} devis au total · retrouve chaque chantier et son avancement.`}
+        description={
+          etat === "error"
+            ? "Retrouve chaque chantier et son avancement."
+            : `${devisList?.length ?? 0} devis au total · retrouve chaque chantier et son avancement.`
+        }
         action={(
           <Link href="/app/devis/nouveau" className={cn(buttonVariants(), primaryActionClass, "gap-2")}>
             <Plus className="h-4 w-4" />
@@ -42,7 +53,9 @@ export default async function DevisPage() {
         )}
       />
 
-      {!devisList?.length ? (
+      {etat === "error" ? (
+        <LoadErrorState quoi="tes devis" />
+      ) : etat === "empty" ? (
         <EmptyState
           icon={FileText}
           title="Aucun devis pour l’instant"
@@ -67,7 +80,7 @@ export default async function DevisPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {devisList.map((d) => {
+              {(devisList ?? []).map((d) => {
                 const statut = STATUT_LABELS[d.statut] ?? { label: d.statut, variant: "outline" as const };
                 const titre = (d.contenu as { titre?: string })?.titre ?? "—";
                 const date = new Date(d.created_at).toLocaleDateString("fr-FR", {

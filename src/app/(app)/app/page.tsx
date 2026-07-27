@@ -23,7 +23,9 @@ import { StatCard } from "./_components/stat-card";
 import { getOnboardingStatus } from "@/lib/onboarding-server";
 import { OnboardingBanner } from "@/components/app/onboarding-banner";
 import { EmptyState } from "@/components/app/empty-state";
+import { LoadErrorState } from "@/components/app/load-error-state";
 import { PageHeader } from "@/components/app/page-header";
+import { reportLoadError } from "@/lib/list-state";
 
 const primaryActionClass =
   "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
@@ -70,7 +72,7 @@ export default async function DashboardPage() {
   // silencieusement amputé dès le 1001ᵉ devis — un chiffre que l'artisan compare
   // à sa compta. On pagine, et on ordonne explicitement : sans ORDER BY, PostgREST
   // trie par `ctid` (ordre physique) et les tranches peuvent se recouvrir.
-  const { rows: devisRows } = await fetchAllRows<DevisStatRow>((from, to) =>
+  const { rows: devisRows, error: devisError } = await fetchAllRows<DevisStatRow>((from, to) =>
     supabase
       .from("devis")
       .select("statut,total_ht,total_ttc,envoye_le,accepte_le,refuse_le")
@@ -78,6 +80,11 @@ export default async function DashboardPage() {
       .order("id", { ascending: true })
       .range(from, to)
   );
+
+  // Sans devis lus, `stats` vaut zéro partout — indiscernable d'un compte neuf.
+  // Un artisan qui a des dizaines de devis verrait « Crée ton premier devis » et
+  // un CA à 0 € sur une simple coupure. On distingue les deux.
+  if (devisError) reportLoadError("dashboard_devis", devisError);
 
   const stats = computeDevisStats(devisRows);
 
@@ -102,6 +109,22 @@ export default async function DashboardPage() {
   }
 
   const onboarding = await getOnboardingStatus();
+
+  // Chargement en échec : ni redirection vers l'onboarding (un artisan installé
+  // s'y retrouverait renvoyé), ni « premier devis », ni tuiles à zéro. On dit
+  // simplement que l'affichage a échoué, et on propose de réessayer.
+  if (devisError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="TON ACTIVITÉ"
+          title={<>Bonjour, {prenom}.</>}
+          description="Les chiffres utiles pour piloter tes devis, sans détour."
+        />
+        <LoadErrorState quoi="ton activité" />
+      </div>
+    );
+  }
 
   // First-run : un compte totalement vierge (aucun taux, aucun catalogue, aucun
   // devis) est routé directement vers l'onboarding, pour ne jamais démarrer sur
