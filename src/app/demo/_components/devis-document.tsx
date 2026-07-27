@@ -91,9 +91,16 @@ export function DevisDocument({
           </div>
         </div>
 
-        {/* Tableau */}
-        <div className="mt-6 overflow-hidden rounded-xl ring-1 ring-stone-200">
-          <table className="w-full border-collapse text-xs">
+        {/* Tableau — défilable horizontalement. Les 6 colonnes ne tiennent pas dans
+            375 px : sans ça, « P.U. HT », « TVA » et « Total HT » sont rognées et
+            aucun geste ne permet de les atteindre. Même technique que DataTableShell. */}
+        <div
+          role="region"
+          aria-label="Détail des postes du devis"
+          tabIndex={0}
+          className="mt-6 overflow-x-auto rounded-xl ring-1 ring-stone-200 outline-none focus-visible:ring-2 focus-visible:ring-stone-400 print:overflow-visible"
+        >
+          <table className="w-full min-w-[420px] border-collapse text-xs">
             <thead>
               <tr
                 className="text-left text-[10px] uppercase tracking-[0.12em] text-white/85"
