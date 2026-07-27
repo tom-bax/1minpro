@@ -3,6 +3,10 @@ import type Stripe from "stripe";
 import { getStripe } from "@/lib/billing/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapStripeStatus } from "@/lib/billing/subscription";
+import {
+  eventCreatedIso,
+  shouldApplySubscriptionEvent,
+} from "@/lib/billing/webhook-ordering";
 
 // Stripe SDK nécessite le runtime Node (signature + crypto), pas l'edge.
 export const runtime = "nodejs";
@@ -45,9 +49,29 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient();
 
-  /** Met à jour le profil identifié par son customer Stripe. */
+  // Horodatage de l'ÉVÉNEMENT (pas de traitement) : seul l'ordre côté Stripe fait foi.
+  const eventIso = eventCreatedIso(event.created);
+
+  /**
+   * Met à jour le profil identifié par son customer Stripe, en ignorant les
+   * événements arrivés **hors séquence** (Stripe ne garantit pas l'ordre : un
+   * `updated` en retard pourrait réactiver un abonnement déjà résilié).
+   */
   async function updateByCustomer(customerId: string, update: ProfileUpdate) {
-    update.subscription_updated_at = new Date().toISOString();
+    const { data: profil } = await admin
+      .from("profiles")
+      .select("subscription_updated_at")
+      .eq("stripe_customer_id", customerId)
+      .maybeSingle();
+
+    if (!shouldApplySubscriptionEvent(profil?.subscription_updated_at, eventIso)) {
+      console.warn(
+        `[stripe webhook] ${event.type} ignoré (hors séquence: ${eventIso} < ${profil?.subscription_updated_at})`
+      );
+      return;
+    }
+
+    update.subscription_updated_at = eventIso;
     const { error } = await admin
       .from("profiles")
       .update(update)
