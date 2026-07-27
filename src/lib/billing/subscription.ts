@@ -23,6 +23,25 @@ export function isActive(status: string | null | undefined): boolean {
 }
 
 /**
+ * Début du mois calendaire courant, en ISO — **borne unique** du compteur
+ * mensuel de devis.
+ *
+ * Ce calcul était dupliqué dans `devis/_actions/generate.ts` (qui **bloque**) et
+ * `app/abonnement/page.tsx` (qui **affiche** « il te reste N devis »). Deux
+ * copies = risque que l'écran annonce un quota différent de celui réellement
+ * appliqué — l'artisan ne comprend plus pourquoi il est bloqué.
+ *
+ * Référentiel **UTC**, volontairement : borne unique et prévisible quel que soit
+ * le fuseau de l'artisan (métropole comme DOM). Le décalage ne déplace la
+ * bascule que de quelques heures autour du 1er du mois.
+ *
+ * @param now date de référence (défaut : maintenant) — injectable pour les tests
+ */
+export function currentMonthStartIso(now: Date = new Date()): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+}
+
+/**
  * Un artisan peut-il créer un nouveau devis ce mois-ci ?
  * @param status               statut d'abonnement courant
  * @param devisCountThisMonth  devis déjà créés par l'artisan dans le mois calendaire

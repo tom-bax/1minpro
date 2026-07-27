@@ -1,0 +1,110 @@
+# ✅ Prêt à vendre — ce qui reste à faire (actions manuelles)
+
+État du **code** : prêt. Ce document liste **uniquement** ce qui ne peut pas être
+fait sans tes accès (secrets, DNS, décisions commerciales).
+
+Ordre recommandé : **1 → 2 → 3**. Les points 4-5 sont du confort.
+
+---
+
+## 1. 🔴 Encaisser des paiements — Stripe
+
+Sans ces 3 variables, le bouton « Passer au plan Pro » est désactivé
+proprement, mais **personne ne peut payer**.
+
+| Variable | Où la trouver |
+|---|---|
+| `STRIPE_SECRET_KEY` | Stripe → Développeurs → Clés API → clé **secrète** |
+| `STRIPE_PRICE_ID` | déjà créé en test : `price_1TvLdMIR0yAyIiowpRE63ra7` |
+| `STRIPE_WEBHOOK_SECRET` | Stripe → Webhooks → ton endpoint → « Signing secret » |
+
+**Webhook à créer** : `https://1minpro.com/api/stripe/webhook`, avec **exactement**
+les 5 événements traités par le code :
+`checkout.session.completed`, `customer.subscription.created`,
+`customer.subscription.updated`, `customer.subscription.deleted`,
+`invoice.payment_failed`.
+
+Poser les 3 variables dans **Vercel → Settings → Environment Variables** (tous
+les environnements), puis **redéployer**.
+
+> **Test → Live.** Avec des clés `sk_test_`, la prod tourne en mode test : idéal
+> pour valider le parcours (carte `4242 4242 4242 4242`), mais **aucun vrai
+> client ne peut payer**. Rebasculer les 3 variables sur les clés Live une fois
+> le parcours validé.
+
+### ⚠️ Décision à trancher avant d'ouvrir les ventes : HT ou TTC
+Le prix **affiché** (landing + page abonnement) annonce **29 € HT**
+(`src/lib/billing/plan.ts`, `PRO_PRICE_BASIS`). Le prix **Stripe** créé en test
+est réglé **taxes incluses**.
+
+En l'état, l'artisan serait débité de 29 € TTC (≈ 24,17 € HT) alors qu'on lui
+annonce 29 € HT (≈ 34,80 € TTC) → **~17 % de recette en moins que le prix
+affiché**. Deux issues cohérentes :
+
+- **soit** régler le prix Stripe en **HT + TVA automatique** ;
+- **soit** passer `PRO_PRICE_BASIS` à `"TTC"` dans `plan.ts` (l'affichage suit
+  partout, landing comprise).
+
+---
+
+## 2. 🟠 Envoyer les devis par email — Resend
+
+Sans `RESEND_API_KEY`, le lien de partage est bien créé (l'artisan peut le
+copier), mais **aucun email n'part** : ni le devis au client, ni la
+notification d'acceptation à l'artisan, ni les relances automatiques.
+
+1. Finir la vérification du domaine **`send.1minpro.com`** dans Resend
+   (compte `tom.bax974`). Le DNS de `1minpro.com` est géré par **Vercel**, donc
+   l'option « Auto configure » de Resend écrit les enregistrements toute seule
+   après autorisation.
+2. Resend → **API keys** → créer une clé (permission *Sending access*).
+3. Vercel → variables :
+   - `RESEND_API_KEY` = la clé
+   - `RESEND_FROM` = `1minpro <devis@send.1minpro.com>`
+4. Redéployer.
+
+---
+
+## 3. 🟠 Mentions légales — `LEGAL_ADDRESS`
+
+`src/lib/legal.ts` applique un défaut (`97460 Saint-Paul, La Réunion, France`).
+Poser `LEGAL_ADDRESS` dans Vercel avec l'**adresse professionnelle complète**
+(obligation d'affichage, art. 6-III LCEN).
+
+À compléter aussi **dans l'app** (`/app/profil`), car ces champs conditionnent
+les PDF : **SIRET** (bloquant — sans lui, aucun PDF n'est généré), raison
+sociale, adresse, **assurance décennale**, **médiateur de la consommation**.
+Les mentions manquantes sont journalisées à chaque génération de PDF.
+
+---
+
+## 4. 🟢 Mesure d'audience — Vercel Analytics
+
+Vercel → projet `1minpro` → onglet **Analytics** → *Enable* (gratuit à ce
+volume). Sans activation, le composant est inerte : aucune donnée, aucun crash.
+
+Le suivi est **sans cookie** → aucun bandeau de consentement requis. Les
+conversions déjà instrumentées : `signup_completed`, `prestations_imported`,
+`devis_generated`, `devis_sent`, `devis_accepted`, `checkout_started`.
+
+---
+
+## 5. 🟢 Rate-limiting (optionnel)
+
+Les variables `UPSTASH_*` ont été retirées (base supprimée). Le code dégrade
+proprement : **aucun rate-limit anti-rafale**, mais le **quota freemium mensuel**
+(3 devis/mois, en base) plafonne toujours l'abus. À recréer seulement si le
+volume le justifie.
+
+---
+
+## Ce qui est déjà fait côté code
+
+- Prix visible **avant** le paiement, source unique (`lib/billing/plan.ts`)
+- Garde-fous comptables : **pas de double facturation**, acomptes plafonnés à 100 %
+- Webhooks Stripe **hors séquence ignorés** (un abonnement résilié ne se réactive pas)
+- Quota mensuel : **une seule borne** partagée entre l'affichage et le blocage
+- Aperçu de partage (OG/Twitter) sur **toutes** les pages, `/demo` au sitemap
+- Pages **404 / erreur** de marque, en français, avec issue de secours
+- Aucun jargon technique visible par l'artisan
+- Auth vérifiée de bout en bout ; PDF conforme (gating SIRET)
