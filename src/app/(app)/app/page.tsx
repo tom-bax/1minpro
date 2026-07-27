@@ -13,7 +13,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { computeDevisStats, type DevisStatRow } from "@/lib/devis/stats";
-import { computePrixEditStats, type PrixObservationRow } from "@/lib/devis/prix-edit-stats";
+import {
+  computePrixEditStats,
+  PRIX_OBSERVATION_WINDOW,
+  type PrixObservationRow,
+} from "@/lib/devis/prix-edit-stats";
+import { fetchAllRows } from "@/lib/supabase/paginate";
 import { StatCard } from "./_components/stat-card";
 import { getOnboardingStatus } from "@/lib/onboarding-server";
 import { OnboardingBanner } from "@/components/app/onboarding-banner";
@@ -60,22 +65,37 @@ export default async function DashboardPage() {
 
   const prenom = profile?.raison_sociale?.split(" ")[0] || "artisan";
 
-  const { data: devisRows } = await supabase
-    .from("devis")
-    .select("statut,total_ht,total_ttc,envoye_le,accepte_le,refuse_le")
-    .eq("artisan_id", user!.id);
+  // L'API Supabase plafonne toute requête à 1000 lignes SANS le signaler. Sommer
+  // `total_ht` sur un `.select()` non paginé afficherait donc un « CA signé »
+  // silencieusement amputé dès le 1001ᵉ devis — un chiffre que l'artisan compare
+  // à sa compta. On pagine, et on ordonne explicitement : sans ORDER BY, PostgREST
+  // trie par `ctid` (ordre physique) et les tranches peuvent se recouvrir.
+  const { rows: devisRows } = await fetchAllRows<DevisStatRow>((from, to) =>
+    supabase
+      .from("devis")
+      .select("statut,total_ht,total_ttc,envoye_le,accepte_le,refuse_le")
+      .eq("artisan_id", user!.id)
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
 
-  const stats = computeDevisStats((devisRows ?? []) as DevisStatRow[]);
+  const stats = computeDevisStats(devisRows);
 
   // Indicateur de flywheel « TES prix » : part des lignes que l'artisan corrige vs la
   // proposition IA, ET sa TENDANCE (baisse = l'IA apprend). Skip-gracieux — sans la table
   // (migration 006 non appliquée) ou sans données, la stat s'affiche « — » sans casser la page.
   let prixEdit = computePrixEditStats([]);
   {
+    // Fenêtre EXPLICITE sur les plus récentes : cette table reçoit une ligne par
+    // poste de devis, elle dépasse 1000 lignes vers 150 devis. Non bornée, elle
+    // renverrait un sous-ensemble arbitraire (tri interne `ctid`) et la tendance
+    // affichée ne voudrait plus rien dire.
     const { data: obs, error } = await supabase
       .from("prix_observations")
       .select("edite, ecart_pct, created_at")
-      .eq("artisan_id", user!.id);
+      .eq("artisan_id", user!.id)
+      .order("created_at", { ascending: false })
+      .limit(PRIX_OBSERVATION_WINDOW);
     if (!error && obs) {
       prixEdit = computePrixEditStats(obs as PrixObservationRow[]);
     }
