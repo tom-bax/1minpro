@@ -9,8 +9,8 @@ import {
   buildAvoirContenu,
 } from "@/lib/facturation/from-devis";
 import { FACTURE_STATUT } from "@/lib/facturation/statuts";
+import { assessFactureEmission } from "@/lib/facturation/emission-guard";
 import type { FactureContenu } from "@/lib/facturation/types";
-import { STATUT as DEVIS_STATUT } from "@/lib/devis/statuts";
 import type { DevisContenu } from "@/types/devis";
 
 const EmitSchema = z.object({
@@ -38,9 +38,6 @@ export async function emettreFacture(raw: EmitInput): Promise<EmitResult> {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Données invalides." };
   }
   const { devisId, type, acomptePct } = parsed.data;
-  if (type === "acompte" && !acomptePct) {
-    return { success: false, error: "Pourcentage d'acompte requis." };
-  }
 
   const supabase = await createClient();
   const {
@@ -56,31 +53,40 @@ export async function emettreFacture(raw: EmitInput): Promise<EmitResult> {
     .eq("artisan_id", user.id)
     .single();
   if (!devis) return { success: false, error: "Devis introuvable." };
-  if (devis.statut !== DEVIS_STATUT.ACCEPTE) {
-    return { success: false, error: "Le devis doit être accepté avant d'être facturé." };
-  }
 
   const devisContenu = devis.contenu as unknown as DevisContenu;
 
-  // Acomptes déjà facturés sur ce devis (pour calculer le net à payer d'un solde).
+  // Factures déjà émises sur ce devis : servent au garde-fou comptable (cumul
+  // d'acomptes, unicité du solde) ET au calcul du net à payer d'un solde.
   const { data: existantes } = await supabase
     .from("factures")
-    .select("type, total_ttc")
+    .select("type, statut, total_ttc, acompte_pct")
     .eq("devis_id", devisId)
-    .eq("artisan_id", user.id)
-    .neq("statut", FACTURE_STATUT.ANNULEE);
+    .eq("artisan_id", user.id);
+
+  // Garde-fou pur (testé) : devis accepté, cumul d'acomptes ≤ 100 %, un seul solde.
+  const decision = assessFactureEmission({
+    type,
+    devisStatut: devis.statut,
+    acomptePct,
+    facturesExistantes: existantes ?? [],
+  });
+  if (!decision.ok) {
+    return { success: false, error: decision.error };
+  }
 
   let contenu: FactureContenu;
   let acompte_pct: number | null = null;
   let net_a_payer_ttc: number | null = null;
 
-  if (type === "acompte") {
-    const r = buildAcompteContenu(devisContenu, acomptePct!);
+  if (decision.type === "acompte") {
+    const r = buildAcompteContenu(devisContenu, decision.acomptePct);
     contenu = r.contenu;
     acompte_pct = r.acompte_pct;
   } else {
+    // Acomptes actifs uniquement : une facture annulée par avoir ne se déduit pas.
     const acomptesTtc = (existantes ?? [])
-      .filter((f) => f.type === "acompte")
+      .filter((f) => f.type === "acompte" && f.statut !== FACTURE_STATUT.ANNULEE)
       .reduce((s, f) => s + Number(f.total_ttc ?? 0), 0);
     const r = buildSoldeContenu(devisContenu, acomptesTtc);
     contenu = r.contenu;
@@ -95,7 +101,12 @@ export async function emettreFacture(raw: EmitInput): Promise<EmitResult> {
     p_annee: annee,
   });
   if (numErr || !numero) {
-    return { success: false, error: `Numérotation impossible : ${numErr?.message ?? "erreur inconnue"}` };
+    // Détail technique en logs ; l'artisan reçoit un message actionnable.
+    console.error("[facturation] next_facture_numero a échoué:", numErr?.message);
+    return {
+      success: false,
+      error: "Impossible d'attribuer un numéro de facture. Réessaie dans un instant.",
+    };
   }
 
   const { data: facture, error: insErr } = await supabase
@@ -171,7 +182,12 @@ export async function creerAvoir(raw: AvoirInput): Promise<EmitResult> {
     p_annee: annee,
   });
   if (numErr || !numero) {
-    return { success: false, error: `Numérotation impossible : ${numErr?.message ?? "erreur inconnue"}` };
+    // Détail technique en logs ; l'artisan reçoit un message actionnable.
+    console.error("[facturation] next_facture_numero a échoué:", numErr?.message);
+    return {
+      success: false,
+      error: "Impossible d'attribuer un numéro de facture. Réessaie dans un instant.",
+    };
   }
 
   const { data: avoir, error: insErr } = await supabase
