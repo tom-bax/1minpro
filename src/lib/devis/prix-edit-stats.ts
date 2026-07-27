@@ -28,6 +28,18 @@ export type PrixEditStats = {
   earlierRatePct: number | null;
 };
 
+/**
+ * Fenêtre d'observation : on ne regarde que les N dernières lignes chiffrées.
+ *
+ * `prix_observations` reçoit une ligne PAR POSTE de devis (≈ 5 à 10 par devis) :
+ * elle franchit le plafond de 1000 lignes de l'API Supabase vers 150 devis. Au-delà,
+ * une requête non bornée renvoie un sous-ensemble ARBITRAIRE (tri interne `ctid`) —
+ * et la tendance calculée dessus ne veut plus rien dire. Borner explicitement aux
+ * plus récentes rend l'indicateur déterministe, et le rend surtout plus juste :
+ * ce qui compte ici, c'est le comportement récent.
+ */
+export const PRIX_OBSERVATION_WINDOW = 1000;
+
 /** En dessous de ce volume, une tendance n'est pas significative. */
 const MIN_FOR_TREND = 6;
 /** Variation (points de %) en deçà de laquelle la tendance est « stable ». */
