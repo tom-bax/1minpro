@@ -29,7 +29,7 @@ export const getOnboardingStatus = cache(async (): Promise<OnboardingStatus | nu
   if (!user) return null;
 
   const [{ data: profile }, prestations, devis] = await Promise.all([
-    supabase.from("profiles").select("taux_horaire").eq("id", user.id).single(),
+    supabase.from("profiles").select("taux_horaire, siret").eq("id", user.id).single(),
     supabase
       .from("prestations_catalogue")
       .select("*", { count: "exact", head: true })
@@ -55,6 +55,7 @@ export const getOnboardingStatus = cache(async (): Promise<OnboardingStatus | nu
 
   return computeOnboardingStatus({
     tauxHoraire: profile?.taux_horaire ?? null,
+    siret: profile?.siret ?? null,
     ...compteurs,
   });
 });

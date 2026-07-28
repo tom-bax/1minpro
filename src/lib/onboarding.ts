@@ -12,9 +12,15 @@ export type OnboardingInput = {
   tauxHoraire: number | null;
   nbPrestations: number;
   nbDevis: number;
+  /** SIRET du profil — conditionne l'édition du PDF ET l'envoi au client. */
+  siret: string | null;
 };
 
-export type OnboardingStepKey = "taux_horaire" | "catalogue" | "premier_devis";
+export type OnboardingStepKey =
+  | "taux_horaire"
+  | "catalogue"
+  | "premier_devis"
+  | "identite";
 
 export type OnboardingStep = {
   key: OnboardingStepKey;
@@ -36,6 +42,14 @@ export type OnboardingStatus = {
    * mais ne conditionne pas la capacité à chiffrer sur SES prix.
    */
   isReadyToQuote: boolean;
+  /**
+   * L'artisan peut-il LIVRER un devis — éditer le PDF et l'envoyer au client ?
+   *
+   * Distinct de `isReadyToQuote` : on peut chiffrer sans SIRET (le devis
+   * s'enregistre), mais rien ne peut sortir. Sans cette étape, l'artisan ne
+   * découvrait le blocage qu'au moment d'envoyer, devis prêt sous les yeux.
+   */
+  canDeliver: boolean;
   /** Toutes les étapes faites (y compris le 1er devis). */
   isComplete: boolean;
   /** Première étape non faite, ou `null` si tout est fait. */
@@ -68,6 +82,7 @@ export function computeOnboardingStatus(input: OnboardingInput): OnboardingStatu
   const tauxDone = input.tauxHoraire != null && input.tauxHoraire > 0;
   const catalogueDone = input.nbPrestations > 0;
   const devisDone = input.nbDevis > 0;
+  const identiteDone = (input.siret ?? "").trim().length > 0;
 
   const steps: OnboardingStep[] = [
     {
@@ -97,6 +112,19 @@ export function computeOnboardingStatus(input: OnboardingInput): OnboardingStatu
       cta: "Nouveau devis",
       done: devisDone,
     },
+    // Placée APRÈS le premier devis, volontairement : on peut chiffrer sans
+    // SIRET, et exiger l'administratif avant d'avoir vu le produit marcher
+    // ferait perdre l'artisan. Mais elle doit figurer dans la liste, sinon il
+    // ne découvre le blocage qu'au moment d'envoyer — devis prêt sous les yeux.
+    {
+      key: "identite",
+      titre: "Complète ton entreprise",
+      description:
+        "Ton SIRET identifie l'entreprise qui s'engage. Sans lui, impossible d'éditer le PDF ni d'envoyer le devis à ton client.",
+      href: "/app/profil",
+      cta: "Renseigner mon SIRET",
+      done: identiteDone,
+    },
   ];
 
   const doneCount = steps.filter((s) => s.done).length;
@@ -106,6 +134,7 @@ export function computeOnboardingStatus(input: OnboardingInput): OnboardingStatu
     doneCount,
     total: steps.length,
     isReadyToQuote: catalogueDone,
+    canDeliver: identiteDone,
     isComplete: doneCount === steps.length,
     nextStep: steps.find((s) => !s.done) ?? null,
     progressPct: Math.round((doneCount / steps.length) * 100),
