@@ -19,9 +19,18 @@ import { PDF_SIRET_MISSING_ERROR } from "@/lib/devis/pdf-readiness";
 export function pdfBlockedResponse(options?: {
   titre?: string;
   message?: string;
+  /**
+   * Bouton d'action. `null` sur les pages destinées au CLIENT de l'artisan :
+   * il n'a pas de compte, l'envoyer vers `/app/profil` serait une impasse.
+   */
+  lien?: { href: string; label: string } | null;
 }): Response {
   const titre = options?.titre ?? "Il manque ton SIRET";
   const message = options?.message ?? PDF_SIRET_MISSING_ERROR;
+  const lien =
+    options?.lien === undefined
+      ? { href: "/app/profil", label: "Compléter mon entreprise" }
+      : options.lien;
 
   const html = `<!doctype html>
 <html lang="fr">
@@ -58,7 +67,7 @@ export function pdfBlockedResponse(options?: {
   <main>
     <h1>${escapeHtml(titre)}</h1>
     <p>${escapeHtml(message)}</p>
-    <a href="/app/profil">Compléter mon entreprise</a>
+    ${lien ? `<a href="${escapeHtml(lien.href)}">${escapeHtml(lien.label)}</a>` : ""}
   </main>
 </body>
 </html>`;
