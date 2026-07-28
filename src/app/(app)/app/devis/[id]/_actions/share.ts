@@ -51,13 +51,26 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
     return { success: false, error: "Non authentifié." };
   }
 
-  // RLS garantit que l'artisan n'accède qu'à ses propres devis
-  const { data: devis, error: devisError } = await supabase
-    .from("devis")
-    .select("id, numero, contenu, statut, share_token, share_expires_at, client_id")
-    .eq("id", devisId)
-    .eq("artisan_id", user.id)
-    .maybeSingle();
+  // RLS garantit que l'artisan n'accède qu'à ses propres devis.
+  // Le profil est lu ICI (et non après l'envoi) : le SIRET conditionne la
+  // conformité du document, il doit être vérifié AVANT que quoi que ce soit
+  // parte chez le client.
+  const [
+    { data: devis, error: devisError },
+    { data: profile, error: profileError },
+  ] = await Promise.all([
+    supabase
+      .from("devis")
+      .select("id, numero, contenu, statut, share_token, share_expires_at, client_id")
+      .eq("id", devisId)
+      .eq("artisan_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("raison_sociale, siret")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
 
   // Même distinction : « introuvable » est réservé à un devis réellement absent.
   // Sur une panne, l'artisan est en train d'envoyer à son client — il doit savoir
@@ -68,6 +81,23 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
   }
   if (!devis) {
     return { success: false, error: "Devis introuvable." };
+  }
+
+  // Un devis sans SIRET n'identifie pas l'entreprise qui s'engage : il n'est pas
+  // conforme, et le PDF que le client télécharge affichait jusqu'ici « — » à la
+  // place. On refuse à LA SOURCE plutôt qu'en bloquant le client, qui n'y peut
+  // rien. C'est aussi la cohérence attendue : le PDF est déjà bloqué pour la
+  // même raison côté artisan — l'envoi ne devait pas, lui, passer outre.
+  if (profileError) {
+    reportLoadError("envoi_devis_profil", profileError);
+    return { success: false, error: "Impossible de vérifier ton profil pour l'instant. Réessaie dans un moment." };
+  }
+  if (!profile?.siret?.trim()) {
+    return {
+      success: false,
+      error:
+        "Ajoute ton SIRET dans « Mon entreprise » avant d'envoyer : sans lui, le devis reçu par ton client serait incomplet.",
+    };
   }
 
   const contenu = devis.contenu as unknown as DevisContenu;
@@ -99,19 +129,16 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
     return { success: false, error: "Impossible d'enregistrer le partage." };
   }
 
-  // Profil artisan (pour personnaliser l'email) + nom du client
-  const [{ data: profile }, clientNom] = await Promise.all([
-    supabase.from("profiles").select("raison_sociale").eq("id", user.id).single(),
-    (async () => {
-      if (!devis.client_id) return "Cher client";
-      const { data: c } = await supabase
-        .from("clients")
-        .select("nom")
-        .eq("id", devis.client_id)
-        .single();
-      return c?.nom ?? "Cher client";
-    })(),
-  ]);
+  // Nom du client (le profil artisan est déjà lu plus haut, pour le SIRET).
+  const clientNom = await (async () => {
+    if (!devis.client_id) return "Cher client";
+    const { data: c } = await supabase
+      .from("clients")
+      .select("nom")
+      .eq("id", devis.client_id)
+      .single();
+    return c?.nom ?? "Cher client";
+  })();
 
   const origin = await getSiteOrigin();
   const shareUrl = buildShareUrl(origin, token);
