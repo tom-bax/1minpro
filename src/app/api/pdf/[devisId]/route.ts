@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { DevisPDF } from "@/components/pdf/DevisPDF";
 import type { DevisContenu } from "@/types/devis";
 import type { ArtisanInfo } from "@/components/pdf/DevisPDF";
-import { assessPdfReadiness, PDF_SIRET_MISSING_ERROR } from "@/lib/devis/pdf-readiness";
+import { assessPdfReadiness } from "@/lib/devis/pdf-readiness";
+import { pdfBlockedResponse } from "@/lib/devis/pdf-blocked-page";
 
 export async function GET(
   _req: NextRequest,
@@ -38,7 +39,9 @@ export async function GET(
   // Message centralisé + testé dans lib/devis/pdf-readiness. Le check inline
   // conserve le narrowing TS de `profile` pour la suite.
   if (!profile?.siret) {
-    return Response.json({ error: PDF_SIRET_MISSING_ERROR }, { status: 422 });
+    // Page lisible, pas du JSON : ce lien est suivi par le navigateur, un corps
+    // JSON finissait enregistré tel quel dans les téléchargements de l'artisan.
+    return pdfBlockedResponse();
   }
   // Les autres mentions légales manquantes (décennale, médiateur, adresse…)
   // n'empêchent pas la génération mais sont signalées pour observabilité.

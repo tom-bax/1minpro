@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
@@ -84,10 +85,14 @@ export default async function DevisDetailPage({
   // Pourcentage d'acompte par défaut (pré-remplit le dialog de facturation).
   const { data: profilFacturation } = await supabase
     .from("profiles")
-    .select("acompte_pct")
+    .select("acompte_pct, siret")
     .eq("id", user!.id)
     .single();
   const acomptePctDefault = profilFacturation?.acompte_pct ?? 30;
+  // Le SIRET conditionne la génération du PDF. Le dire ICI, avant le clic :
+  // sinon l'artisan ne le découvre qu'en butant sur le bouton, au moment où il
+  // cherche à envoyer son devis.
+  const siretManquant = !profilFacturation?.siret?.trim();
 
   const envoyeLe = formatDateTime(devis.envoye_le);
   const accepteLe = formatDateTime(devis.accepte_le);
@@ -103,7 +108,11 @@ export default async function DevisDetailPage({
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={statut.variant}>{statut.label}</Badge>
-          <a href={`/api/pdf/${id}`} download className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+          {/* Pas de `download` : il forcerait l'enregistrement de TOUTE réponse,
+              y compris la page qui explique qu'il manque le SIRET. Le
+              téléchargement reste déclenché par `Content-Disposition` côté
+              route quand le PDF est réellement produit. */}
+          <a href={`/api/pdf/${id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             <Download className="h-4 w-4 mr-2" />
             PDF
           </a>
@@ -118,6 +127,21 @@ export default async function DevisDetailPage({
           )}
         </div>
       </div>
+
+      {siretManquant && (
+        <section className="rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] px-5 py-4">
+          <p className="text-sm font-semibold text-[var(--brand-signal)]">
+            Ajoute ton SIRET pour générer le PDF
+          </p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            C’est la mention qui identifie ton entreprise sur le devis : sans elle,
+            le document ne peut pas être produit.{" "}
+            <Link href="/app/profil" className="font-semibold text-foreground underline underline-offset-2">
+              Compléter mon entreprise
+            </Link>
+          </p>
+        </section>
+      )}
 
       {/* Timeline de statut */}
       {(envoyeLe || accepteLe || refuseLe) && (

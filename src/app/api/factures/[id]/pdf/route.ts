@@ -6,7 +6,8 @@ import { FacturePDF } from "@/components/pdf/FacturePDF";
 import { buildMentionsLegales } from "@/lib/facturation/mentions";
 import type { FactureContenu, FactureType } from "@/lib/facturation/types";
 import type { FactureArtisanInfo } from "@/components/pdf/FacturePDF";
-import { assessPdfReadiness, PDF_SIRET_MISSING_ERROR } from "@/lib/devis/pdf-readiness";
+import { assessPdfReadiness } from "@/lib/devis/pdf-readiness";
+import { pdfBlockedResponse } from "@/lib/devis/pdf-blocked-page";
 
 export const runtime = "nodejs";
 
@@ -41,7 +42,7 @@ export async function GET(
 
   // Même garde-fou que le PDF de devis — message centralisé, une seule source.
   if (!profile?.siret) {
-    return Response.json({ error: PDF_SIRET_MISSING_ERROR }, { status: 422 });
+    return pdfBlockedResponse();
   }
   const readiness = assessPdfReadiness(profile);
   if (readiness.ok && readiness.warnings.length > 0) {
