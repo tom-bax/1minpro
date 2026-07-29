@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { messageValidation } from "@/lib/profil/champs";
+import { messageValidation } from "@/lib/forms/champs";
 import { reportLoadError } from "@/lib/list-state";
 
 const CertificationSchema = z.object({
