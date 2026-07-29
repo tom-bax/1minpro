@@ -320,15 +320,43 @@ d'authentification Supabase — nécessaire là, et seulement là.
 ## Accessibilité — où on en est
 
 Audit `axe-core` (WCAG 2.0/2.1/2.2, niveaux A et AA) des 7 pages publiques, à
-375 px. **5 pages sur 7 sont à zéro violation** : `/login`, `/signup`,
-`/mentions-legales`, `/cgu`, `/confidentialite`.
+375 px : **zéro violation réelle**.
 
-Les 2 restantes (`/` et `/demo`) ne signalent que les **gros chiffres fantômes**
-à 15 % d'opacité. C'est de la décoration pure — ils répètent le « PHASE 01 »
-affiché juste en dessous — et **WCAG 1.4.3 exempte explicitement le texte
-décoratif**. Ne pas les relever : ça casserait l'intention graphique pour
-satisfaire un outil qui ne peut pas deviner l'intention. Ils portent
-`aria-hidden`, ce qui règle le vrai défaut (le numéro était annoncé deux fois).
+Restent 6 signalements de contraste sur les **gros chiffres fantômes** à 15 %
+d'opacité. C'est de la décoration pure — ils répètent le « PHASE 01 » affiché
+juste à côté — et **WCAG 1.4.3 exempte explicitement le texte décoratif**. Ne
+pas les relever : ça casserait l'intention graphique pour satisfaire un outil
+qui ne peut pas deviner l'intention. Ils portent `aria-hidden`, ce qui règle le
+vrai défaut (le numéro était annoncé deux fois par les lecteurs d'écran), et
+c'est cet attribut qui sert de règle d'exemption à la suite de vérification.
+
+---
+
+## `npm run verify:ui` — ce que les tests unitaires ne peuvent pas voir
+
+```bash
+npm run verify:ui
+```
+
+Démarre son propre serveur sur un port dédié, pilote un **vrai Chrome**, mesure,
+rend un verdict, sort en `1` au moindre défaut. Trois contrôles :
+
+| | ce qui fait échouer |
+|---|---|
+| **Mise en page** — 7 pages × 375 et 390 px | scroll horizontal ; élément hors écran sans conteneur défilable ; contenu rogné sans recours ; cible tactile sous 24 px **qui ne bénéficie pas** de l'exception d'espacement de WCAG 2.5.8 |
+| **Accessibilité** — axe-core, A + AA | toute violation, sauf le contraste sur un élément `aria-hidden` (décoratif) |
+| **Parcours `/demo`** de bout en bout | une étape qui casse, un débordement en cours de route, un devis rogné, une erreur console |
+
+Aucun test unitaire ne voit ces défauts : un tableau peut être rogné, un bouton
+hors écran, un contraste illisible, sans qu'une seule assertion bouge. **Tous**
+les défauts d'interface corrigés dans ce dépôt ont été trouvés en mesurant, pas
+en lisant du code.
+
+> ⚠️ **Ne jamais lancer un build pendant qu'un serveur de dev tourne.**
+> `next build` écrase `.next`, et le serveur se met à servir des pages **sans
+> CSS** : les mesures prises dans cet état inventent des défauts qui n'existent
+> pas (des boutons de 52 px mesurés à 24). C'est pour ça que ce script gère son
+> propre serveur, sur son propre port.
 
 ---
 

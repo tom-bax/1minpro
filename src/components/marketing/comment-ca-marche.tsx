@@ -51,7 +51,7 @@ export function CommentCaMarche() {
                   <e.icon className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-6 font-mono text-[0.58rem] font-bold uppercase tracking-[0.15em] text-[#b9562f]">PHASE 0{index + 1}</p>
+              <p className="mt-6 font-mono text-[0.58rem] font-bold uppercase tracking-[0.15em] text-[#a54827]">PHASE 0{index + 1}</p>
               <h3 className="mt-2 font-heading text-xl font-bold text-[#172b3d]">{e.titre}</h3>
               <p className="mt-3 text-sm leading-6 text-[#5c6b78]">{e.texte}</p>
             </li>

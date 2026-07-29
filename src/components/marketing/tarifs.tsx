@@ -54,7 +54,7 @@ export function Tarifs() {
         <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight text-[#172b3d] sm:text-5xl">
           Un tarif simple, rentabilisé au premier chantier
         </h2>
-        <p className="mt-4 text-[#5c6b78]">
+        <p className="mt-4 text-[#4f5b66]">
           Teste sur tes vrais chantiers. Tu passes au Pro uniquement quand l&apos;outil a fait ses preuves.
         </p>
         </div>
