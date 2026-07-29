@@ -352,11 +352,29 @@ hors écran, un contraste illisible, sans qu'une seule assertion bouge. **Tous**
 les défauts d'interface corrigés dans ce dépôt ont été trouvés en mesurant, pas
 en lisant du code.
 
-> ⚠️ **Ne jamais lancer un build pendant qu'un serveur de dev tourne.**
-> `next build` écrase `.next`, et le serveur se met à servir des pages **sans
-> CSS** : les mesures prises dans cet état inventent des défauts qui n'existent
-> pas (des boutons de 52 px mesurés à 24). C'est pour ça que ce script gère son
-> propre serveur, sur son propre port.
+La suite **mesure la sortie de production** (`next build` + `next start`), pas le
+serveur de développement : c'est ce que l'artisan reçoit, et il n'y a ni
+rechargement à chaud ni recompilation pour fausser une mesure en cours.
+
+### Elle refuse de mesurer quoi que ce soit dont elle n'est pas sûre
+
+Une suite de vérification qui se trompe en silence est pire que pas de suite.
+Trois contrôles la protègent d'elle-même, chacun ajouté après un faux
+diagnostic bien réel :
+
+| Contrôle | Ce qu'il empêche |
+|---|---|
+| build isolé dans `.next-verify` (`NEXT_DIST_DIR`) | partager `.next` avec un `npm run dev` ou un `npm run build` — le perdant sert des pages **sans CSS**, et tout est mesuré faux |
+| `BUILD_ID` présent après le build | croire l'isolation active alors qu'elle n'a pas pris |
+| la feuille de style servie existe dans `.next-verify` | mesurer **un autre serveur** resté sur le port (des dizaines de faux défauts) |
+
+Le port est vérifié libre avant démarrage, et l'arbre de processus est tué à la
+fin — sur Windows, `proc.kill()` ne tue que `cmd.exe` et laisse le serveur
+squatter le port pour l'exécution suivante.
+
+**Deux exemptions**, toutes deux affichées et jamais silencieuses : le contraste
+sur `aria-hidden` (décoratif, WCAG 1.4.3) et les 404 sur `/_vercel/*` (fournis
+par la plateforme au déploiement, absents en local).
 
 ---
 
