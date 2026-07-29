@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import type Stripe from "stripe";
+import * as Sentry from "@sentry/nextjs";
 import { getStripe } from "@/lib/billing/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapStripeStatus } from "@/lib/billing/subscription";
@@ -57,12 +58,44 @@ export async function POST(req: NextRequest) {
    * événements arrivés **hors séquence** (Stripe ne garantit pas l'ordre : un
    * `updated` en retard pourrait réactiver un abonnement déjà résilié).
    */
-  async function updateByCustomer(customerId: string, update: ProfileUpdate) {
-    const { data: profil } = await admin
+  async function updateByCustomer(
+    customerId: string,
+    update: ProfileUpdate,
+    /**
+     * Repli : identifiant de l'artisan porté par la session Checkout
+     * (`client_reference_id`). Il permet de retrouver le profil quand le
+     * `stripe_customer_id` n'a jamais été enregistré côté application — sinon
+     * l'artisan a payé et son abonnement ne s'active JAMAIS.
+     */
+    fallbackUserId?: string | null
+  ) {
+    let { data: profil } = await admin
       .from("profiles")
-      .select("subscription_updated_at")
+      .select("id, subscription_updated_at")
       .eq("stripe_customer_id", customerId)
       .maybeSingle();
+
+    // Rattrapage : on retrouve le profil par son identifiant, et on rattache le
+    // client Stripe au passage pour que les événements suivants le trouvent.
+    if (!profil && fallbackUserId) {
+      const { data: parUserId } = await admin
+        .from("profiles")
+        .select("id, subscription_updated_at")
+        .eq("id", fallbackUserId)
+        .maybeSingle();
+      if (parUserId) {
+        profil = parUserId;
+        await admin
+          .from("profiles")
+          .update({ stripe_customer_id: customerId })
+          .eq("id", fallbackUserId);
+        Sentry.captureMessage("[stripe] client rattaché via client_reference_id", {
+          level: "warning",
+          tags: { feature: "stripe_webhook", kind: "customer_backfill" },
+          extra: { customerId, userId: fallbackUserId, eventType: event.type },
+        });
+      }
+    }
 
     if (!shouldApplySubscriptionEvent(profil?.subscription_updated_at, eventIso)) {
       console.warn(
@@ -72,11 +105,32 @@ export async function POST(req: NextRequest) {
     }
 
     update.subscription_updated_at = eventIso;
-    const { error } = await admin
+    const { data: touched, error } = await admin
       .from("profiles")
       .update(update)
-      .eq("stripe_customer_id", customerId);
-    if (error) console.error("[stripe webhook] update profil échouée:", error);
+      .eq("stripe_customer_id", customerId)
+      .select("id");
+
+    if (error) {
+      console.error("[stripe webhook] update profil échouée:", error);
+      Sentry.captureException(error, {
+        tags: { feature: "stripe_webhook", kind: "update_failed" },
+        extra: { customerId, eventType: event.type },
+      });
+      return;
+    }
+
+    // Mettre à jour ZÉRO ligne n'est pas une erreur pour Postgres : sans ce
+    // contrôle, un paiement encaissé qui ne correspond à aucun profil passait
+    // totalement inaperçu. C'est l'incident qu'on ne peut pas se permettre de
+    // perdre — l'artisan est débité et n'a rien.
+    if (!touched || touched.length === 0) {
+      Sentry.captureMessage("[stripe] événement sans profil correspondant", {
+        level: "error",
+        tags: { feature: "stripe_webhook", kind: "orphan_event" },
+        extra: { customerId, eventType: event.type, fallbackUserId },
+      });
+    }
   }
 
   try {
@@ -87,11 +141,17 @@ export async function POST(req: NextRequest) {
         const subscriptionId = session.subscription as string | null;
         if (customerId && subscriptionId) {
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
-          await updateByCustomer(customerId, {
-            abonnement_status: mapStripeStatus(sub.status),
-            stripe_subscription_id: sub.id,
-            subscription_period_end: getPeriodEndIso(sub),
-          });
+          await updateByCustomer(
+            customerId,
+            {
+              abonnement_status: mapStripeStatus(sub.status),
+              stripe_subscription_id: sub.id,
+              subscription_period_end: getPeriodEndIso(sub),
+            },
+            // Seul cet événement porte l'identifiant de l'artisan : c'est donc
+            // ici, à l'activation, que le rattrapage doit avoir lieu.
+            session.client_reference_id
+          );
         }
         break;
       }
