@@ -27,6 +27,10 @@ const LECTURES_D_EXISTENCE = [
   "src/app/(app)/app/devis/[id]/_actions/share.ts",
   // Facturation : « introuvable » au moment d'encaisser.
   "src/app/(app)/app/factures/_actions/emit.ts",
+  // Réponse du client : « lien invalide » au moment de la SIGNATURE.
+  "src/app/(public)/devis/[token]/_actions/respond.ts",
+  // Chat de modification : l'IA écrit dans un devis déjà enregistré.
+  "src/app/api/chat/devis/[devisId]/route.ts",
 ];
 
 function source(rel: string): string {
