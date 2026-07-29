@@ -30,7 +30,7 @@ export function ProblemeSolution() {
 
       <div className="grid overflow-hidden rounded-xl border border-[#d4d1c8] bg-[#fffefb] shadow-[0_14px_40px_rgba(23,43,61,0.07)] md:grid-cols-2">
         <div className="bg-[#ebe7de] p-6 md:border-r md:border-[#d4d1c8] sm:p-8">
-          <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#68736e]">ZONE A · LE SOIR AU BUREAU</p>
+          <p className="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#5a6560]">ZONE A · LE SOIR AU BUREAU</p>
           <ul className="mt-6 space-y-5">
             {AVANT.map((item) => (
               <li key={item.texte} className="flex gap-3">

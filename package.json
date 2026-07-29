@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "verify:ui": "node scripts/verify-ui/run.mjs",
     "preflight": "bash scripts/preflight.sh",
     "wrap": "bash scripts/session-wrap.sh"
   },
@@ -47,8 +48,10 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.2",
     "@vitest/coverage-v8": "^4.1.6",
+    "axe-core": "^4.12.1",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "playwright-core": "^1.62.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.6"

@@ -24,7 +24,7 @@ export function CtaFinal() {
             Tester 1minpro gratuitement
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
-          <p className="mt-4 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-white/45">3 devis de démo · Sans inscription</p>
+          <p className="mt-4 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-white/55">3 devis de démo · Sans inscription</p>
           </div>
         </div>
       </div>
