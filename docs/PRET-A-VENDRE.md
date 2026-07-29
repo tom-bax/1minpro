@@ -267,6 +267,45 @@ recouvrir).
 
 ---
 
+## Poids envoyé au navigateur — où on en est
+
+Mesuré à chaque build (`npm run build` affiche le tableau des routes). État
+actuel, en kilo-octets compressés :
+
+| | First Load JS |
+|---|---|
+| partagé par toutes les routes | **104** — React + runtime Next, incompressible |
+| `/` (landing), `/app`, listes | **113** |
+| `/demo` | **145** |
+| `/devis/[token]` (page client) | **154** |
+| `/login`, `/signup` | **205** |
+
+Le budget visé pour une page d'acquisition est **150 ko** : la landing et la
+démo y sont. Le surplus de `/login` et `/signup` est le client
+d'authentification Supabase — nécessaire là, et seulement là.
+
+> **Le piège à connaître** : un `import * as X` statique fait entrer une
+> bibliothèque dans le bundle **même si son initialisation est conditionnée**.
+> C'est ce qui envoyait 127 ko de Sentry à chaque visiteur, DSN configuré ou
+> non. Pour tout SDK optionnel, préférer `await import(...)` sous condition.
+
+---
+
+## Accessibilité — où on en est
+
+Audit `axe-core` (WCAG 2.0/2.1/2.2, niveaux A et AA) des 7 pages publiques, à
+375 px. **5 pages sur 7 sont à zéro violation** : `/login`, `/signup`,
+`/mentions-legales`, `/cgu`, `/confidentialite`.
+
+Les 2 restantes (`/` et `/demo`) ne signalent que les **gros chiffres fantômes**
+à 15 % d'opacité. C'est de la décoration pure — ils répètent le « PHASE 01 »
+affiché juste en dessous — et **WCAG 1.4.3 exempte explicitement le texte
+décoratif**. Ne pas les relever : ça casserait l'intention graphique pour
+satisfaire un outil qui ne peut pas deviner l'intention. Ils portent
+`aria-hidden`, ce qui règle le vrai défaut (le numéro était annoncé deux fois).
+
+---
+
 ## Vérifier le rendu mobile — la méthode qui marche
 
 Le rendu mobile est **réellement mesuré**, pas supposé : Chrome piloté en
