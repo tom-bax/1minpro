@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateClientResponse } from "@/lib/devis/respond-guard";
+import { STATUT } from "@/lib/devis/statuts";
+import { reportLoadError } from "@/lib/list-state";
 import { getSiteOrigin } from "@/lib/url";
 import { sendDevisDecisionEmail } from "@/lib/email";
 import type { DevisContenu } from "@/types/devis";
@@ -38,13 +40,26 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
 
   const admin = createAdminClient();
 
+  // `maybeSingle()` : `single()` renvoie une erreur quand il n'y a aucune ligne,
+  // ce qui rendait « lien inconnu » et « base injoignable » indiscernables.
   const { data: devis, error } = await admin
     .from("devis")
     .select("id, numero, statut, contenu, share_expires_at, artisan_id")
     .eq("share_token", token)
-    .single();
+    .maybeSingle();
 
-  if (error || !devis) {
+  // Le client est en train d'ACCEPTER. Lui dire que son lien est invalide parce
+  // qu'une requête a échoué, c'est le faire renoncer au moment de la signature —
+  // et l'artisan perd l'affaire sans jamais savoir pourquoi.
+  if (error) {
+    reportLoadError("reponse_client_devis", error);
+    return {
+      success: false,
+      error: "Nous n'arrivons pas à enregistrer votre réponse à l'instant. Le lien reste valable — réessayez dans quelques minutes.",
+    };
+  }
+
+  if (!devis) {
     return { success: false, error: "Devis introuvable ou lien invalide.", code: "not_found" };
   }
 
@@ -65,10 +80,31 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
       ? { statut: "accepte", accepte_le: now, refuse_le: null, signature_client: decision.signature }
       : { statut: "refuse", refuse_le: now };
 
-  const { error: updateError } = await admin.from("devis").update(update).eq("id", devis.id);
+  // Écriture CONDITIONNELLE au statut, comme le cron de relances : entre la
+  // lecture ci-dessus et cette mise à jour, une autre réponse a pu passer
+  // (double-clic, deux onglets, lien ouvert deux fois). Sans cette condition, la
+  // seconde écrasait la première — un devis refusé pouvait redevenir accepté.
+  // `select()` nous dit combien de lignes ont réellement changé.
+  const { data: updated, error: updateError } = await admin
+    .from("devis")
+    .update(update)
+    .eq("id", devis.id)
+    .eq("statut", STATUT.ENVOYE)
+    .select("id");
+
   if (updateError) {
-    console.error("[respondToDevis] update error:", updateError);
+    reportLoadError("reponse_client_update", updateError);
     return { success: false, error: "Une erreur est survenue. Réessayez dans un instant." };
+  }
+
+  // Aucune ligne touchée : le devis n'était plus « envoyé » au moment d'écrire.
+  // La décision déjà enregistrée fait foi — on ne la remplace pas en silence.
+  if (!updated || updated.length === 0) {
+    return {
+      success: false,
+      error: "Ce devis a déjà reçu une réponse. Rechargez la page pour voir où il en est.",
+      code: "already",
+    };
   }
 
   // Notifie l'artisan (best-effort)
