@@ -4,6 +4,19 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { UNITES } from "@/types/devis";
+import { messageValidation, ECHEC_ENREGISTREMENT } from "@/lib/forms/champs";
+import { reportLoadError } from "@/lib/list-state";
+
+/**
+ * Une écriture qui ne touche AUCUNE ligne n'est pas une erreur pour Postgres.
+ * Sans ce contrôle, modifier ou supprimer une prestation qui n'existe plus (ou
+ * qui n'appartient pas à l'artisan) répondait « c'est fait » : le message de
+ * succès s'affichait, la liste se rechargeait inchangée, et l'artisan croyait
+ * l'application cassée. Sur le catalogue, la conséquence va plus loin —
+ * désactiver un prix sans que ça prenne effet, c'est continuer à chiffrer avec.
+ */
+const AUCUNE_LIGNE =
+  "Cette prestation n'existe plus. Recharge la page pour voir ton catalogue à jour.";
 
 const PrestationFormSchema = z.object({
   nom: z.string().min(1, "Nom requis"),
@@ -28,7 +41,10 @@ export async function createPrestation(formData: FormData): Promise<ActionResult
   if (!user) return { success: false, error: "Non authentifié" };
 
   const parsed = PrestationFormSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+  if (!parsed.success) {
+    const premier = parsed.error.issues[0];
+    return { success: false, error: messageValidation(premier.path, premier.message) };
+  }
 
   const d = parsed.data;
   const { error } = await supabase.from("prestations_catalogue").insert({
@@ -42,7 +58,10 @@ export async function createPrestation(formData: FormData): Promise<ActionResult
     materiaux_associes: [],
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    reportLoadError("prestation_creation", error);
+    return { success: false, error: ECHEC_ENREGISTREMENT };
+  }
   revalidatePath("/app/prestations");
   return { success: true };
 }
@@ -52,10 +71,13 @@ export async function updatePrestation(id: string, formData: FormData): Promise<
   if (!user) return { success: false, error: "Non authentifié" };
 
   const parsed = PrestationFormSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+  if (!parsed.success) {
+    const premier = parsed.error.issues[0];
+    return { success: false, error: messageValidation(premier.path, premier.message) };
+  }
 
   const d = parsed.data;
-  const { error } = await supabase
+  const { data: touchees, error } = await supabase
     .from("prestations_catalogue")
     .update({
       nom: d.nom,
@@ -66,9 +88,15 @@ export async function updatePrestation(id: string, formData: FormData): Promise<
       prix_mo_unitaire_ht: d.prix_mo_unitaire_ht || null,
     })
     .eq("id", id)
-    .eq("artisan_id", user.id);
+    .eq("artisan_id", user.id)
+    .select("id");
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    reportLoadError("prestation_modification", error);
+    return { success: false, error: ECHEC_ENREGISTREMENT };
+  }
+  if (!touchees || touchees.length === 0) return { success: false, error: AUCUNE_LIGNE };
+
   revalidatePath("/app/prestations");
   return { success: true };
 }
@@ -77,13 +105,21 @@ export async function togglePrestationActif(id: string, actif: boolean): Promise
   const { supabase, user } = await getAuthUser();
   if (!user) return { success: false, error: "Non authentifié" };
 
-  const { error } = await supabase
+  const { data: touchees, error } = await supabase
     .from("prestations_catalogue")
     .update({ actif })
     .eq("id", id)
-    .eq("artisan_id", user.id);
+    .eq("artisan_id", user.id)
+    .select("id");
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    reportLoadError("prestation_activation", error);
+    return { success: false, error: ECHEC_ENREGISTREMENT };
+  }
+  // Le cas le plus coûteux : croire avoir désactivé un prix alors qu'il reste
+  // actif, donc continuer à chiffrer les devis avec.
+  if (!touchees || touchees.length === 0) return { success: false, error: AUCUNE_LIGNE };
+
   revalidatePath("/app/prestations");
   return { success: true };
 }
@@ -92,13 +128,19 @@ export async function deletePrestation(id: string): Promise<ActionResult> {
   const { supabase, user } = await getAuthUser();
   if (!user) return { success: false, error: "Non authentifié" };
 
-  const { error } = await supabase
+  const { data: touchees, error } = await supabase
     .from("prestations_catalogue")
     .delete()
     .eq("id", id)
-    .eq("artisan_id", user.id);
+    .eq("artisan_id", user.id)
+    .select("id");
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    reportLoadError("prestation_suppression", error);
+    return { success: false, error: ECHEC_ENREGISTREMENT };
+  }
+  if (!touchees || touchees.length === 0) return { success: false, error: AUCUNE_LIGNE };
+
   revalidatePath("/app/prestations");
   return { success: true };
 }

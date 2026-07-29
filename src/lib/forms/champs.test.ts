@@ -13,6 +13,13 @@ describe("libelleChamp", () => {
     expect(libelleChamp(["certifications", 0, "numero"])).toBe("Certifications");
   });
 
+  // Dictionnaire partagé : le catalogue et le profil traduisent pareil.
+  it("couvre aussi les champs d'une prestation du catalogue", () => {
+    expect(libelleChamp(["prix_mo_unitaire_ht"])).toBe("Prix unitaire HT");
+    expect(libelleChamp(["temps_minutes_par_unite"])).toBe("Temps par unité");
+    expect(libelleChamp(["unite"])).toBe("Unité");
+  });
+
   it("reste lisible sur un champ inconnu, sans underscore apparent", () => {
     expect(libelleChamp(["un_nouveau_champ"])).toBe("un nouveau champ");
     expect(libelleChamp([])).toBe("Un champ");
