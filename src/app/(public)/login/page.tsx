@@ -171,7 +171,7 @@ export default function LoginPage() {
 
               <div className="my-5 flex items-center gap-3">
                 <div className="h-px flex-1 bg-[#d4d1c8]" />
-                <span className="text-xs text-[#7a847f]">ou</span>
+                <span className="text-xs text-[#636d68]">ou</span>
                 <div className="h-px flex-1 bg-[#d4d1c8]" />
               </div>
 

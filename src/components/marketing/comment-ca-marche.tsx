@@ -42,7 +42,11 @@ export function CommentCaMarche() {
           {ETAPES.map((e, index) => (
             <li key={e.n} className="relative rounded-xl bg-[#f7f5ef] p-6 sm:p-7">
               <div className="flex items-start justify-between gap-3">
-                <span className="font-heading text-6xl font-extrabold leading-none text-[#172b3d]/15">0{e.n}</span>
+                {/* Chiffre fantôme purement décoratif : il répète le « PHASE 0N »
+                    juste en dessous. Sans `aria-hidden`, un lecteur d'écran
+                    annonce le numéro deux fois — et son opacité de 15 % le rend
+                    de toute façon illisible pour qui a besoin de contraste. */}
+                <span aria-hidden="true" className="font-heading text-6xl font-extrabold leading-none text-[#172b3d]/15">0{e.n}</span>
                 <span className="grid h-10 w-10 place-items-center rounded-md border border-[#d4d1c8] bg-[#fffefb] text-[#2f6668]">
                   <e.icon className="h-4 w-4" />
                 </span>

@@ -74,14 +74,14 @@ export function DevisDocument({
         {/* Client + objet */}
         <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-stone-200/60 bg-stone-50/80 p-3.5 text-xs ring-1 ring-stone-100">
-            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-400">
+            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">
               Client
             </div>
             <div className="mt-1.5 font-semibold text-stone-700">{client.nom}</div>
             <div className="text-stone-500">{client.adresse}</div>
           </div>
           <div className="rounded-xl border border-stone-200/60 bg-stone-50/80 p-3.5 text-xs ring-1 ring-stone-100">
-            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-400">
+            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">
               Objet des travaux
             </div>
             <div className="mt-1.5 font-semibold text-stone-700">{contenu.titre}</div>
@@ -126,11 +126,11 @@ export function DevisDocument({
                   <td className="px-2 py-2.5 text-right align-top tabular-nums text-stone-600">
                     {nombre(l.quantite)}
                   </td>
-                  <td className="px-2 py-2.5 align-top text-stone-400">{l.unite}</td>
+                  <td className="px-2 py-2.5 align-top text-stone-500">{l.unite}</td>
                   <td className="px-2 py-2.5 text-right align-top tabular-nums text-stone-600">
                     {euros(l.prix_unitaire_ht)}
                   </td>
-                  <td className="px-2 py-2.5 text-right align-top tabular-nums text-stone-400">
+                  <td className="px-2 py-2.5 text-right align-top tabular-nums text-stone-500">
                     {nombre(l.tva)}%
                   </td>
                   <td className="px-3.5 py-2.5 text-right align-top font-semibold tabular-nums text-stone-900">
@@ -191,7 +191,7 @@ export function DevisDocument({
         )}
 
         {/* Mentions légales */}
-        <div className="mt-5 border-t border-stone-200 pt-3.5 text-[10px] leading-relaxed text-stone-400">
+        <div className="mt-5 border-t border-stone-200 pt-3.5 text-[10px] leading-relaxed text-stone-500">
           {artisan.assuranceDecennale} · Devis gratuit et sans engagement · Acompte de{" "}
           {devis.acomptePct}% à la signature · TVA acquittée sur les encaissements · En cas
           de litige, médiation de la consommation disponible. Bon pour accord (date +

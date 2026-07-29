@@ -63,7 +63,7 @@ export default function Error({
         </div>
 
         {error.digest && (
-          <p className="mt-6 text-xs text-[#7a847f]">
+          <p className="mt-6 text-xs text-[#636d68]">
             Référence à communiquer au support : {error.digest}
           </p>
         )}

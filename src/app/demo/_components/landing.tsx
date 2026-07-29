@@ -238,7 +238,7 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ring-1 ring-black/5" style={{ backgroundColor: "var(--d-surface-2)" }}>
                     {step.icon}
                   </span>
-                  <span className="font-display text-3xl font-bold opacity-15">{step.n}</span>
+                  <span aria-hidden="true" className="font-display text-3xl font-bold opacity-15">{step.n}</span>
                 </div>
                 <h3 className="mt-4 font-display text-lg font-bold d-ink">{step.t}</h3>
                 <p className="mt-1.5 text-sm d-muted">{step.d}</p>
