@@ -102,9 +102,10 @@ export default async function FacturesPage() {
                       <Badge variant={st.variant}>{st.label}</Badge>
                     </td>
                     <td className="px-4 py-3 text-right">
+                      {/* Sans `download` : voir /app/devis/[id] — il ferait
+                          enregistrer la page d'erreur au lieu de l'afficher. */}
                       <a
                         href={`/api/factures/${f.id}/pdf`}
-                        download
                         className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
                       >
                         <Download className="h-3.5 w-3.5" />
