@@ -4,10 +4,8 @@ import * as Sentry from "@sentry/nextjs";
 import { getStripe } from "@/lib/billing/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapStripeStatus } from "@/lib/billing/subscription";
-import {
-  eventCreatedIso,
-  shouldApplySubscriptionEvent,
-} from "@/lib/billing/webhook-ordering";
+import { eventCreatedIso } from "@/lib/billing/webhook-ordering";
+import { planWebhookUpdate } from "@/lib/billing/webhook-plan";
 
 // Stripe SDK nécessite le runtime Node (signature + crypto), pas l'edge.
 export const runtime = "nodejs";
@@ -69,39 +67,63 @@ export async function POST(req: NextRequest) {
      */
     fallbackUserId?: string | null
   ) {
-    let { data: profil } = await admin
+    const { data: parCustomer } = await admin
       .from("profiles")
       .select("id, subscription_updated_at")
       .eq("stripe_customer_id", customerId)
       .maybeSingle();
 
-    // Rattrapage : on retrouve le profil par son identifiant, et on rattache le
-    // client Stripe au passage pour que les événements suivants le trouvent.
-    if (!profil && fallbackUserId) {
-      const { data: parUserId } = await admin
+    // On ne cherche par identifiant que si le client Stripe n'a rien donné.
+    let parUserId = null as { id: string; subscription_updated_at: string | null } | null;
+    if (!parCustomer && fallbackUserId) {
+      const { data } = await admin
         .from("profiles")
         .select("id, subscription_updated_at")
         .eq("id", fallbackUserId)
         .maybeSingle();
-      if (parUserId) {
-        profil = parUserId;
-        await admin
-          .from("profiles")
-          .update({ stripe_customer_id: customerId })
-          .eq("id", fallbackUserId);
-        Sentry.captureMessage("[stripe] client rattaché via client_reference_id", {
-          level: "warning",
-          tags: { feature: "stripe_webhook", kind: "customer_backfill" },
-          extra: { customerId, userId: fallbackUserId, eventType: event.type },
-        });
-      }
+      parUserId = data;
     }
 
-    if (!shouldApplySubscriptionEvent(profil?.subscription_updated_at, eventIso)) {
-      console.warn(
-        `[stripe webhook] ${event.type} ignoré (hors séquence: ${eventIso} < ${profil?.subscription_updated_at})`
-      );
+    // Décision isolée et testée (lib/billing/webhook-plan) : c'est le seul
+    // chemin du produit qu'on ne peut pas exécuter en test — sa logique, si.
+    const plan = planWebhookUpdate({ parCustomer, parUserId, fallbackUserId, eventIso });
+
+    if (plan.action === "orphelin") {
+      Sentry.captureMessage("[stripe] événement sans profil correspondant", {
+        level: "error",
+        tags: { feature: "stripe_webhook", kind: "orphan_event" },
+        extra: { customerId, eventType: event.type, fallbackUserId },
+      });
       return;
+    }
+
+    if (plan.action === "ignorer_hors_sequence") {
+      console.warn(`[stripe webhook] ${event.type} ignoré (hors séquence : ${eventIso})`);
+      return;
+    }
+
+    if (plan.action === "rattacher_puis_appliquer") {
+      // Rattacher AVANT d'appliquer : la mise à jour qui suit filtre sur
+      // `stripe_customer_id`. Si ce rattachement échoue, on s'arrête et on
+      // alerte — appliquer ensuite ne toucherait aucune ligne, en silence.
+      const { error: rattachError } = await admin
+        .from("profiles")
+        .update({ stripe_customer_id: customerId })
+        .eq("id", plan.userId);
+
+      if (rattachError) {
+        Sentry.captureException(rattachError, {
+          tags: { feature: "stripe_webhook", kind: "backfill_failed" },
+          extra: { customerId, userId: plan.userId, eventType: event.type },
+        });
+        return;
+      }
+
+      Sentry.captureMessage("[stripe] client rattaché via client_reference_id", {
+        level: "warning",
+        tags: { feature: "stripe_webhook", kind: "customer_backfill" },
+        extra: { customerId, userId: plan.userId, eventType: event.type },
+      });
     }
 
     update.subscription_updated_at = eventIso;
