@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDevisNumero, nextDevisSequence } from "./numerotation";
+import { formatDevisNumero, nextDevisSequence, interpretRpcNumero } from "./numerotation";
 
 describe("formatDevisNumero", () => {
   it("formate sur 3 chiffres", () => {
@@ -32,5 +32,64 @@ describe("nextDevisSequence — un compteur illisible ne numérote pas", () => {
     expect(nextDevisSequence(-1, null)).toBeNull();
     expect(nextDevisSequence(Number.NaN, null)).toBeNull();
     expect(nextDevisSequence(Number.POSITIVE_INFINITY, null)).toBeNull();
+  });
+});
+
+describe("interpretRpcNumero — trois issues, jamais un numéro deviné", () => {
+  it("prend le numéro atomique quand la fonction répond", () => {
+    expect(interpretRpcNumero("DEV-2026-042", null)).toEqual({
+      kind: "numero",
+      numero: "DEV-2026-042",
+    });
+  });
+
+  it("nettoie les espaces autour du numéro", () => {
+    expect(interpretRpcNumero("  DEV-2026-007  ", null)).toEqual({
+      kind: "numero",
+      numero: "DEV-2026-007",
+    });
+  });
+
+  // Le produit ne doit pas cesser de fonctionner parce qu'une migration attend.
+  it("retombe sur le comptage applicatif quand la fonction n'existe pas encore", () => {
+    expect(interpretRpcNumero(null, { code: "PGRST202" })).toEqual({ kind: "repli" });
+    expect(interpretRpcNumero(null, { code: "42883" })).toEqual({ kind: "repli" });
+  });
+
+  it("reconnaît la fonction absente même sans code exploitable", () => {
+    const variantes = [
+      "Could not find the function public.next_devis_numero in the schema cache",
+      'function public.next_devis_numero(p_artisan => uuid) does not exist',
+      "Searched for next_devis_numero but nothing in the schema cache matched",
+    ];
+    for (const message of variantes) {
+      expect(interpretRpcNumero(null, { message })).toEqual({ kind: "repli" });
+    }
+  });
+
+  // Une vraie panne ne doit PAS glisser vers le repli : le comptage applicatif
+  // échouerait de la même façon, et on numéroterait au jugé.
+  it("refuse sur une panne réelle plutôt que de replier", () => {
+    expect(interpretRpcNumero(null, { code: "57014", message: "canceling statement" }))
+      .toEqual({ kind: "refus" });
+    expect(interpretRpcNumero(null, { message: "fetch failed" })).toEqual({ kind: "refus" });
+    expect(interpretRpcNumero(null, { code: "42501", message: "permission denied" }))
+      .toEqual({ kind: "refus" });
+  });
+
+  it("refuse aussi une réponse vide sans erreur", () => {
+    // La fonction existe, elle a répondu, mais rien d'exploitable.
+    expect(interpretRpcNumero(null, null)).toEqual({ kind: "refus" });
+    expect(interpretRpcNumero("", null)).toEqual({ kind: "refus" });
+    expect(interpretRpcNumero("   ", null)).toEqual({ kind: "refus" });
+    expect(interpretRpcNumero(42, null)).toEqual({ kind: "refus" });
+  });
+
+  it("ne confond pas l'absence d'une AUTRE fonction avec la nôtre", () => {
+    expect(
+      interpretRpcNumero(null, {
+        message: "Could not find the function public.next_facture_numero in the schema cache",
+      })
+    ).toEqual({ kind: "refus" });
   });
 });
