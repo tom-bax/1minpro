@@ -27,6 +27,15 @@ les 5 événements traités par le code :
 Poser les 3 variables dans **Vercel → Settings → Environment Variables** (tous
 les environnements), puis **redéployer**.
 
+> **Ce qu'il faut vérifier au test avec la carte `4242 4242 4242 4242`** : que
+> l'abonnement passe bien à « Pro » **dans l'application** après le paiement, pas
+> seulement dans Stripe. C'est le webhook qui fait la bascule, en retrouvant
+> l'artisan par son `stripe_customer_id`. Ce rattachement est désormais vérifié
+> avant le paiement, et le webhook sait se rattraper via `client_reference_id`
+> s'il manque — un événement qui ne correspondrait à aucun profil part dans
+> Sentry en `error`. **Si tu vois cette alerte, un artisan a payé sans être
+> activé** : c'est la seule qui justifie une intervention immédiate.
+
 > **Test → Live.** Avec des clés `sk_test_`, la prod tourne en mode test : idéal
 > pour valider le parcours (carte `4242 4242 4242 4242`), mais **aucun vrai
 > client ne peut payer**. Rebasculer les 3 variables sur les clés Live une fois
@@ -169,6 +178,11 @@ volume le justifie.
 - **Jamais de devis chiffré sur des prix génériques** sans que ce soit assumé
 - **« Introuvable » est réservé à ce qui est absent**, y compris pour le client
 - **Un écran lent montre qu'il charge** au lieu de paraître planté
+- **Le chatbot n'affirme plus « modification appliquée »** sans l'avoir écrite
+- **La réponse du client ne s'écrase plus** (écriture conditionnée au statut)
+- **Un paiement encaissé active l'abonnement**, même si le rattachement a raté
+- **Un artisan déjà abonné ne peut plus ouvrir un second paiement**
+- **Aucun message d'API brut** à l'écran, y compris à l'enregistrement du profil
 
 ### Un fil rouge : une erreur n'est jamais un zéro
 
@@ -189,10 +203,22 @@ Deux cas méritent d'être retenus, parce qu'ils ne se voyaient pas :
   de l'artisan lisait « ce devis n'existe plus ». Utiliser `maybeSingle()` pour
   toute lecture qui décide d'une existence.
 
-À garder comme réflexe : **lire l'`error` avant d'interpréter l'absence de
-données**. Les fonctions pures `listState()`, `readCounters()`,
-`nextDevisSequence()` et `decideCatalogue()` encodent cette règle et sont
-testées — s'appuyer dessus plutôt que de refaire le test à la main.
+Le même piège existe **du côté des écritures**, et il est plus sournois :
+mettre à jour **zéro ligne n'est pas une erreur** pour Postgres. Un `update`
+dont l'erreur est nulle peut donc n'avoir rien fait — c'est ainsi que le chat
+annonçait « modification appliquée » sans avoir écrit, que le profil se disait
+enregistré sans l'être, et qu'un paiement Stripe pouvait ne correspondre à
+aucun artisan.
+
+*Réflexe* : sur toute écriture qui compte, ajouter `.select(...)` et vérifier
+qu'une ligne a bien été touchée. Et conditionner l'écriture à l'état attendu
+(`.eq("statut", …)`) quand deux requêtes peuvent se croiser.
+
+À garder comme réflexe côté lecture : **lire l'`error` avant d'interpréter
+l'absence de données**. Les fonctions pures `listState()`, `readCounters()`,
+`nextDevisSequence()`, `decideCatalogue()`, `nextVersionNumber()` et
+`messageValidation()` encodent ces règles et sont testées — s'appuyer dessus
+plutôt que de refaire le test à la main.
 
 ---
 
