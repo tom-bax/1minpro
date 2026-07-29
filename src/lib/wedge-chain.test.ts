@@ -43,7 +43,7 @@ function toCatalogue(p: ParsedPrestation, i: number): PrestationCatalogue {
 describe("Chaîne complète du wedge (onboarding → import → génération)", () => {
   it("un artisan qui importe sa grille chiffre ensuite sur SES prix, bout en bout", () => {
     // 1) Artisan neuf : pas prêt à chiffrer, prochaine étape = configurer.
-    let onb = computeOnboardingStatus({ tauxHoraire: null, nbPrestations: 0, nbDevis: 0 });
+    let onb = computeOnboardingStatus({ tauxHoraire: null, nbPrestations: 0, nbDevis: 0, siret: null });
     expect(onb.isReadyToQuote).toBe(false);
     expect(onb.doneCount).toBe(0);
 
@@ -62,7 +62,7 @@ describe("Chaîne complète du wedge (onboarding → import → génération)", 
     const catalogue = prestations.map(toCatalogue);
 
     // 4) Onboarding recalculé : catalogue non vide → PRÊT à chiffrer, même sans taux horaire.
-    onb = computeOnboardingStatus({ tauxHoraire: null, nbPrestations: catalogue.length, nbDevis: 0 });
+    onb = computeOnboardingStatus({ tauxHoraire: null, nbPrestations: catalogue.length, nbDevis: 0, siret: null });
     expect(onb.isReadyToQuote).toBe(true);
 
     // 5) GÉNÉRATION — filtre contextuel + prompt calibré : le prompt PORTE les prix de l'artisan.
