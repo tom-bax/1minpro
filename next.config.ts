@@ -2,6 +2,17 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
+  /**
+   * Répertoire de build isolable.
+   *
+   * `next dev` et `next build` partagent `.next`. Lancer l'un pendant que
+   * l'autre tourne laisse le serveur servir des pages SANS CSS — et toute
+   * mesure prise dans cet état invente des défauts (des champs de 32 px
+   * mesurés à 21). `npm run verify:ui` s'attribue donc son propre répertoire
+   * via cette variable : il ne peut plus interférer avec un `npm run dev` en
+   * cours, ni l'inverse.
+   */
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Le lint est propre (`npm run lint` = 0 erreur) : on l'applique au build
   // pour bloquer toute régression de qualité avant déploiement.
   serverExternalPackages: ["@react-pdf/renderer", "canvas"],

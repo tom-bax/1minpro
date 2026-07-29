@@ -21,9 +21,23 @@ export async function parcoursDemo(browser, base) {
 
   const erreurs = [];
   page.on("console", (m) => {
-    if (m.type() === "error") erreurs.push(m.text().slice(0, 160));
+    // Le message de console pour une ressource manquante ne nomme PAS l'URL :
+    // on le laisse de côté, `response` ci-dessous dit exactement quoi manque.
+    const t = m.text();
+    if (m.type() === "error" && !/Failed to load resource/.test(t)) {
+      erreurs.push(t.slice(0, 160));
+    }
   });
   page.on("pageerror", (e) => erreurs.push("pageerror: " + e.message.slice(0, 160)));
+  page.on("response", (r) => {
+    const url = r.url().replace(base, "");
+    // `/_vercel/*` est fourni PAR LA PLATEFORME au déploiement (mesure
+    // d'audience sans cookie) : absent d'un build local, forcément 404. Ce
+    // n'est pas un défaut du produit, et le signaler noierait les vrais.
+    if (r.status() >= 400 && !url.startsWith("/_vercel/")) {
+      erreurs.push(`${r.status()} sur ${url}`);
+    }
+  });
 
   let echecs = 0;
   const etape = async (nom, fn) => {
