@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { messageValidation } from "@/lib/profil/champs";
+import { reportLoadError } from "@/lib/list-state";
 
 const CertificationSchema = z.object({
   type: z.string(),
@@ -41,8 +43,10 @@ export type ProfileFormData = z.infer<typeof ProfileSchema>;
 export async function saveProfile(raw: unknown): Promise<{ error?: string }> {
   const parsed = ProfileSchema.safeParse(raw);
   if (!parsed.success) {
-    const firstError = parsed.error.issues[0];
-    return { error: `${firstError.path.join(".")}: ${firstError.message}` };
+    const premier = parsed.error.issues[0];
+    // Plus de « adresse_complete: Required » : le nom technique du champ et les
+    // messages anglais de Zod n'ont rien à faire sous les yeux de l'artisan.
+    return { error: messageValidation(premier.path, premier.message) };
   }
 
   const supabase = await createClient();
@@ -51,7 +55,7 @@ export async function saveProfile(raw: unknown): Promise<{ error?: string }> {
 
   const data = parsed.data;
 
-  const { error } = await supabase
+  const { data: lignesModifiees, error } = await supabase
     .from("profiles")
     .update({
       raison_sociale: data.raison_sociale,
@@ -69,9 +73,22 @@ export async function saveProfile(raw: unknown): Promise<{ error?: string }> {
       mediateur_nom: data.mediateur_nom ?? null,
       mediateur_url: data.mediateur_url || null,
     })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .select("id");
 
-  if (error) return { error: error.message };
+  // `error.message` renvoyait la phrase brute de Postgres à l'artisan.
+  if (error) {
+    reportLoadError("enregistrement_profil", error);
+    return { error: "Tes informations n'ont pas pu être enregistrées. Réessaie dans un moment." };
+  }
+
+  // Zéro ligne modifiée n'est pas une erreur pour Postgres : sans ce contrôle,
+  // l'artisan lisait « Profil enregistré » alors que rien n'avait changé — et il
+  // le découvrait au moment où son PDF reste bloqué faute de SIRET.
+  if (!lignesModifiees || lignesModifiees.length === 0) {
+    reportLoadError("enregistrement_profil", new Error("aucune ligne modifiée"));
+    return { error: "Tes informations n'ont pas pu être enregistrées. Réessaie dans un moment." };
+  }
 
   revalidatePath("/app/profil");
   return {};
