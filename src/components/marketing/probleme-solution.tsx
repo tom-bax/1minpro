@@ -34,7 +34,7 @@ export function ProblemeSolution() {
           <ul className="mt-6 space-y-5">
             {AVANT.map((item) => (
               <li key={item.texte} className="flex gap-3">
-                <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-[#7a847f]" />
+                <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-[#636d68]" />
                 <span className="text-sm leading-relaxed text-[#59655f]">{item.texte}</span>
               </li>
             ))}
