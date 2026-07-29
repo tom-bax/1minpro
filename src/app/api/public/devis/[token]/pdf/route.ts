@@ -3,6 +3,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isShareValid } from "@/lib/devis/share";
+import { pdfBlockedResponse } from "@/lib/devis/pdf-blocked-page";
 import { DevisPDF } from "@/components/pdf/DevisPDF";
 import type { DevisContenu } from "@/types/devis";
 import type { ArtisanInfo } from "@/components/pdf/DevisPDF";
@@ -51,9 +52,24 @@ export async function GET(
     ? (await admin.from("clients").select("nom, email, telephone, adresse").eq("id", devis.client_id).single()).data
     : null;
 
+  // Le SIRET identifie l'entreprise qui s'engage : sans lui, le devis n'est pas
+  // conforme. Le remplacer par « — » produisait un document que le client
+  // téléchargeait, gardait, et pouvait opposer — alors que le même PDF est
+  // refusé à l'artisan. On ne fabrique pas un document faux : on explique.
+  // (L'envoi est désormais bloqué en amont — ce cas ne concerne plus que les
+  // liens partagés avant ce garde-fou, ou un profil vidé après coup.)
+  if (!profile?.siret?.trim()) {
+    return pdfBlockedResponse({
+      titre: "Devis momentanément indisponible",
+      message:
+        "Ce devis ne peut pas être édité en PDF pour le moment : une mention obligatoire manque du côté de l'artisan. Contactez-le, il pourra vous le renvoyer complet.",
+      lien: null,
+    });
+  }
+
   const artisan: ArtisanInfo = {
-    raison_sociale: profile?.raison_sociale ?? "Artisan",
-    siret: profile?.siret ?? "—",
+    raison_sociale: profile.raison_sociale ?? "Artisan",
+    siret: profile.siret,
     adresse_complete: profile?.adresse_complete,
     telephone: profile?.telephone,
     email_pro: profile?.email_pro,

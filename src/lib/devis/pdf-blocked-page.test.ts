@@ -40,6 +40,22 @@ describe("réponse d'une route PDF bloquée", () => {
     expect(r.headers.get("Cache-Control")).toContain("no-store");
   });
 
+  // Le client de l'artisan n'a pas de compte : l'envoyer vers /app/profil
+  // serait une impasse. La page destinée au client n'a donc pas de bouton.
+  it("n'offre pas de bouton vers l'espace artisan quand le lien est retiré", async () => {
+    const html = await body(
+      pdfBlockedResponse({
+        titre: "Devis momentanément indisponible",
+        message: "Contactez votre artisan.",
+        lien: null,
+      })
+    );
+
+    expect(html).toContain("Devis momentanément indisponible");
+    expect(html).not.toContain("/app/profil");
+    expect(html).not.toContain("<a href");
+  });
+
   it("échappe le contenu injecté dans la page", async () => {
     const html = await body(
       pdfBlockedResponse({ titre: '<script>alert("x")</script>', message: "a & b" })

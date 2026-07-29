@@ -102,6 +102,9 @@ export default async function DevisPublicPage({
   const accepteLe = fmtDate(devis.accepte_le);
   const refuseLe = fmtDate(devis.refuse_le);
   const pdfUrl = `/api/public/devis/${token}/pdf`;
+  // Sans SIRET, la route refuse d'éditer un document non conforme : ne pas
+  // proposer au client un bouton qui ne mène nulle part.
+  const pdfDisponible = Boolean(artisan?.siret?.trim());
 
   return (
     <Shell>
@@ -111,13 +114,15 @@ export default async function DevisPublicPage({
           <p className="text-lg font-extrabold tracking-tight text-primary">1minpro</p>
           <p className="mt-0.5 text-sm text-muted-foreground">Devis présenté par {artisan?.raison_sociale ?? "votre artisan"}</p>
         </div>
-        <a
-          href={pdfUrl}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-card"
-        >
-          <Download className="h-4 w-4" />
-          PDF
-        </a>
+        {pdfDisponible && (
+          <a
+            href={pdfUrl}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-card"
+          >
+            <Download className="h-4 w-4" />
+            PDF
+          </a>
+        )}
       </div>
 
       {/* Bannière de statut */}
