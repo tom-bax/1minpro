@@ -7,7 +7,11 @@ import {
   buildPrixObservations,
   logPrixObservations,
 } from "@/lib/devis/prix-observations";
-import { formatDevisNumero, nextDevisSequence } from "@/lib/devis/numerotation";
+import {
+  formatDevisNumero,
+  nextDevisSequence,
+  interpretRpcNumero,
+} from "@/lib/devis/numerotation";
 import { reportLoadError } from "@/lib/list-state";
 
 /** Métadonnées d'origine du devis, pour le calibrage « TES prix ». */
@@ -32,24 +36,19 @@ export async function saveDevis(
 
   // Numérotation : DEV-AAAA-NNN (séquentiel par artisan).
   //
-  // Le compteur doit être LU pour être fiable. Si la requête échoue, `count`
-  // vaut null : la version précédente repartait alors de 0 et produisait
-  // `DEV-AAAA-001` — le numéro du tout premier devis de l'artisan, en double,
-  // sur un document destiné à son client. Et rien ne le rattrapait ensuite :
-  // contrairement aux factures, `devis.numero` n'a pas d'index unique en base.
-  //
-  // Un compteur qu'on n'a pas pu lire ne permet pas de numéroter. On s'arrête
-  // là plutôt que d'écrire un numéro faux : le devis n'est pas perdu, il est
-  // encore à l'écran, et l'artisan peut réessayer.
+  // Chemin nominal — la fonction Postgres `next_devis_numero` (migration 007)
+  // attribue la séquence ATOMIQUEMENT, comme `next_facture_numero` le fait pour
+  // les factures depuis la 005. Deux enregistrements simultanés ne peuvent plus
+  // obtenir le même numéro, et un index unique le garantit en dernier ressort.
   const year = new Date().getFullYear();
-  const { count, error: countError } = await supabase
-    .from("devis")
-    .select("*", { count: "exact", head: true })
-    .eq("artisan_id", user.id);
+  const rpc = await supabase.rpc("next_devis_numero", {
+    p_artisan: user.id,
+    p_annee: year,
+  });
+  const issue = interpretRpcNumero(rpc.data, rpc.error);
 
-  const sequence = nextDevisSequence(count, countError);
-  if (sequence === null) {
-    reportLoadError("numerotation_devis", countError ?? new Error("count indisponible"));
+  if (issue.kind === "refus") {
+    reportLoadError("numerotation_devis", rpc.error ?? new Error("numéro vide"));
     return {
       success: false,
       error:
@@ -57,7 +56,36 @@ export async function saveDevis(
     };
   }
 
-  const numero = formatDevisNumero(year, sequence);
+  let numero: string;
+
+  if (issue.kind === "numero") {
+    numero = issue.numero;
+  } else {
+    // Repli — la migration 007 n'est pas encore appliquée. Le produit ne doit
+    // pas s'arrêter de fonctionner parce qu'une migration attend : on retombe
+    // sur le comptage applicatif, correct hors simultanéité stricte.
+    //
+    // Ce compteur doit être LU pour être fiable. S'il échoue, `count` vaut null :
+    // la version d'origine repartait de 0 et produisait `DEV-AAAA-001` — le
+    // numéro du tout premier devis, en double, sur un document destiné au
+    // client. Un compteur qu'on n'a pas pu lire ne numérote pas.
+    const { count, error: countError } = await supabase
+      .from("devis")
+      .select("*", { count: "exact", head: true })
+      .eq("artisan_id", user.id);
+
+    const sequence = nextDevisSequence(count, countError);
+    if (sequence === null) {
+      reportLoadError("numerotation_devis", countError ?? new Error("count indisponible"));
+      return {
+        success: false,
+        error:
+          "Impossible d'enregistrer ce devis pour l'instant. Réessaie dans un moment — rien n'est perdu.",
+      };
+    }
+    numero = formatDevisNumero(year, sequence);
+  }
+
 
   const { data, error } = await supabase
     .from("devis")

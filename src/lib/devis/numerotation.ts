@@ -33,3 +33,49 @@ export function nextDevisSequence(
   if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return null;
   return count + 1;
 }
+
+/**
+ * Ce qu'on fait du retour de `next_devis_numero` (migration 007).
+ *
+ *   • `numero` — la fonction a répondu : numéro atomique, aucune course possible.
+ *   • `repli`  — la fonction N'EXISTE PAS encore (migration non appliquée) : on
+ *                retombe sur le comptage applicatif, qui reste correct hors
+ *                simultanéité stricte. Le produit ne doit pas cesser de
+ *                fonctionner parce qu'une migration attend.
+ *   • `refus`  — vraie panne : on ne devine pas un numéro (cf. le défaut fermé
+ *                plus haut — un compteur illisible ne numérote pas).
+ */
+export type RpcNumeroIssue =
+  | { kind: "numero"; numero: string }
+  | { kind: "repli" }
+  | { kind: "refus" };
+
+/**
+ * Codes signalant une fonction absente du schéma :
+ *   • `PGRST202` — PostgREST ne la trouve pas dans son cache de schéma ;
+ *   • `42883`    — `undefined_function` côté Postgres.
+ */
+const CODES_FONCTION_ABSENTE = new Set(["PGRST202", "42883"]);
+
+export function interpretRpcNumero(data: unknown, error: unknown): RpcNumeroIssue {
+  if (!error) {
+    return typeof data === "string" && data.trim()
+      ? { kind: "numero", numero: data.trim() }
+      : { kind: "refus" };
+  }
+
+  const e = error as { code?: unknown; message?: unknown };
+  const code = typeof e.code === "string" ? e.code : "";
+  const message = typeof e.message === "string" ? e.message.toLowerCase() : "";
+
+  // Le filet de sécurité textuel couvre les variantes de formulation selon la
+  // version de PostgREST, sans dépendre uniquement du code.
+  const absente =
+    CODES_FONCTION_ABSENTE.has(code) ||
+    (message.includes("next_devis_numero") &&
+      (message.includes("could not find") ||
+        message.includes("does not exist") ||
+        message.includes("schema cache")));
+
+  return absente ? { kind: "repli" } : { kind: "refus" };
+}

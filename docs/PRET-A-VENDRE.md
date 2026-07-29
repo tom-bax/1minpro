@@ -149,6 +149,38 @@ sont en place :
 
 ---
 
+## 7. 🟢 Migration 007 — numérotation atomique des devis
+
+**Optionnelle et sans risque.** Le code fonctionne avec ou sans elle ; l'appliquer
+ferme la dernière course connue sur les numéros de devis.
+
+Copier `supabase/migrations/007_devis_numerotation.sql` dans le **SQL Editor** du
+dashboard Supabase et exécuter. Le script est **idempotent** : le relancer ne
+change rien.
+
+Ce qu'il fait, dans cet ordre — et c'est l'ordre qui le rend sûr :
+
+1. **Renumérote les doublons éventuels.** S'il existe déjà deux devis portant le
+   même numéro, celui **déjà envoyé au client** garde le sien (sa référence
+   circule), l'autre reçoit un numéro libre.
+2. **Amorce le compteur** sur le plus grand numéro réellement utilisé, par
+   artisan et par année — la numérotation continue, elle ne repart pas à 1.
+3. **Crée l'index unique**, ce qui ne peut plus échouer puisque l'étape 1 a
+   nettoyé le terrain.
+4. **Installe `next_devis_numero()`**, atomique et bornée à l'artisan
+   authentifié, exactement comme `next_facture_numero()` de la 005.
+
+> C'est cette étape 1 qui a longtemps fait reporter ce chantier : un index unique
+> posé sur des doublons préexistants échoue, et l'état de la base ne se devine
+> pas depuis le code. Le script règle le problème lui-même plutôt que de te
+> demander de vérifier avant.
+
+Après application, le comportement change sur un point visible : la numérotation
+**repart de 001 à chaque nouvelle année** (`DEV-2027-001`), au lieu de continuer
+le compte de tous les devis. C'est la convention attendue, et celle des factures.
+
+---
+
 ## 6. 🟢 Rate-limiting (optionnel)
 
 Les variables `UPSTASH_*` ont été retirées (base supprimée). Le code dégrade
@@ -228,21 +260,15 @@ Ces points sont **identifiés et bornés**. Aucun ne bloque l'ouverture des vent
 ils sont écrits ici pour qu'on ne les redécouvre pas dans six mois en croyant à
 une régression.
 
-### Numérotation des devis — course résiduelle
+### ~~Numérotation des devis — course résiduelle~~ → réglée
 
-`saveDevis` numérote depuis un `count(*)` applicatif. Un compteur illisible fait
-désormais renoncer proprement, mais **deux enregistrements vraiment simultanés**
-peuvent encore lire la même valeur et produire deux fois le même numéro.
+La course est fermée : `supabase/migrations/007_devis_numerotation.sql` reproduit
+pour les devis ce que la 005 fait pour les factures — compteur atomique
+`next_devis_numero()` et index unique `(artisan_id, numero)`.
 
-*Remède* : reproduire pour les devis ce que la migration 005 fait déjà pour les
-factures — un compteur atomique en base (`next_devis_numero`) plus un index
-unique `(artisan_id, numero)`. C'est une **migration 007**, donc une étape
-manuelle de plus avant la mise en production : à arbitrer.
-
-*Pourquoi c'est supportable en l'état* : l'enregistrement est un geste volontaire
-et non répétitif, et le bouton est désactivé pendant l'opération. Les **factures**,
-elles — les seules soumises à une obligation légale de séquence — sont déjà
-protégées atomiquement.
+**À appliquer quand tu veux** (SQL Editor du dashboard Supabase, cf. §7). Tant
+qu'elle ne l'est pas, le code retombe automatiquement sur le comptage applicatif
+et continue de fonctionner : rien ne casse, rien ne bloque.
 
 ### Plafond de 1000 lignes de l'API Supabase
 
