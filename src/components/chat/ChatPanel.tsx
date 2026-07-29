@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { DevisContenu } from "@/types/devis";
 import type { ChatMessage, ChatResponse } from "@/app/api/chat/devis/[devisId]/route";
+import { chatErrorMessage } from "@/lib/ai/chat/guards";
 
 const QUICK_SUGGESTIONS = [
   "Baisse la main d'œuvre de 10%",
@@ -69,8 +70,17 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message: userMsg, history: buildHistory() }),
         });
-        const data: ChatResponse = await res.json();
+        const payload = await res.json().catch(() => null);
 
+        // `res.ok` était ignoré : un 402 (quota atteint) ou un 429 (limite IA)
+        // produisait une bulle d'assistant VIDE, et tous les messages du serveur
+        // restaient invisibles. L'artisan voyait le chat « ne rien répondre ».
+        if (!res.ok) {
+          toast.error(chatErrorMessage(res.status, payload));
+          return;
+        }
+
+        const data = payload as ChatResponse;
         const newEntry: ChatEntry = {
           role: "assistant",
           content: data.reply || "",
@@ -94,16 +104,33 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
     if (!pendingProposal) return;
 
     startTransition(async () => {
-      const res = await fetch(`/api/chat/devis/${devisId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: "[APPLY]",
-          history: buildHistory(),
-          apply: true,
-        }),
-      });
-      const data: ChatResponse = await res.json();
+      // Ni `try`, ni `res.ok`, ni branche « échec » auparavant : quand
+      // l'enregistrement ne passait pas, l'artisan cliquait « Appliquer » et il
+      // ne se passait RIEN — pas de message, la proposition restait en attente.
+      let res: Response;
+      let payload: unknown;
+      try {
+        res = await fetch(`/api/chat/devis/${devisId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: "[APPLY]",
+            history: buildHistory(),
+            apply: true,
+          }),
+        });
+        payload = await res.json().catch(() => null);
+      } catch {
+        toast.error("Connexion perdue. Ton devis est inchangé — réessaie dans un moment.");
+        return;
+      }
+
+      if (!res.ok) {
+        toast.error(chatErrorMessage(res.status, payload));
+        return;
+      }
+
+      const data = payload as ChatResponse;
 
       if (data.applied) {
         setCurrentDevis(pendingProposal.devis);
@@ -119,6 +146,10 @@ export function ChatPanel({ devisId, devisActuel, onDevisUpdated }: Props) {
         );
         setPendingProposal(null);
         toast.success(`Modification appliquée${data.versionNum ? ` (v${data.versionNum})` : ""}`);
+      } else {
+        // Réponse « réussie » mais rien d'appliqué : le dire plutôt que de
+        // laisser l'artisan devant un bouton qui semble ne pas répondre.
+        toast.error("La modification n'a pas été enregistrée. Ton devis est inchangé.");
       }
     });
   }

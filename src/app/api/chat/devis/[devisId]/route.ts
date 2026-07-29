@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import { createAnthropicClient } from "@/lib/ai/client";
+import * as Sentry from "@sentry/nextjs";
+import { createAnthropicClient, isTimeoutError, AI_TIMEOUT_MESSAGE } from "@/lib/ai/client";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paginate";
+import { reportLoadError } from "@/lib/list-state";
+import { decideCatalogue } from "@/lib/ai/catalogue-readiness";
+import { nextVersionNumber } from "@/lib/ai/chat/guards";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
 import { computeDiff, applyToolOps } from "@/lib/ai/chat/diff-engine";
@@ -69,13 +74,21 @@ export async function POST(
     );
   }
 
-  // Charger le devis
-  const { data: devisRow } = await supabase
+  // `maybeSingle()` : `single()` renvoie une erreur quand il n'y a aucune ligne,
+  // ce qui rendait « devis supprimé » et « base injoignable » indiscernables.
+  const { data: devisRow, error: devisError } = await supabase
     .from("devis")
     .select("id, numero, contenu, artisan_id")
     .eq("id", devisId)
-    .single();
+    .maybeSingle();
 
+  if (devisError) {
+    reportLoadError("chat_devis", devisError);
+    return NextResponse.json(
+      { error: "Impossible de lire ce devis pour l'instant. Réessaie dans un moment." },
+      { status: 503 }
+    );
+  }
   if (!devisRow) return NextResponse.json({ error: "Devis introuvable" }, { status: 404 });
 
   // Défense en profondeur : ne pas dépendre uniquement de la RLS pour l'ownership.
@@ -86,17 +99,50 @@ export async function POST(
   const devisActuel = devisRow.contenu as DevisContenu;
 
   // Charger profil + catalogue + nombre de modifications IA déjà appliquées à ce devis
-  const [{ data: profile }, { data: prestations }, { count: aiModifCount }] = await Promise.all([
-    supabase.from("profiles").select("raison_sociale, taux_horaire, marge_materiaux_pct, tva_default, marge_default, abonnement_status").eq("id", user.id).single(),
-    supabase.from("prestations_catalogue").select("*").eq("artisan_id", user.id).eq("actif", true),
-    supabase.from("devis_versions").select("*", { count: "exact", head: true }).eq("devis_id", devisId).eq("modified_by", "ai"),
-  ]);
+  const [{ data: profile }, catalogueRead, { count: aiModifCount, error: modifCountError }] =
+    await Promise.all([
+      supabase.from("profiles").select("raison_sociale, taux_horaire, marge_materiaux_pct, tva_default, marge_default, abonnement_status").eq("id", user.id).single(),
+      // Paginé ET vérifié, comme la génération (#81) : un catalogue illisible
+      // devenait un catalogue VIDE, et le chatbot proposait alors des prix qui ne
+      // sont pas ceux de l'artisan — sur un devis déjà chiffré sur les siens.
+      fetchAllRows<PrestationCatalogue>((from, to) =>
+        supabase
+          .from("prestations_catalogue")
+          .select("*")
+          .eq("artisan_id", user.id)
+          .eq("actif", true)
+          .order("categorie")
+          .order("id")
+          .range(from, to)
+      ),
+      supabase.from("devis_versions").select("*", { count: "exact", head: true }).eq("devis_id", devisId).eq("modified_by", "ai"),
+    ]);
+
+  if (decideCatalogue(catalogueRead) === "refus") {
+    reportLoadError("chat_catalogue", catalogueRead.error ?? new Error("lecture partielle"));
+    return NextResponse.json(
+      {
+        error:
+          "Tes prix n'ont pas pu être chargés. Réessaie dans un moment — on ne va pas te proposer des tarifs qui ne sont pas les tiens.",
+      },
+      { status: 503 }
+    );
+  }
 
   // Freemium : sur l'offre gratuite, 2 modifications IA appliquées par devis.
   // On bloque AVANT l'appel Anthropic quand l'artisan tente d'APPLIQUER au-delà
   // du quota — les questions et aperçus (apply=false) restent libres.
   if (body.apply) {
-    const modifGate = canModifyDevis(profile?.abonnement_status, aiModifCount ?? 0);
+    // Un compteur illisible n'est pas un compteur à zéro : avec `?? 0`, une
+    // lecture en échec ROUVRAIT le quota. On refuse plutôt que d'offrir.
+    if (modifCountError || aiModifCount === null) {
+      reportLoadError("chat_quota", modifCountError ?? new Error("compteur indisponible"));
+      return NextResponse.json(
+        { error: "Impossible de vérifier ton quota de modifications pour l'instant. Réessaie dans un moment." },
+        { status: 503 }
+      );
+    }
+    const modifGate = canModifyDevis(profile?.abonnement_status, aiModifCount);
     if (!modifGate.allowed) {
       return NextResponse.json(
         {
@@ -108,7 +154,7 @@ export async function POST(
     }
   }
 
-  const catalogue: CatalogueContext = { prestations: (prestations as PrestationCatalogue[]) ?? [] };
+  const catalogue: CatalogueContext = { prestations: catalogueRead.rows };
   const tvaSuggestion = determineTvaRate({ typeBatiment: "logement_existant", typeTravaux: "renovation_standard" });
 
   const artisanCtx: ArtisanContext = {
@@ -132,7 +178,12 @@ export async function POST(
     { role: "user", content: message },
   ];
 
-  const response = await client.messages.create({
+  // L'appel modèle est le seul point qui peut échouer pour une raison externe
+  // (délai dépassé, panne du fournisseur). Sans capture, la route jetait et Next
+  // renvoyait un 500 nu : le chat restait muet, sans un mot d'explication.
+  let response: Anthropic.Message;
+  try {
+    response = await client.messages.create({
     model: AI_MODEL,
     max_tokens: AI_MAX_TOKENS.chatDevis,
     // Prompt caching : le system prompt (catalogue) est stable sur une session de
@@ -143,7 +194,23 @@ export async function POST(
     ],
     tools: CHAT_TOOLS,
     messages,
-  });
+    });
+  } catch (err) {
+    const timedOut = isTimeoutError(err);
+    Sentry.captureException(err, {
+      tags: { feature: "chat_devis", kind: timedOut ? "timeout" : "ai" },
+      user: { id: user.id },
+      extra: { devisId, apply: Boolean(body.apply) },
+    });
+    return NextResponse.json(
+      {
+        error: timedOut
+          ? AI_TIMEOUT_MESSAGE
+          : "L'assistant n'a pas pu répondre. Réessaie dans un moment — ton devis est inchangé.",
+      },
+      { status: 503 }
+    );
+  }
 
   // Extraire le texte et les tool_use
   let replyText = "";
@@ -195,28 +262,44 @@ export async function POST(
   let versionNum: number | undefined;
 
   if (body.apply && candidateDevis) {
-    // Récupérer la dernière version
-    const { data: lastVersion } = await supabase
+    // `maybeSingle()` : sans version existante, `single()` renvoie une erreur —
+    // indiscernable d'une base injoignable.
+    const { data: lastVersion, error: lastVersionError } = await supabase
       .from("devis_versions")
       .select("version_num")
       .eq("devis_id", devisId)
       .order("version_num", { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    versionNum = (lastVersion?.version_num ?? 0) + 1;
+    const prochaineVersion = nextVersionNumber(lastVersion?.version_num ?? null, lastVersionError);
+    if (prochaineVersion === null) {
+      reportLoadError("chat_version", lastVersionError ?? new Error("version illisible"));
+      return NextResponse.json(
+        { error: "Impossible d'enregistrer la modification pour l'instant. Ton devis n'a pas été touché." },
+        { status: 503 }
+      );
+    }
+    versionNum = prochaineVersion;
 
-    // Snapshot de l'ancienne version
-    await supabase.from("devis_versions").insert({
+    // Snapshot de l'ancienne version AVANT de toucher au devis : sans lui, une
+    // modification appliquée ne serait plus traçable ni réversible.
+    const { error: snapshotError } = await supabase.from("devis_versions").insert({
       devis_id: devisId,
       version_num: versionNum,
       snapshot: devisActuel,
       modified_by: "ai",
       modification_summary: message.slice(0, 200),
     });
+    if (snapshotError) {
+      reportLoadError("chat_snapshot", snapshotError);
+      return NextResponse.json(
+        { error: "Impossible d'enregistrer la modification pour l'instant. Ton devis n'a pas été touché." },
+        { status: 503 }
+      );
+    }
 
-    // Update le devis
-    await supabase
+    const { error: updateError } = await supabase
       .from("devis")
       .update({
         contenu: candidateDevis,
@@ -224,7 +307,21 @@ export async function POST(
         total_ttc: candidateDevis.total_ttc,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", devisId);
+      .eq("id", devisId)
+      // Défense en profondeur : l'appartenance est déjà vérifiée plus haut, mais
+      // une écriture ne doit jamais dépendre d'un seul contrôle.
+      .eq("artisan_id", user.id);
+
+    // LE défaut : `applied = true` était affirmé sans regarder l'écriture. Sur un
+    // échec, l'artisan lisait « modification appliquée » alors que son devis
+    // n'avait pas bougé — et pouvait l'envoyer en croyant la correction faite.
+    if (updateError) {
+      reportLoadError("chat_update", updateError);
+      return NextResponse.json(
+        { error: "La modification n'a pas pu être enregistrée. Ton devis est inchangé — réessaie dans un moment." },
+        { status: 503 }
+      );
+    }
 
     applied = true;
   }
