@@ -66,11 +66,28 @@ export async function emettreFacture(raw: EmitInput): Promise<EmitResult> {
 
   // Factures déjà émises sur ce devis : servent au garde-fou comptable (cumul
   // d'acomptes, unicité du solde) ET au calcul du net à payer d'un solde.
-  const { data: existantes } = await supabase
+  const { data: existantes, error: existantesError } = await supabase
     .from("factures")
     .select("type, statut, total_ttc, acompte_pct, created_at")
     .eq("devis_id", devisId)
     .eq("artisan_id", user.id);
+
+  // `existantes ?? []` transformait une lecture EN ÉCHEC en « aucune facture
+  // émise sur ce devis ». Deux conséquences, toutes deux sur un document que
+  // l'artisan envoie à son client :
+  //   • le garde-fou comptable est désarmé — un DEUXIÈME acompte ou un deuxième
+  //     solde passe, et le client est facturé deux fois ;
+  //   • sur un solde, les acomptes déjà encaissés ne sont plus déduits : la
+  //     facture réclame au client ce qu'il a déjà payé.
+  // La lecture du devis, dix lignes plus haut, était déjà protégée. Pas celle-ci.
+  if (existantesError) {
+    reportLoadError("facturation_existantes", existantesError);
+    return {
+      success: false,
+      error:
+        "Impossible de vérifier ce qui a déjà été facturé sur ce devis. On ne va pas risquer de facturer deux fois — réessaie dans un moment.",
+    };
+  }
 
   // Garde-fou pur (testé) : devis accepté, cumul d'acomptes ≤ 100 %, un seul solde.
   const decision = assessFactureEmission({
@@ -229,11 +246,29 @@ export async function creerAvoir(raw: AvoirInput): Promise<EmitResult> {
   }
 
   // La facture d'origine passe « annulee » (le trigger DB autorise le changement de statut).
-  await supabase
+  //
+  // Cette écriture n'était ni vérifiée ni comptée. Or en Postgres, mettre à jour
+  // ZÉRO ligne n'est pas une erreur : l'avoir partait, la facture d'origine
+  // restait « émise », et l'artisan lisait « avoir créé » devant un registre où
+  // la facture annulée figure toujours comme due. Sur un document comptable, ce
+  // silence-là se paie au moment de la relance ou du contrôle.
+  const { data: annulees, error: annulErr } = await supabase
     .from("factures")
     .update({ statut: FACTURE_STATUT.ANNULEE })
     .eq("id", factureId)
-    .eq("artisan_id", user.id);
+    .eq("artisan_id", user.id)
+    .select("id");
+
+  if (annulErr || (annulees?.length ?? 0) === 0) {
+    reportLoadError("facturation_annulation", annulErr ?? new Error("aucune ligne annulée"));
+    revalidatePath("/app/factures");
+    // L'avoir EXISTE : le taire produirait un registre incompréhensible. On dit
+    // exactement où en est le dossier, et quel geste reste à faire.
+    return {
+      success: false,
+      error: `L'avoir ${String(avoir.numero)} a bien été créé, mais la facture d'origine n'a pas pu être marquée annulée. Rouvre-la dans un moment pour terminer l'annulation.`,
+    };
+  }
 
   revalidatePath("/app/factures");
   return { success: true, factureId: avoir.id, numero: avoir.numero as string };

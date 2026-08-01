@@ -23,13 +23,31 @@ export async function GET(
     .from("devis")
     .select("id, numero, contenu, created_at, updated_at, share_expires_at, artisan_id, client_id")
     .eq("share_token", token)
-    .single();
+    // Un lien révoqué et une base injoignable ne se disent pas pareil au client
+    // de l'artisan : le premier est définitif, le second se réessaie.
+    .maybeSingle();
 
-  if (error || !devis) {
-    return Response.json({ error: "Devis introuvable" }, { status: 404 });
+  // Destinataire = le client de l'artisan : jamais de lien vers l'espace pro.
+  if (error) {
+    return pdfBlockedResponse({
+      titre: "Devis momentanément indisponible",
+      message: "Ce devis n'a pas pu être préparé. Réessaie dans un moment.",
+      lien: null,
+    });
+  }
+  if (!devis) {
+    return pdfBlockedResponse({
+      titre: "Ce devis n'est plus accessible",
+      message: "Le lien n'est plus valable. Demande à ton artisan de te le renvoyer.",
+      lien: null,
+    });
   }
   if (!isShareValid(devis.share_expires_at)) {
-    return Response.json({ error: "Lien expiré" }, { status: 410 });
+    return pdfBlockedResponse({
+      titre: "Ce lien a expiré",
+      message: "Demande à ton artisan de te renvoyer le devis — il peut régénérer un lien en un clic.",
+      lien: null,
+    });
   }
 
   // Cache conditionnel : le PDF ne change que si le devis change. On évite le
@@ -42,15 +60,37 @@ export async function GET(
     });
   }
 
-  const { data: profile } = await admin
+  const profilRead = await admin
     .from("profiles")
     .select("raison_sociale, siret, adresse_complete, telephone, email_pro, assurance_decennale, certifications, mediateur_nom, mediateur_url, acompte_pct, delai_paiement_jours")
     .eq("id", devis.artisan_id)
-    .single();
+    .maybeSingle();
+  // Sans le profil, le PDF partirait sans les mentions légales de l'artisan —
+  // vers son client. Mieux vaut ne rien produire.
+  if (profilRead.error) {
+    return pdfBlockedResponse({
+      titre: "Devis momentanément indisponible",
+      message: "Ce devis n'a pas pu être préparé. Réessaie dans un moment.",
+      lien: null,
+    });
+  }
+  const profile = profilRead.data;
 
-  const clientData = devis.client_id
-    ? (await admin.from("clients").select("nom, email, telephone, adresse").eq("id", devis.client_id).single()).data
+  // Un client qu'on n'a pas pu LIRE n'est pas un devis sans client. Avec
+  // `.data` seul, l'échec de lecture produisait un document légal adressé à
+  // « Client », sans adresse — envoyé au vrai client. On ne génère pas.
+  const clientRead = devis.client_id
+    ? await admin.from("clients").select("nom, email, telephone, adresse").eq("id", devis.client_id).maybeSingle()
     : null;
+  if (clientRead?.error) {
+    // Destinataire = le client de l'artisan : aucun lien vers l'espace pro.
+    return pdfBlockedResponse({
+      titre: "Devis momentanément indisponible",
+      message: "Ce devis n'a pas pu être préparé. Réessaie dans un moment.",
+      lien: null,
+    });
+  }
+  const clientData = clientRead?.data ?? null;
 
   // Le SIRET identifie l'entreprise qui s'engage : sans lui, le devis n'est pas
   // conforme. Le remplacer par « — » produisait un document que le client
