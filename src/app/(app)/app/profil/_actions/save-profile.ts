@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { messageValidation } from "@/lib/forms/champs";
 import { reportLoadError } from "@/lib/list-state";
+import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 
 const CertificationSchema = z.object({
   type: z.string(),
@@ -51,7 +52,7 @@ export async function saveProfile(raw: unknown): Promise<{ error?: string }> {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Non authentifié" };
+  if (!user) return { error: SESSION_EXPIREE };
 
   const data = parsed.data;
 

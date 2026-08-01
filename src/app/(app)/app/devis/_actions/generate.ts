@@ -25,6 +25,7 @@ import { filterPrestationsByContext } from "@/lib/ai/catalogue-filter";
 import { decideCatalogue } from "@/lib/ai/catalogue-readiness";
 import { fetchAllRows } from "@/lib/supabase/paginate";
 import { reportLoadError } from "@/lib/list-state";
+import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 
 export type GenerateInput = {
   description: string;
@@ -64,7 +65,7 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
-    return { success: false, error: "Non authentifié", code: "auth" };
+    return { success: false, error: SESSION_EXPIREE, code: "auth" };
   }
 
   // ── Rate limit ────────────────────────────────────────────────────────────

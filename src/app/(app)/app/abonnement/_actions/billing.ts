@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getStripe, getProPriceId } from "@/lib/billing/stripe";
 import { getSiteOrigin } from "@/lib/url";
 import { reportLoadError } from "@/lib/list-state";
+import { PAIEMENT_INDISPONIBLE, SESSION_EXPIREE } from "@/lib/messages-artisan";
 
 export type BillingResult = { success: true; url: string } | { success: false; error: string };
 
@@ -15,14 +16,14 @@ export async function createCheckoutSession(): Promise<BillingResult> {
   const stripe = getStripe();
   const priceId = getProPriceId();
   if (!stripe || !priceId) {
-    return { success: false, error: "Le paiement n'est pas encore configuré. Réessaie plus tard." };
+    return { success: false, error: PAIEMENT_INDISPONIBLE };
   }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Non authentifié." };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
@@ -92,7 +93,7 @@ export async function createCheckoutSession(): Promise<BillingResult> {
     return { success: true, url: session.url };
   } catch (err) {
     console.error("[createCheckoutSession]", err);
-    return { success: false, error: "Erreur Stripe lors de la création du paiement." };
+    return { success: false, error: "La page de paiement n'a pas pu s'ouvrir. Réessaie dans un moment." };
   }
 }
 
@@ -102,14 +103,14 @@ export async function createCheckoutSession(): Promise<BillingResult> {
 export async function createPortalSession(): Promise<BillingResult> {
   const stripe = getStripe();
   if (!stripe) {
-    return { success: false, error: "Le paiement n'est pas configuré." };
+    return { success: false, error: PAIEMENT_INDISPONIBLE };
   }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Non authentifié." };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
@@ -141,6 +142,6 @@ export async function createPortalSession(): Promise<BillingResult> {
     return { success: true, url: session.url };
   } catch (err) {
     console.error("[createPortalSession]", err);
-    return { success: false, error: "Erreur Stripe lors de l'ouverture du portail." };
+    return { success: false, error: "Ton espace de facturation n'a pas pu s'ouvrir. Réessaie dans un moment." };
   }
 }
