@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/require-user";
 import { computeDevisStats, type DevisStatRow } from "@/lib/devis/stats";
 import {
   computePrixEditStats,
@@ -54,15 +54,12 @@ function prixEditHintText(s: ReturnType<typeof computePrixEditStats>): string {
 }
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requireUser();
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("raison_sociale")
-    .eq("id", user!.id)
+    .eq("id", user.id)
     .single();
 
   const prenom = profile?.raison_sociale?.split(" ")[0] || "artisan";
@@ -76,7 +73,7 @@ export default async function DashboardPage() {
     supabase
       .from("devis")
       .select("statut,total_ht,total_ttc,envoye_le,accepte_le,refuse_le")
-      .eq("artisan_id", user!.id)
+      .eq("artisan_id", user.id)
       .order("id", { ascending: true })
       .range(from, to)
   );
@@ -100,7 +97,7 @@ export default async function DashboardPage() {
     const { data: obs, error } = await supabase
       .from("prix_observations")
       .select("edite, ecart_pct, created_at")
-      .eq("artisan_id", user!.id)
+      .eq("artisan_id", user.id)
       .order("created_at", { ascending: false })
       .limit(PRIX_OBSERVATION_WINDOW);
     if (!error && obs) {

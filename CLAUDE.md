@@ -81,6 +81,18 @@ vercel --prod        # deploy production
 - Toujours activer le **prompt caching** sur les messages système longs
 - Streamer les réponses longues via `stream()` pour l'UX
 
+### Authentification des pages `(app)`
+- **Chaque page appelle `requireUser()`** (`lib/supabase/require-user.ts`) — jamais
+  `createClient()` + `getUser()` à la main, jamais `user!`.
+- **Un layout ne protège pas ses pages** : React les rend EN PARALLÈLE, le `redirect()`
+  du layout n'empêche donc pas la page de s'exécuter. Sur une session expirée, `user!.id`
+  levait une `TypeError` et l'artisan voyait une page d'erreur au lieu de l'écran de
+  connexion (constaté en production : 6 fois, 3 artisans, juillet 2026). Le layout du
+  groupe reste une garde générale, pas une garantie.
+- Les **Server Actions** et **routes API** ont un autre contrat : elles ne redirigent pas,
+  elles renvoient `{ error: "Non authentifié" }` / un 401 au client.
+- `src/lib/supabase/require-user.test.ts` interdit structurellement le retour du défaut.
+
 ### Partage public de devis (sans auth)
 - Les pages/routes publiques `(/devis/[token]`, `/api/public/...`) utilisent le **client service_role**
   (`lib/supabase/admin.ts`) — jamais côté navigateur. Sécurité = validation stricte du `share_token`

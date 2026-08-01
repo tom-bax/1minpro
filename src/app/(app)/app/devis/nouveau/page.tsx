@@ -1,18 +1,15 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/require-user";
 import { GenerateForm } from "./_components/generate-form";
 import { getOnboardingStatus } from "@/lib/onboarding-server";
 import { OnboardingBanner } from "@/components/app/onboarding-banner";
 
 export default async function NouveauDevisPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requireUser();
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("metier")
-    .eq("id", user!.id)
+    .eq("id", user.id)
     .single();
 
   const onboarding = await getOnboardingStatus();
