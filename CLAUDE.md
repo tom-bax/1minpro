@@ -90,8 +90,44 @@ vercel --prod        # deploy production
   connexion (constaté en production : 6 fois, 3 artisans, juillet 2026). Le layout du
   groupe reste une garde générale, pas une garantie.
 - Les **Server Actions** et **routes API** ont un autre contrat : elles ne redirigent pas,
-  elles renvoient `{ error: "Non authentifié" }` / un 401 au client.
+  elles renvoient une erreur au client (`SESSION_EXPIREE`, ou un 401).
 - `src/lib/supabase/require-user.test.ts` interdit structurellement le retour du défaut.
+
+### Une erreur n'est pas un zéro — LA règle du dépôt
+
+C'est le défaut le plus coûteux rencontré ici, et il revient sous dix formes. Avec
+Supabase, `data` et `count` valent `null` **quand la lecture échoue ET quand il n'y a
+rien**. Confondre les deux produit un écran, un devis ou une facture *plausibles et faux* —
+jamais une erreur visible.
+
+- **Lecture** : toujours déstructurer `error`. Ne jamais écrire `data ?? []`, `count ?? 0`
+  ou `profile?.x ?? défaut` sans avoir écarté l'échec d'abord.
+- **`.single()` rend une erreur quand il n'y a AUCUNE ligne** → « supprimé » et
+  « injoignable » deviennent indiscernables. Utiliser **`maybeSingle()`**.
+- **Écriture** : mettre à jour zéro ligne **n'est pas une erreur** en Postgres. Ajouter
+  `.select("id")` et vérifier les lignes touchées, sinon on affiche « enregistré » sans
+  avoir rien écrit.
+- **Plafond 1000 lignes silencieux** de PostgREST → `fetchAllRows` (`lib/supabase/paginate`).
+- **Sans `ORDER BY`**, PostgREST trie par `ctid` : deux tranches peuvent se recouvrir, et
+  une fenêtre `.limit()` peut exclure toujours les mêmes lignes.
+
+Modules à réutiliser plutôt que réécrire : `listState` / `reportLoadError`
+(`lib/list-state`), `decideCatalogue` (`lib/ai/catalogue-readiness`), `decideProfil` +
+`PROFIL_INDISPONIBLE` (`lib/profil/lecture`), `readCounters` (`lib/onboarding`), `nextDevisSequence` (`lib/devis/numerotation`),
+`suiteWebhook` (`lib/billing/webhook-plan`), `LoadErrorState` (composant).
+
+### Garde-fous structurels (tests qui lisent le code source)
+
+Certains défauts compilent parfaitement : aucun test unitaire ne peut les attraper. Ceux-ci
+lisent les fichiers du dépôt et échouent si le motif revient. **Ne pas les contourner** —
+ils ont chacun trouvé des cas qu'une relecture avait manqués.
+
+| Test | Ce qu'il interdit |
+|------|-------------------|
+| `lib/supabase/require-user.test.ts` | `user!` et `getUser()` à la main dans une page `(app)` |
+| `lib/messages-artisan.test.ts` | Jargon, nom de fournisseur ou de variable d'env dans un message affiché |
+| `lib/devis/pdf-routes.test.ts` | JSON d'erreur, absence de page brandée, `.single()` dans une route PDF |
+| `lib/ai/config.test.ts` | Un délai IA (reprises comprises) plus long que le `maxDuration` du segment |
 
 ### Partage public de devis (sans auth)
 - Les pages/routes publiques `(/devis/[token]`, `/api/public/...`) utilisent le **client service_role**
@@ -107,11 +143,20 @@ vercel --prod        # deploy production
 
 ## ✅ Workflow deploy
 
-1. `npm run build` — doit passer sans erreur
-2. `npm run lint` — zéro warning bloquant
-3. `git add <fichiers> && git commit` — commits séparés par fichier
-4. `git push origin master`
-5. `vercel --prod` si besoin de forcer (sinon Vercel auto-deploy depuis GitHub)
+**Jamais de push direct sur `master`.** Branche `feat/*` ou `fix/*` → PR → squash merge.
+Vercel déploie `master` en production automatiquement à chaque merge.
+
+Les quatre vérifications, avant d'ouvrir la PR :
+
+1. `npx vitest run` — tous les tests au vert
+2. `npx tsc --noEmit` — aucune erreur de type
+3. `npx next lint` — 0 erreur
+4. `npm run verify:ui` — mesures dans un vrai navigateur (mise en page 375/390 px,
+   accessibilité axe-core, parcours `/demo` de bout en bout)
+
+⚠️ **Ne jamais lancer un build pendant que `npm run dev` tourne** : ils partagent `.next`, le
+serveur se met à servir des pages **sans CSS**, et toute mesure prise dans cet état invente
+des défauts. `verify:ui` s'en protège via `NEXT_DIST_DIR=.next-verify` et son propre serveur.
 
 ## 🧠 Mémoire
 
