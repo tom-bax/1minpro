@@ -12,6 +12,7 @@ import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
 import { rechercherPrestations, formatterResultatRecherche } from "@/lib/ai/chat/recherche-catalogue";
 import { peutContinuer } from "@/lib/budget-temps";
 import { SESSION_EXPIREE } from "@/lib/messages-artisan";
+import { decideProfil, PROFIL_INDISPONIBLE } from "@/lib/profil/lecture";
 import { computeDiff, applyToolOps } from "@/lib/ai/chat/diff-engine";
 import { buildSystemPromptChatbot } from "@/lib/ai/prompts";
 import { determineTvaRate } from "@/lib/tva/rules";
@@ -120,9 +121,11 @@ export async function POST(
   const devisActuel = devisRow.contenu as DevisContenu;
 
   // Charger profil + catalogue + nombre de modifications IA déjà appliquées à ce devis
-  const [{ data: profile }, catalogueRead, { count: aiModifCount, error: modifCountError }] =
+  const [profilRead, catalogueRead, { count: aiModifCount, error: modifCountError }] =
     await Promise.all([
-      supabase.from("profiles").select("raison_sociale, taux_horaire, marge_materiaux_pct, tva_default, marge_default, abonnement_status").eq("id", user.id).single(),
+      // `maybeSingle()` : `single()` rend une erreur quand il n'y a aucune ligne,
+      // ce qui confondait « compte neuf » et « base injoignable ».
+      supabase.from("profiles").select("raison_sociale, taux_horaire, marge_materiaux_pct, tva_default, marge_default, abonnement_status").eq("id", user.id).maybeSingle(),
       // Paginé ET vérifié, comme la génération (#81) : un catalogue illisible
       // devenait un catalogue VIDE, et le chatbot proposait alors des prix qui ne
       // sont pas ceux de l'artisan — sur un devis déjà chiffré sur les siens.
@@ -138,6 +141,17 @@ export async function POST(
       ),
       supabase.from("devis_versions").select("*", { count: "exact", head: true }).eq("devis_id", devisId).eq("modified_by", "ai"),
     ]);
+
+  // Le profil porte le taux horaire qui sert à chiffrer les prestations n'ayant
+  // qu'un temps, la marge matériaux, et le statut d'abonnement. Illisible, il
+  // retombait sur 45 €/h et 20 % de marge — des valeurs génériques appliquées à
+  // un devis DÉJÀ chiffré sur celles de l'artisan, donc un document incohérent
+  // avec lui-même. Et l'abonné Pro se voyait rétrograder à l'offre gratuite.
+  if (decideProfil(profilRead) === "refus") {
+    reportLoadError("profil_chat", profilRead.error);
+    return NextResponse.json({ error: PROFIL_INDISPONIBLE }, { status: 503 });
+  }
+  const profile = profilRead.data;
 
   if (decideCatalogue(catalogueRead) === "refus") {
     reportLoadError("chat_catalogue", catalogueRead.error ?? new Error("lecture partielle"));

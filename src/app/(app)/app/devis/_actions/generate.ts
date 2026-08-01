@@ -26,6 +26,7 @@ import { decideCatalogue } from "@/lib/ai/catalogue-readiness";
 import { fetchAllRows } from "@/lib/supabase/paginate";
 import { reportLoadError } from "@/lib/list-state";
 import { SESSION_EXPIREE } from "@/lib/messages-artisan";
+import { decideProfil, PROFIL_INDISPONIBLE } from "@/lib/profil/lecture";
 
 export type GenerateInput = {
   description: string;
@@ -48,7 +49,9 @@ type GenerateResult =
         | "ai"
         | "validation"
         | "trial_limit"
-        | "catalogue_indisponible";
+        | "catalogue_indisponible"
+        | "profil_indisponible"
+        | "quota_indisponible";
     };
 
 export async function generateDevis(input: GenerateInput | string): Promise<GenerateResult> {
@@ -80,12 +83,15 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
 
   // ── Chargement parallèle : profil + compteur de devis du mois + catalogue ──
   // Ces trois requêtes sont indépendantes → une seule latence au lieu de trois.
-  const [{ data: profile }, { count: devisCount }, catalogueRead] = await Promise.all([
+  const [profilRead, { count: devisCount, error: devisCountError }, catalogueRead] = await Promise.all([
     supabase
       .from("profiles")
       .select("metier, raison_sociale, tva_default, marge_default, taux_horaire, marge_materiaux_pct, abonnement_status")
       .eq("id", user.id)
-      .single(),
+      // `maybeSingle()` : `single()` rend une ERREUR quand il n'y a aucune ligne,
+      // ce qui rend « compte neuf sans profil » et « base injoignable »
+      // indiscernables — et jusqu'ici cette erreur n'était même pas lue.
+      .maybeSingle(),
     supabase
       .from("devis")
       .select("*", { count: "exact", head: true })
@@ -107,8 +113,30 @@ export async function generateDevis(input: GenerateInput | string): Promise<Gene
     ),
   ]);
 
+  // Le profil porte des valeurs qui changent les CHIFFRES du devis : marge
+  // matériaux, taux horaire, métier, raison sociale — et le statut d'abonnement.
+  // Illisible, il donnait silencieusement une marge générique, un devis signé
+  // « L'artisan », et un abonné Pro rétrogradé à l'offre gratuite. Le catalogue
+  // avait ce garde-fou depuis #81 ; le profil, lu dans la même requête groupée,
+  // n'en avait aucun.
+  if (decideProfil(profilRead) === "refus") {
+    reportLoadError("profil_generation", profilRead.error);
+    return { success: false, error: PROFIL_INDISPONIBLE, code: "profil_indisponible" };
+  }
+  const profile = profilRead.data;
+
   // ── Gating abonnement (offre gratuite : 3 devis / mois) ────────────────────
-  const gate = canCreateDevis(profile?.abonnement_status, devisCount ?? 0);
+  // Un compteur illisible n'est pas un compteur à zéro : `?? 0` ROUVRAIT le
+  // quota à chaque panne de lecture. On refuse plutôt que d'offrir.
+  if (devisCountError || devisCount === null) {
+    reportLoadError("quota_devis", devisCountError ?? new Error("compteur indisponible"));
+    return {
+      success: false,
+      error: "Impossible de vérifier ton quota de devis pour l'instant. Réessaie dans un moment.",
+      code: "quota_indisponible",
+    };
+  }
+  const gate = canCreateDevis(profile?.abonnement_status, devisCount);
   if (!gate.allowed) {
     return {
       success: false,
