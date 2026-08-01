@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   shouldRelance,
   selectDevisToRelance,
+  seuilRelanceIso,
   RELANCE_DELAI_JOURS,
   RELANCE_MAX,
   type RelanceCandidate,
@@ -76,6 +77,56 @@ describe("selectDevisToRelance", () => {
       envoyeIlYa(10, { relances_count: RELANCE_MAX }), // plafonné
     ];
     expect(selectDevisToRelance(list, NOW)).toHaveLength(1);
+  });
+
+  it("préserve l'ordre d'entrée — l'équité du cron en dépend", () => {
+    // La route lit les devis triés du plus ancien envoi au plus récent, puis
+    // s'arrête quand son budget de temps est épuisé. Si ce filtre réordonnait,
+    // le reliquat ne serait plus « les plus récents » mais un sous-ensemble
+    // arbitraire : certains devis pourraient n'être jamais relancés.
+    const list = [
+      envoyeIlYa(30, { relances_count: RELANCE_MAX }), // écarté
+      envoyeIlYa(20),
+      envoyeIlYa(1), // trop récent, écarté
+      envoyeIlYa(10),
+      envoyeIlYa(5),
+    ];
+    const retenus = selectDevisToRelance(list, NOW);
+    const anciennete = retenus.map((d) => d.envoye_le);
+    expect(anciennete).toEqual([...anciennete].sort()); // du plus ancien au plus récent
+  });
+});
+
+describe("seuilRelanceIso — pré-filtre SQL du cron", () => {
+  it("recule exactement du délai de relance", () => {
+    expect(seuilRelanceIso(NOW)).toBe("2026-06-28T09:00:00.000Z"); // 2 juillet − 4 jours
+  });
+
+  it("accepte ce que shouldRelance accepte, à la frontière", () => {
+    // Le pré-filtre garde `envoye_le <= seuil` : un devis envoyé pile au seuil
+    // doit être relancé. Un pré-filtre décalé d'un jour retarderait toutes les
+    // relances sans que rien ne le signale.
+    const seuil = seuilRelanceIso(NOW);
+    const pileAuSeuil = envoyeIlYa(RELANCE_DELAI_JOURS);
+    expect(pileAuSeuil.envoye_le! <= seuil).toBe(true);
+    expect(shouldRelance(pileAuSeuil, NOW)).toBe(true);
+  });
+
+  it("produit une valeur insérable telle quelle dans un filtre `or` PostgREST", () => {
+    // Le cron l'interpole dans `derniere_relance_le.is.null,derniere_relance_le.lte.<seuil>`.
+    // Une virgule ou une parenthèse dans la valeur y couperait l'expression : la
+    // requête partirait mal formée et le cron ne relancerait plus RIEN, en
+    // rendant un simple « Lecture des devis échouée ».
+    const seuil = seuilRelanceIso(NOW);
+    expect(seuil).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+    expect(seuil).not.toMatch(/[,()"']/);
+  });
+
+  it("écarte ce que shouldRelance écarte, à la frontière", () => {
+    const seuil = seuilRelanceIso(NOW);
+    const unPeuTropRecent = envoyeIlYa(RELANCE_DELAI_JOURS - 1);
+    expect(unPeuTropRecent.envoye_le! <= seuil).toBe(false);
+    expect(shouldRelance(unPeuTropRecent, NOW)).toBe(false);
   });
 });
 

@@ -48,6 +48,18 @@ export function shouldRelance(d: RelanceCandidate, now: Date = new Date()): bool
   return joursEcoules >= RELANCE_DELAI_JOURS;
 }
 
+/**
+ * Date avant laquelle un envoi (ou une relance) rend le devis relançable.
+ *
+ * Sert au pré-filtre SQL du cron, qui DOIT dériver du même délai que
+ * `shouldRelance` : un pré-filtre plus large laisserait des devis non éligibles
+ * occuper la fenêtre de lecture au détriment de devis réellement dus ; un
+ * pré-filtre plus strict en écarterait qui le sont.
+ */
+export function seuilRelanceIso(now: Date = new Date()): string {
+  return new Date(now.getTime() - RELANCE_DELAI_JOURS * MS_PAR_JOUR).toISOString();
+}
+
 /** Filtre une liste de devis pour ne garder que ceux à relancer maintenant. */
 export function selectDevisToRelance<T extends RelanceCandidate>(
   list: T[],
