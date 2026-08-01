@@ -88,16 +88,34 @@ export default async function DevisPublicPage({
 
   const contenu = devis.contenu as unknown as DevisContenu;
 
-  const [{ data: artisan }, { data: client }] = await Promise.all([
+  const [artisanRead, clientRead] = await Promise.all([
     admin
       .from("profiles")
       .select("raison_sociale, siret, adresse_complete, telephone, email_pro, mediateur_nom, mediateur_url, acompte_pct, delai_paiement_jours")
       .eq("id", devis.artisan_id)
-      .single(),
+      .maybeSingle(),
     devis.client_id
-      ? admin.from("clients").select("nom, adresse, telephone, email").eq("id", devis.client_id).single()
-      : Promise.resolve({ data: null }),
+      ? admin.from("clients").select("nom, adresse, telephone, email").eq("id", devis.client_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
+
+  // Le raisonnement du bloc précédent vaut mot pour mot ici, et ces deux
+  // lectures-là y échappaient. Sans le profil, la page annonce « Devis présenté
+  // par votre artisan », sans nom d'entreprise, sans mentions légales, et le
+  // bouton PDF disparaît : le client reçoit un document anonyme qui ressemble à
+  // un lien douteux — au moment précis où l'artisan attend une signature.
+  if (artisanRead.error || clientRead.error) {
+    reportLoadError("devis_public_parties", artisanRead.error ?? clientRead.error);
+    return (
+      <ErrorState
+        title="Devis momentanément indisponible"
+        message="Le devis existe bien, mais nous n'arrivons pas à l'afficher à l'instant. Réessayez dans quelques minutes — le lien reste valable."
+      />
+    );
+  }
+
+  const artisan = artisanRead.data;
+  const client = clientRead.data;
 
   const accepteLe = fmtDate(devis.accepte_le);
   const refuseLe = fmtDate(devis.refuse_le);
