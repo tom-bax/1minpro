@@ -14,6 +14,7 @@ import { buildShareUrl } from "@/lib/devis/share";
 import { PageHeader } from "@/components/app/page-header";
 import { LoadErrorState } from "@/components/app/load-error-state";
 import { reportLoadError } from "@/lib/list-state";
+import { decideProfil } from "@/lib/profil/lecture";
 
 const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
   brouillon: { label: "Brouillon", variant: "secondary" },
@@ -82,16 +83,23 @@ export default async function DevisDetailPage({
     : null;
 
   // Pourcentage d'acompte par défaut (pré-remplit le dialog de facturation).
-  const { data: profilFacturation } = await supabase
+  const profilFacturationRead = await supabase
     .from("profiles")
     .select("acompte_pct, siret")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
+  const profilFacturation = profilFacturationRead.data;
   const acomptePctDefault = profilFacturation?.acompte_pct ?? 30;
   // Le SIRET conditionne la génération du PDF. Le dire ICI, avant le clic :
   // sinon l'artisan ne le découvre qu'en butant sur le bouton, au moment où il
   // cherche à envoyer son devis.
-  const siretManquant = !profilFacturation?.siret?.trim();
+  //
+  // Mais on ne l'affirme que si on a LU le profil : sur une panne de lecture,
+  // `!undefined?.trim()` réclamait un SIRET à un artisan qui l'avait rempli.
+  // Se tromper sur ce qu'il a déjà fait est le plus sûr moyen de lui faire
+  // douter du reste. Le PDF, lui, a son propre garde-fou au moment du clic.
+  const siretManquant =
+    decideProfil(profilFacturationRead) === "ok" && !profilFacturation?.siret?.trim();
 
   const envoyeLe = formatDateTime(devis.envoye_le);
   const accepteLe = formatDateTime(devis.accepte_le);

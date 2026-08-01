@@ -12,6 +12,9 @@ import { formatProAmount, formatProPeriod } from "@/lib/billing/plan";
 import { UpgradeButton, ManageButton } from "./_components/billing-actions";
 import { CheckCircle2, Sparkles, Clock } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
+import { LoadErrorState } from "@/components/app/load-error-state";
+import { reportLoadError } from "@/lib/list-state";
+import { decideProfil } from "@/lib/profil/lecture";
 
 const PRO_FEATURES = [
   "Devis illimités générés par l'IA",
@@ -33,14 +36,33 @@ export default async function AbonnementPage({
   const now = new Date();
   const monthStartIso = currentMonthStartIso(now);
 
-  const [{ data: profile }, { count }] = await Promise.all([
-    supabase.from("profiles").select("abonnement_status, subscription_period_end").eq("id", user.id).single(),
+  const [profilRead, { count, error: countError }] = await Promise.all([
+    // `maybeSingle()` : distinguer « pas encore de profil » de « base injoignable ».
+    supabase.from("profiles").select("abonnement_status, subscription_period_end").eq("id", user.id).maybeSingle(),
     supabase.from("devis").select("*", { count: "exact", head: true }).eq("artisan_id", user.id).gte("created_at", monthStartIso),
   ]);
 
+  // Sur cette page précisément, `?? "trial"` et `?? 0` disaient à un abonné Pro
+  // qu'il est sur l'offre gratuite, avec un compteur à zéro : on annonce à un
+  // client PAYANT qu'il ne l'est pas. Mieux vaut ne rien affirmer.
+  if (decideProfil(profilRead) === "refus" || countError || count === null) {
+    reportLoadError("abonnement", profilRead.error ?? countError ?? new Error("compteur indisponible"));
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader
+          eyebrow="TON PLAN"
+          title="Abonnement"
+          description="Ton niveau d’accès, tes limites et ta facturation en un coup d’œil."
+        />
+        <LoadErrorState quoi="ton abonnement" />
+      </div>
+    );
+  }
+
+  const profile = profilRead.data;
   const status = profile?.abonnement_status ?? "trial";
   const active = isActive(status);
-  const devisCount = count ?? 0;
+  const devisCount = count;
   const gate = canCreateDevis(status, devisCount);
   const periodEnd = profile?.subscription_period_end
     ? new Date(profile.subscription_period_end).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })
