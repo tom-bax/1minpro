@@ -24,6 +24,61 @@ export function nextVersionNumber(
   return lastVersionNum + 1;
 }
 
+/** Le nom de l'outil de recherche, seul outil en LECTURE du chat. */
+export const OUTIL_RECHERCHE = "search_catalog";
+
+/**
+ * Faut-il rendre au modèle le résultat de sa recherche et le laisser reprendre ?
+ *
+ * `search_catalog` était un cul-de-sac : le modèle l'appelait — sa description
+ * lui dit « chercher AVANT d'inventer un prix » — et la réponse ne lui revenait
+ * jamais. Le tour se terminait sur une recherche sans résultat, aucune
+ * modification n'était produite, et l'artisan qui venait de demander « ajoute
+ * une cloison BA13 » ne voyait ni changement ni erreur.
+ *
+ * On ne poursuit que si le tour ne contient QUE des recherches : dès que le
+ * modèle propose une modification, il a tranché, et c'est elle qui compte.
+ */
+export function doitPoursuivreRecherche(
+  outilsAppeles: ReadonlyArray<{ name: string }>,
+  tour: number,
+  maxTours: number,
+  tempsDisponible: boolean
+): boolean {
+  if (outilsAppeles.length === 0) return false; // réponse finale : rien à rendre
+  if (!outilsAppeles.every((o) => o.name === OUTIL_RECHERCHE)) return false;
+  if (tour >= maxTours) return false;
+  // Coupé par la plateforme faute de temps, le chat rendrait une erreur brute
+  // au lieu du message prévu : mieux vaut répondre avec ce qu'on a.
+  return tempsDisponible;
+}
+
+/**
+ * Ce que lit l'artisan quand le modèle n'a rien écrit lui-même.
+ *
+ * Le repli était `toolOps.length > 0 ? "J'ai analysé ta demande. Voici ce que je
+ * propose :" : ""`. Deux impasses : une recherche restée sans suite annonçait
+ * une proposition inexistante, et un tour sans outil ni texte affichait une
+ * bulle d'assistant VIDE. Dans les deux cas l'artisan reste devant un chat qui
+ * a l'air d'avoir répondu, sans rien à faire de la réponse.
+ */
+export function replyChat(
+  texteModele: string,
+  aModification: boolean,
+  aRecherche: boolean
+): string {
+  const texte = texteModele.trim();
+  if (texte) return texte;
+  if (aModification) return "J'ai analysé ta demande. Voici ce que je propose :";
+  if (aRecherche) {
+    return (
+      "J'ai cherché dans ton catalogue mais je n'ai pas de modification à te proposer. " +
+      "Précise la prestation et la quantité (ex. « ajoute 12 m² de cloison BA13 »)."
+    );
+  }
+  return "Je n'ai pas saisi ta demande. Reformule-la en une phrase — par exemple « remplace le placo standard par de l'hydrofuge ».";
+}
+
 /**
  * Message à afficher pour une réponse du chat qui n'est pas un succès.
  *

@@ -6,9 +6,11 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/paginate";
 import { reportLoadError } from "@/lib/list-state";
 import { decideCatalogue } from "@/lib/ai/catalogue-readiness";
-import { nextVersionNumber } from "@/lib/ai/chat/guards";
+import { nextVersionNumber, doitPoursuivreRecherche, replyChat } from "@/lib/ai/chat/guards";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
+import { rechercherPrestations, formatterResultatRecherche } from "@/lib/ai/chat/recherche-catalogue";
+import { peutContinuer } from "@/lib/budget-temps";
 import { computeDiff, applyToolOps } from "@/lib/ai/chat/diff-engine";
 import { buildSystemPromptChatbot } from "@/lib/ai/prompts";
 import { determineTvaRate } from "@/lib/tva/rules";
@@ -39,10 +41,28 @@ export interface ChatResponse {
   catalogResults?: Array<{ nom: string; prix: string; unite: string }>;
 }
 
+// L'appel modèle peut durer jusqu'à `AI_TIMEOUT_MS.chatDevis` (45 s), et une
+// recherche au catalogue en ajoute un second. Sans déclaration explicite, la
+// plateforme coupe bien avant et l'artisan reçoit une erreur brute au lieu du
+// message prévu. La valeur borne aussi le nombre de tours (cf. `peutContinuer`).
+export const maxDuration = 60;
+
+/**
+ * Tours de recherche au catalogue autorisés avant la réponse finale.
+ *
+ * Deux suffisent : chercher, puis affiner une fois si la première requête était
+ * trop large. Au-delà, le modèle tourne en rond aux frais de l'artisan.
+ */
+const MAX_TOURS_RECHERCHE = 2;
+
+/** Marge de sécurité au-delà du délai modèle, pour rendre la réponse. */
+const MARGE_REPONSE_MS = 3_000;
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ devisId: string }> }
 ) {
+  const debutMs = Date.now();
   const { devisId } = await params;
   const body = (await req.json()) as ChatRequest;
 
@@ -178,23 +198,90 @@ export async function POST(
     { role: "user", content: message },
   ];
 
+  /** Prix affiché pour une prestation : prix direct, sinon dérivé du taux horaire. */
+  const prixAffiche = (p: PrestationCatalogue): string =>
+    p.prix_mo_unitaire_ht
+      ? `${p.prix_mo_unitaire_ht}€HT`
+      : p.temps_minutes_par_unite
+      ? `≈${((artisanCtx.tauxHoraire * p.temps_minutes_par_unite) / 60).toFixed(2)}€HT`
+      : "prix non défini";
+
+  /** Exécute une recherche catalogue et rend ce qui sera lu par le modèle ET par l'app. */
+  const executerRecherche = (query: string) => {
+    const { resultats, total } = rechercherPrestations(catalogue.prestations, query);
+    const lignes = resultats.map((p) => ({
+      nom: p.nom,
+      prix: prixAffiche(p),
+      unite: p.unite as string,
+    }));
+    return { lignes, texte: formatterResultatRecherche(query, lignes, total) };
+  };
+
   // L'appel modèle est le seul point qui peut échouer pour une raison externe
   // (délai dépassé, panne du fournisseur). Sans capture, la route jetait et Next
   // renvoyait un 500 nu : le chat restait muet, sans un mot d'explication.
   let response: Anthropic.Message;
+  let inputTokens = 0;
+  let outputTokens = 0;
+  const toolOps: Array<{ tool: string; input: Record<string, unknown>; result?: string }> = [];
+  const catalogResults: NonNullable<ChatResponse["catalogResults"]> = [];
+
+  /**
+   * Boucle de recherche au catalogue.
+   *
+   * LE DÉFAUT CORRIGÉ ICI. `search_catalog` était un cul-de-sac : le modèle
+   * l'appelait — la description de l'outil lui dit « chercher AVANT d'inventer
+   * un prix » — et sa réponse ne lui revenait JAMAIS. Le tour se terminait sur
+   * un tool_use sans résultat, `modifyingOps` était vide, et l'artisan qui
+   * venait de demander « ajoute une cloison BA13 » ne voyait aucune
+   * modification, ni la moindre erreur. La demande partait dans le vide.
+   *
+   * On ne poursuit que si le tour ne contient QUE des recherches : dès que le
+   * modèle propose une modification, il a tranché, et c'est elle qui compte.
+   */
+  let tour = 0;
   try {
-    response = await client.messages.create({
-    model: AI_MODEL,
-    max_tokens: AI_MAX_TOKENS.chatDevis,
-    // Prompt caching : le system prompt (catalogue) est stable sur une session de
-    // chat → mis en cache. Le contexte du devis, volatile, reste un bloc non caché.
-    system: [
-      { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
-      { type: "text", text: devisContext },
-    ],
-    tools: CHAT_TOOLS,
-    messages,
-    });
+    for (;;) {
+      response = await client.messages.create({
+        model: AI_MODEL,
+        max_tokens: AI_MAX_TOKENS.chatDevis,
+        // Prompt caching : le system prompt (catalogue) est stable sur une session de
+        // chat → mis en cache. Le contexte du devis, volatile, reste un bloc non caché.
+        system: [
+          { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
+          { type: "text", text: devisContext },
+        ],
+        tools: CHAT_TOOLS,
+        messages,
+      });
+      inputTokens += response.usage.input_tokens;
+      outputTokens += response.usage.output_tokens;
+
+      const outils = response.content.filter((b) => b.type === "tool_use");
+
+      // Ne jamais entamer un tour qu'on n'a pas le temps de finir : coupé par la
+      // plateforme, le chat rendrait une erreur brute au lieu du message prévu.
+      const tempsDisponible = peutContinuer(
+        debutMs,
+        Date.now(),
+        maxDuration,
+        AI_TIMEOUT_MS.chatDevis + MARGE_REPONSE_MS
+      );
+      if (!doitPoursuivreRecherche(outils, tour, MAX_TOURS_RECHERCHE, tempsDisponible)) break;
+
+      const resultatsOutils: Anthropic.ToolResultBlockParam[] = [];
+      for (const bloc of outils) {
+        const input = bloc.input as Record<string, unknown>;
+        const { lignes, texte } = executerRecherche(String(input.query ?? ""));
+        catalogResults.push(...lignes);
+        toolOps.push({ tool: bloc.name, input, result: texte });
+        resultatsOutils.push({ type: "tool_result", tool_use_id: bloc.id, content: texte });
+      }
+
+      messages.push({ role: "assistant", content: response.content });
+      messages.push({ role: "user", content: resultatsOutils });
+      tour++;
+    }
   } catch (err) {
     const timedOut = isTimeoutError(err);
     Sentry.captureException(err, {
@@ -212,10 +299,9 @@ export async function POST(
     );
   }
 
-  // Extraire le texte et les tool_use
+  // Extraire le texte et les tool_use du DERNIER tour (ceux des tours
+  // précédents ont déjà été consignés par la boucle de recherche).
   let replyText = "";
-  const toolOps: Array<{ tool: string; input: Record<string, unknown>; result?: string }> = [];
-  const catalogResults: ChatResponse["catalogResults"] = [];
 
   for (const block of response.content) {
     if (block.type === "text") {
@@ -223,23 +309,10 @@ export async function POST(
     } else if (block.type === "tool_use") {
       const input = block.input as Record<string, unknown>;
 
-      // Gestion search_catalog en temps réel
       if (block.name === "search_catalog") {
-        const query = (input.query as string).toLowerCase();
-        const results = catalogue.prestations
-          .filter((p) => p.nom.toLowerCase().includes(query) || p.description?.toLowerCase().includes(query))
-          .slice(0, 5)
-          .map((p) => ({
-            nom: p.nom,
-            prix: p.prix_mo_unitaire_ht
-              ? `${p.prix_mo_unitaire_ht}€HT`
-              : p.temps_minutes_par_unite
-              ? `≈${((artisanCtx.tauxHoraire * p.temps_minutes_par_unite) / 60).toFixed(2)}€HT`
-              : "prix non défini",
-            unite: p.unite,
-          }));
-        catalogResults.push(...results);
-        toolOps.push({ tool: block.name, input, result: JSON.stringify(results) });
+        const { lignes, texte } = executerRecherche(String(input.query ?? ""));
+        catalogResults.push(...lignes);
+        toolOps.push({ tool: block.name, input, result: texte });
       } else {
         toolOps.push({ tool: block.name, input });
       }
@@ -332,14 +405,16 @@ export async function POST(
     devis_id: devisId,
     mode: "chat_modify_quote",
     model: AI_MODEL,
-    input_tokens: response.usage.input_tokens,
-    output_tokens: response.usage.output_tokens,
+    // Cumul de TOUS les tours : avec un seul tour comptabilisé, une recherche au
+    // catalogue passait pour gratuite et le coût réel du chat restait invisible.
+    input_tokens: inputTokens,
+    output_tokens: outputTokens,
     status: "success",
-    duration_ms: 0,
+    duration_ms: Date.now() - debutMs,
   });
 
   const result: ChatResponse = {
-    reply: replyText || (toolOps.length > 0 ? "J'ai analysé ta demande. Voici ce que je propose :" : ""),
+    reply: replyChat(replyText, modifyingOps.length > 0, catalogResults.length > 0 || toolOps.length > 0),
     toolOps: toolOps.length > 0 ? toolOps : undefined,
     candidateDevis,
     diff,

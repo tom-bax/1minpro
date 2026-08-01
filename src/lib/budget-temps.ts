@@ -1,12 +1,16 @@
 /**
- * Budget de temps d'une exécution planifiée — **pur et testable**.
+ * Budget de temps d'une fonction serverless — **pur et testable**.
  *
- * POURQUOI. Une fonction serverless est coupée NET à `maxDuration`. Une boucle
- * qui envoie des emails et met la base à jour juste après n'a aucune garantie
- * d'atteindre la mise à jour : coupée entre les deux, l'email est parti mais le
- * devis n'est pas marqué comme relancé — et le client reçoit la même relance le
- * lendemain. Sur un envoi SORTANT vers le client de l'artisan, c'est l'artisan
- * qui passe pour un importun.
+ * POURQUOI. Une fonction serverless est coupée NET à `maxDuration`. Toute boucle
+ * qui enchaîne des étapes coûteuses doit décider elle-même quand s'arrêter, sous
+ * peine d'être interrompue au pire moment. Deux usages dans ce dépôt :
+ *
+ *  - **cron de relance** : entre l'envoi de l'email et l'enregistrement de la
+ *    relance, une coupure fait repartir la même relance le lendemain — et
+ *    l'artisan passe pour un importun auprès de son client ;
+ *  - **chat de modification** : un tour de recherche au catalogue entamé sans
+ *    le temps de l'achever remplace le message d'erreur soigné par une erreur
+ *    brute de la plateforme.
  *
  * On s'arrête donc AVANT la coupure, de nous-mêmes, en laissant assez de marge
  * pour terminer proprement l'itération en cours et rendre compte de ce qui
