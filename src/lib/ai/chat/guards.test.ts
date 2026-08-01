@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextVersionNumber, chatErrorMessage } from "./guards";
+import { nextVersionNumber, chatErrorMessage, doitPoursuivreRecherche, replyChat, OUTIL_RECHERCHE } from "./guards";
 
 describe("nextVersionNumber — l'historique ne repart pas à zéro", () => {
   it("incrémente la dernière version connue", () => {
@@ -62,5 +62,54 @@ describe("chatErrorMessage — les messages du serveur deviennent visibles", () 
       const msg = chatErrorMessage(status, null);
       expect(msg).not.toMatch(/undefined|null|\[object|Error:|fetch|HTTP/i);
     }
+  });
+});
+
+describe("doitPoursuivreRecherche — rendre au modèle ce qu'il a cherché", () => {
+  const recherche = { name: OUTIL_RECHERCHE };
+  const modification = { name: "add_ligne" };
+
+  it("poursuit quand le tour ne contient que des recherches", () => {
+    expect(doitPoursuivreRecherche([recherche], 0, 2, true)).toBe(true);
+    expect(doitPoursuivreRecherche([recherche, recherche], 0, 2, true)).toBe(true);
+  });
+
+  it("s'arrête sur une réponse finale sans outil", () => {
+    expect(doitPoursuivreRecherche([], 0, 2, true)).toBe(false);
+  });
+
+  it("s'arrête dès qu'une modification est proposée", () => {
+    // Le modèle a tranché : c'est la modification qui compte, pas la recherche.
+    expect(doitPoursuivreRecherche([recherche, modification], 0, 2, true)).toBe(false);
+    expect(doitPoursuivreRecherche([modification], 0, 2, true)).toBe(false);
+  });
+
+  it("s'arrête au plafond de tours", () => {
+    expect(doitPoursuivreRecherche([recherche], 1, 2, true)).toBe(true);
+    expect(doitPoursuivreRecherche([recherche], 2, 2, true)).toBe(false);
+  });
+
+  it("s'arrête quand le temps manque, plutôt que d'être coupé en plein vol", () => {
+    expect(doitPoursuivreRecherche([recherche], 0, 2, false)).toBe(false);
+  });
+});
+
+describe("replyChat — jamais de bulle vide ni de promesse en l'air", () => {
+  it("garde le texte du modèle quand il y en a un", () => {
+    expect(replyChat("J'ai ajouté la cloison.", true, true)).toBe("J'ai ajouté la cloison.");
+  });
+
+  it("annonce la proposition quand une modification existe", () => {
+    expect(replyChat("", true, false)).toContain("Voici ce que je propose");
+  });
+
+  it("n'annonce PAS de proposition après une simple recherche", () => {
+    const msg = replyChat("", false, true);
+    expect(msg).not.toContain("Voici ce que je propose");
+    expect(msg).toContain("Précise la prestation");
+  });
+
+  it("ne rend jamais une bulle vide", () => {
+    expect(replyChat("   ", false, false).length).toBeGreaterThan(0);
   });
 });

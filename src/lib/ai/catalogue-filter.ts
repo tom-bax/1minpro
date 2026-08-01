@@ -31,7 +31,7 @@ const STOPWORDS = new Set([
 ]);
 
 /** Normalise (minuscule, sans accents) pour un matching robuste. */
-function normalize(s: string): string {
+export function normalize(s: string): string {
   return s
     .toLowerCase()
     .normalize("NFD")

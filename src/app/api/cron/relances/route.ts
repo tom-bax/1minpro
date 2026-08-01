@@ -7,7 +7,7 @@ import { sendDevisRelanceEmail } from "@/lib/email";
 import { buildShareUrl } from "@/lib/devis/share";
 import { getSiteOrigin } from "@/lib/url";
 import { verifyCronAuth } from "@/lib/cron-auth";
-import { peutContinuer } from "@/lib/cron/budget";
+import { peutContinuer } from "@/lib/budget-temps";
 
 // Envoi d'emails + service_role → runtime Node, pas l'edge.
 export const runtime = "nodejs";

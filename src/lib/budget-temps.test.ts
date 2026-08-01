@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { peutContinuer, tempsRestant, MARGE_COUPURE_MS } from "@/lib/cron/budget";
+import { peutContinuer, tempsRestant, MARGE_COUPURE_MS } from "@/lib/budget-temps";
 
 const MAX = 60; // secondes, comme la route de relance
 
