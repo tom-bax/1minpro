@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planWebhookUpdate } from "./webhook-plan";
+import { planWebhookUpdate, suiteWebhook } from "./webhook-plan";
 
 const T0 = "2026-07-28T10:00:00.000Z";
 const T1 = "2026-07-28T11:00:00.000Z";
@@ -155,5 +155,29 @@ describe("planWebhookUpdate — le chemin de l'argent, rendu testable", () => {
         })
       ).toEqual({ action: "ignorer_hors_sequence" });
     });
+  });
+});
+
+describe("suiteWebhook — rejouer ou accuser réception", () => {
+  it("fait rejouer Stripe sur une panne", () => {
+    // Le cas qui coûte de l'argent : répondre 200 sur une base injoignable
+    // faisait perdre l'activation d'un abonnement DÉJÀ payé, sans reprise.
+    expect(suiteWebhook("panne")).toBe("rejouer");
+  });
+
+  it("accuse réception d'un orphelin avéré", () => {
+    // Rejouer n'y changerait rien : aucun profil ne correspond. C'est une
+    // alerte à traiter à la main, pas une panne à retenter.
+    expect(suiteWebhook("aucun_profil")).toBe("accuser_reception");
+  });
+
+  it("accuse réception d'un événement traité", () => {
+    expect(suiteWebhook("traite")).toBe("accuser_reception");
+  });
+
+  it("ne fait rejouer QUE les pannes", () => {
+    const issues = ["traite", "panne", "aucun_profil"] as const;
+    const rejoues = issues.filter((i) => suiteWebhook(i) === "rejouer");
+    expect(rejoues).toEqual(["panne"]);
   });
 });
