@@ -16,6 +16,7 @@ import {
 import { auditMiseEnPage } from "./audit-mise-en-page.mjs";
 import { auditAccessibilite } from "./audit-accessibilite.mjs";
 import { parcoursDemo } from "./parcours-demo.mjs";
+import { auditEtatsPdf } from "./audit-etats-pdf.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -48,6 +49,26 @@ const PAGES_PUBLIQUES = [
   "/cgu",
   "/confidentialite",
 ];
+
+/**
+ * Pages d'ÉCHEC des routes PDF — mesurées comme les autres.
+ *
+ * Ces routes sont ouvertes par un lien du navigateur : quand elles refusent de
+ * produire le document, ce qu'elles rendent s'affiche en plein écran. Ce sont
+ * donc de vraies pages, avec un vrai risque de débordement — d'autant qu'elles
+ * sont AUTONOMES : elles n'héritent d'aucune remise à zéro du site, et l'une
+ * d'elles a déjà débordé de 10 px à 375 px faute de `box-sizing: border-box`.
+ *
+ * Aucune session ici : la route rend donc exactement la page qu'un artisan
+ * verrait après expiration. Un jeton inexistant rend celle destinée au client
+ * de l'artisan. Deux variantes réelles, sans rien simuler.
+ */
+const PAGES_ETAT = [
+  "/api/pdf/00000000-0000-0000-0000-000000000000",
+  "/api/public/devis/jeton-inexistant/pdf",
+];
+
+const PAGES_MESUREES = [...PAGES_PUBLIQUES, ...PAGES_ETAT];
 
 function lireArgument(nom) {
   const i = process.argv.indexOf(`--${nom}`);
@@ -222,8 +243,9 @@ async function main() {
   let echecs = 0;
 
   try {
-    echecs += await auditMiseEnPage(browser, serveur.base, PAGES_PUBLIQUES, VIEWPORTS_MOBILES);
-    echecs += await auditAccessibilite(browser, serveur.base, PAGES_PUBLIQUES);
+    echecs += await auditMiseEnPage(browser, serveur.base, PAGES_MESUREES, VIEWPORTS_MOBILES);
+    echecs += await auditAccessibilite(browser, serveur.base, PAGES_MESUREES);
+    echecs += await auditEtatsPdf(serveur.base);
     echecs += await parcoursDemo(browser, serveur.base);
   } finally {
     await browser.close();
