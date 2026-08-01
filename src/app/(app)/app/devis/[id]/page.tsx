@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/require-user";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Download, CheckCircle2, Send, XCircle, Clock } from "lucide-react";
@@ -39,14 +39,13 @@ export default async function DevisDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await requireUser();
 
   const { data: devis, error } = await supabase
     .from("devis")
     .select("*")
     .eq("id", id)
-    .eq("artisan_id", user!.id)
+    .eq("artisan_id", user.id)
     .maybeSingle();
 
   // Une lecture en échec affichait un 404 : l'artisan cliquait sur SON devis et
@@ -86,7 +85,7 @@ export default async function DevisDetailPage({
   const { data: profilFacturation } = await supabase
     .from("profiles")
     .select("acompte_pct, siret")
-    .eq("id", user!.id)
+    .eq("id", user.id)
     .single();
   const acomptePctDefault = profilFacturation?.acompte_pct ?? 30;
   // Le SIRET conditionne la génération du PDF. Le dire ICI, avant le clic :

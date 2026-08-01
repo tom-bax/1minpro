@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/require-user";
 import {
   planLabel,
   isActive,
@@ -27,18 +27,15 @@ export default async function AbonnementPage({
   searchParams: Promise<{ checkout?: string }>;
 }) {
   const { checkout } = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requireUser();
 
   // Compteur MENSUEL (aligné sur l'offre gratuite : 3 devis / mois calendaire).
   const now = new Date();
   const monthStartIso = currentMonthStartIso(now);
 
   const [{ data: profile }, { count }] = await Promise.all([
-    supabase.from("profiles").select("abonnement_status, subscription_period_end").eq("id", user!.id).single(),
-    supabase.from("devis").select("*", { count: "exact", head: true }).eq("artisan_id", user!.id).gte("created_at", monthStartIso),
+    supabase.from("profiles").select("abonnement_status, subscription_period_end").eq("id", user.id).single(),
+    supabase.from("devis").select("*", { count: "exact", head: true }).eq("artisan_id", user.id).gte("created_at", monthStartIso),
   ]);
 
   const status = profile?.abonnement_status ?? "trial";

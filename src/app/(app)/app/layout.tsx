@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Sidebar } from "@/components/app/sidebar";
 import { MobileNavigation } from "@/components/app/mobile-navigation";
 import { UserMenu } from "@/components/app/user-menu";
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/require-user";
 import { getOnboardingStatus } from "@/lib/onboarding-server";
 import "./app-theme.css";
 
@@ -12,15 +12,12 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requireUser();
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("raison_sociale, email_pro")
-    .eq("id", user!.id)
+    .eq("id", user.id)
     .single();
 
   const displayName =

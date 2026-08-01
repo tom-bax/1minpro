@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/require-user";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -21,13 +21,12 @@ const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secon
 };
 
 export default async function DevisPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await requireUser();
 
   const { data: devisList, error } = await supabase
     .from("devis")
     .select("id, numero, statut, total_ttc, total_ht, created_at, contenu")
-    .eq("artisan_id", user!.id)
+    .eq("artisan_id", user.id)
     .order("created_at", { ascending: false });
 
   // Un échec de chargement n'est pas un catalogue vide : ne jamais annoncer

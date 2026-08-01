@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/require-user";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -33,15 +33,12 @@ function formatDate(iso: string | null): string {
 }
 
 export default async function FacturesPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requireUser();
 
   const { data: factures, error } = await supabase
     .from("factures")
     .select("id, numero, type, statut, total_ttc, net_a_payer_ttc, emise_le, created_at")
-    .eq("artisan_id", user!.id)
+    .eq("artisan_id", user.id)
     .order("created_at", { ascending: false });
 
   // Une lecture qui échoue ne doit jamais s'afficher comme « aucune facture » :
