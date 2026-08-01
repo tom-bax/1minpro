@@ -35,6 +35,11 @@ les environnements), puis **redéployer**.
 > s'il manque — un événement qui ne correspondrait à aucun profil part dans
 > Sentry en `error`. **Si tu vois cette alerte, un artisan a payé sans être
 > activé** : c'est la seule qui justifie une intervention immédiate.
+>
+> Une **panne de base**, elle, ne produit plus cette alerte : elle fait répondre
+> 5xx, et Stripe rejoue l'événement de lui-même. Auparavant le code répondait
+> 200 dans ce cas — or un événement acquitté ne revient jamais, donc
+> l'activation était perdue pour de bon.
 
 > **Test → Live.** Avec des clés `sk_test_`, la prod tourne en mode test : idéal
 > pour valider le parcours (carte `4242 4242 4242 4242`), mais **aucun vrai
@@ -215,10 +220,22 @@ volume le justifie.
 - **Un paiement encaissé active l'abonnement**, même si le rattachement a raté
 - **Un artisan déjà abonné ne peut plus ouvrir un second paiement**
 - **Aucun message d'API brut** à l'écran, y compris à l'enregistrement du profil
+- **Une session expirée mène à l'écran de connexion**, plus à une page d'erreur
+- **L'import de grille dit ce qu'il n'a pas retenu** (lignes coupées, lignes sans prix)
+- **La recherche au catalogue du chat aboutit** — accents, pluriels et requêtes
+  multi-mots compris, et le nombre total de correspondances est annoncé au modèle
+- **Un profil illisible ne chiffre plus** à la place de l'artisan (marge, taux
+  horaire, métier, statut d'abonnement)
+- **La facturation ne peut plus facturer deux fois** même quand la lecture échoue
+- **Un avoir qui n'annule rien le dit**, au lieu d'afficher « avoir créé »
+- **Un paiement Stripe non appliqué est rejoué**, jamais acquitté en silence
+- **Le devis partagé n'arrive jamais anonyme** chez le client de l'artisan
+- **Les relances sont équitables et bornées** — plus vieux devis d'abord, reliquat annoncé
+- **L'échec d'un appel IA vient du code**, jamais d'une coupure de la plateforme
 
 ### Un fil rouge : une erreur n'est jamais un zéro
 
-Cinq des correctifs ci-dessus ferment la même faille de raisonnement. Avec
+La moitié des correctifs ci-dessus ferment la même faille de raisonnement. Avec
 l'API Supabase, `const { data } = await ...` met `data` à `null` **aussi bien**
 quand il n'y a rien à lire que quand la lecture a échoué ; idem pour `count`.
 Chaque `?? 0` ou `!data?.length` posé dessus transforme une panne passagère en
@@ -248,9 +265,42 @@ qu'une ligne a bien été touchée. Et conditionner l'écriture à l'état atten
 
 À garder comme réflexe côté lecture : **lire l'`error` avant d'interpréter
 l'absence de données**. Les fonctions pures `listState()`, `readCounters()`,
-`nextDevisSequence()`, `decideCatalogue()`, `nextVersionNumber()` et
-`messageValidation()` encodent ces règles et sont testées — s'appuyer dessus
-plutôt que de refaire le test à la main.
+`nextDevisSequence()`, `decideCatalogue()`, `decideProfil()`, `suiteWebhook()`,
+`nextVersionNumber()` et `messageValidation()` encodent ces règles et sont
+testées — s'appuyer dessus plutôt que de refaire le test à la main.
+
+Trois cas trouvés plus tard méritent d'être ajoutés, parce qu'ils touchent
+l'argent et qu'aucun n'était visible :
+
+- le **profil** était lu dans la même requête groupée que le catalogue, sans
+  que son erreur soit seulement déstructurée. Illisible, il donnait une marge
+  générique, un taux horaire faux, un devis signé « L'artisan » — et un abonné
+  **Pro rétrogradé à l'offre gratuite**, à qui on refuse son 4ᵉ devis du mois ;
+- la lecture des **factures déjà émises** désarmait le garde-fou comptable en
+  cas d'échec : un deuxième acompte passait, et un solde ne déduisait plus les
+  acomptes encaissés. La ligne « pas de double facturation » ci-dessus n'était
+  donc vraie que quand la base répondait ;
+- le **webhook Stripe** concluait « aucun profil correspondant » sur une panne
+  de lecture, **répondait 200**, et Stripe ne rejoue jamais un événement
+  acquitté : l'artisan était débité sans que son abonnement s'active, sans
+  rattrapage possible. Une panne se rejoue (5xx) ; un orphelin avéré s'acquitte.
+
+### Des garde-fous qui lisent le code source
+
+Certains de ces défauts **compilaient parfaitement** — aucun test unitaire ne
+pouvait les attraper, et l'assertion `!` servait précisément à faire taire
+l'avertissement qui les signalait. Quatre tests lisent donc les fichiers du
+dépôt et échouent si le motif revient :
+
+| Test | Ce qu'il interdit |
+|---|---|
+| `lib/supabase/require-user.test.ts` | `user!` ou `getUser()` à la main dans une page `(app)` |
+| `lib/messages-artisan.test.ts` | Jargon, nom de fournisseur ou de variable d'environnement dans un message affiché |
+| `lib/devis/pdf-routes.test.ts` | JSON d'erreur, absence de page brandée, `.single()` dans une route PDF |
+| `lib/ai/config.test.ts` | Un délai IA (reprises comprises) plus long que le `maxDuration` du segment |
+
+Chacun a été vérifié **en réintroduisant le défaut**, et celui sur le jargon a
+trouvé cinq cas qu'une relecture attentive avait manqués.
 
 ---
 
@@ -339,13 +389,24 @@ npm run verify:ui
 ```
 
 Démarre son propre serveur sur un port dédié, pilote un **vrai Chrome**, mesure,
-rend un verdict, sort en `1` au moindre défaut. Trois contrôles :
+rend un verdict, sort en `1` au moindre défaut. Quatre contrôles :
 
 | | ce qui fait échouer |
 |---|---|
-| **Mise en page** — 7 pages × 375 et 390 px | scroll horizontal ; élément hors écran sans conteneur défilable ; contenu rogné sans recours ; cible tactile sous 24 px **qui ne bénéficie pas** de l'exception d'espacement de WCAG 2.5.8 |
+| **Mise en page** — 9 pages × 375 et 390 px | scroll horizontal ; élément hors écran sans conteneur défilable ; contenu rogné sans recours ; cible tactile sous 24 px **qui ne bénéficie pas** de l'exception d'espacement de WCAG 2.5.8 |
 | **Accessibilité** — axe-core, A + AA | toute violation, sauf le contraste sur un élément `aria-hidden` (décoratif) |
+| **Pages d'échec des routes PDF** — contenu | un corps JSON au lieu d'une page, un titre absent, aucune suite proposée à l'artisan — ou un lien vers l'espace pro proposé à son client |
 | **Parcours `/demo`** de bout en bout | une étape qui casse, un débordement en cours de route, un devis rogné, une erreur console |
+
+Les deux pages ajoutées aux sept publiques sont les **écrans d'échec des routes
+PDF**, atteignables sans session ni jeton valide : ce sont de vraies pages,
+affichées en plein écran, et **autonomes** — elles n'héritent d'aucune remise à
+zéro du site, ce qui avait déjà produit un débordement de 10 px à 375 px.
+
+Le contrôle de contenu existe parce que les deux premiers sont aveugles ici : un
+corps `{"error":"Non authentifié"}` ne déborde pas, n'a aucun contraste
+insuffisant et aucune cible tactile. **La régression qu'on veut empêcher est
+exactement celle qu'ils ne peuvent pas voir.**
 
 Aucun test unitaire ne voit ces défauts : un tableau peut être rogné, un bouton
 hors écran, un contraste illisible, sans qu'une seule assertion bouge. **Tous**
