@@ -13,6 +13,7 @@ import { assessFactureEmission } from "@/lib/facturation/emission-guard";
 import type { FactureContenu } from "@/lib/facturation/types";
 import type { DevisContenu } from "@/types/devis";
 import { reportLoadError } from "@/lib/list-state";
+import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 
 const EmitSchema = z.object({
   devisId: z.string().uuid("Identifiant de devis invalide."),
@@ -44,7 +45,7 @@ export async function emettreFacture(raw: EmitInput): Promise<EmitResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Non authentifié." };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   // Devis : appartenance (RLS + filtre explicite) et statut « accepté ».
   const { data: devis, error: devisError } = await supabase
@@ -168,7 +169,7 @@ export async function creerAvoir(raw: AvoirInput): Promise<EmitResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Non authentifié." };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   const { data: facture, error: factureError } = await supabase
     .from("factures")

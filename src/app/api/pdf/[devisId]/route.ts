@@ -17,7 +17,16 @@ export async function GET(
 
   // Auth
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return Response.json({ error: "Non authentifié" }, { status: 401 });
+  // Cette route est ouverte par un LIEN du navigateur : un JSON d'erreur
+  // s'afficherait tel quel dans l'onglet de l'artisan. On rend la même page
+  // brandée que les autres blocages PDF.
+  if (!user) {
+    return pdfBlockedResponse({
+      titre: "Ta session a expiré",
+      message: "Reconnecte-toi pour ouvrir ce devis en PDF — rien n'est perdu.",
+      lien: { href: "/login", label: "Me reconnecter" },
+    });
+  }
 
   // Récupérer le devis (RLS garantit que l'artisan ne voit que les siens)
   const { data: devis, error: devisErr } = await supabase
@@ -26,7 +35,13 @@ export async function GET(
     .eq("id", devisId)
     .single();
 
-  if (devisErr || !devis) return Response.json({ error: "Devis introuvable" }, { status: 404 });
+  if (devisErr || !devis) {
+    return pdfBlockedResponse({
+      titre: "Ce devis est introuvable",
+      message: "Il a peut-être été supprimé. Reviens à ta liste de devis pour vérifier.",
+      lien: { href: "/app/devis", label: "Voir mes devis" },
+    });
+  }
 
   // Récupérer profil artisan
   const { data: profile } = await supabase

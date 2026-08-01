@@ -21,7 +21,14 @@ export async function GET(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return Response.json({ error: "Non authentifié" }, { status: 401 });
+  // Ouverte par un lien du navigateur : un JSON d'erreur s'afficherait tel quel.
+  if (!user) {
+    return pdfBlockedResponse({
+      titre: "Ta session a expiré",
+      message: "Reconnecte-toi pour ouvrir cette facture en PDF — rien n'est perdu.",
+      lien: { href: "/login", label: "Me reconnecter" },
+    });
+  }
 
   // RLS + filtre explicite : l'artisan ne voit que ses factures.
   const { data: facture, error } = await supabase

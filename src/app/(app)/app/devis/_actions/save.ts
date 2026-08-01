@@ -13,6 +13,7 @@ import {
   interpretRpcNumero,
 } from "@/lib/devis/numerotation";
 import { reportLoadError } from "@/lib/list-state";
+import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 
 /** Métadonnées d'origine du devis, pour le calibrage « TES prix ». */
 export type SaveDevisMeta = {
@@ -31,7 +32,7 @@ export async function saveDevis(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { success: false, error: "Non authentifié" };
+    return { success: false, error: SESSION_EXPIREE };
   }
 
   // Numérotation : DEV-AAAA-NNN (séquentiel par artisan).

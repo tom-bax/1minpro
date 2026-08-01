@@ -13,6 +13,7 @@ import { getSiteOrigin } from "@/lib/url";
 import { reportLoadError } from "@/lib/list-state";
 import { sendDevisShareEmail } from "@/lib/email";
 import type { DevisContenu } from "@/types/devis";
+import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 
 const ShareInputSchema = z.object({
   devisId: z.string().uuid("Identifiant de devis invalide."),
@@ -48,7 +49,7 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) {
-    return { success: false, error: "Non authentifié." };
+    return { success: false, error: SESSION_EXPIREE };
   }
 
   // RLS garantit que l'artisan n'accède qu'à ses propres devis.

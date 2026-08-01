@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { AI_MODEL, AI_MAX_TOKENS, AI_TIMEOUT_MS } from "@/lib/ai/config";
+import { SESSION_EXPIREE, IA_INDISPONIBLE } from "@/lib/messages-artisan";
 import {
   IMPORT_PRESTATIONS_TOOL_SCHEMA,
   ParsedPrestationSchema,
@@ -42,7 +43,7 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-  if (authError || !user) return { success: false, error: "Non authentifié" };
+  if (authError || !user) return { success: false, error: SESSION_EXPIREE };
 
   const clean = (text ?? "").trim();
   if (clean.length < IMPORT_TEXT_MIN) {
@@ -59,7 +60,9 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return { success: false, error: "Import IA indisponible (clé Anthropic non configurée)." };
+    // Ne nomme ni le fournisseur ni la variable manquante : l'artisan n'a
+    // aucune prise dessus, et c'est à nous de le savoir, pas à lui.
+    return { success: false, error: IA_INDISPONIBLE };
   }
 
   const { data: profile } = await supabase
@@ -170,7 +173,7 @@ export async function saveParsedPrestations(
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-  if (authError || !user) return { success: false, error: "Non authentifié" };
+  if (authError || !user) return { success: false, error: SESSION_EXPIREE };
 
   const parsed = SaveSchema.safeParse({ prestations });
   if (!parsed.success) {

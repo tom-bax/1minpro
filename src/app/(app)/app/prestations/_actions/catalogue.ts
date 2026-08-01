@@ -6,6 +6,7 @@ import { z } from "zod";
 import { UNITES } from "@/types/devis";
 import { messageValidation, ECHEC_ENREGISTREMENT } from "@/lib/forms/champs";
 import { reportLoadError } from "@/lib/list-state";
+import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 
 /**
  * Une écriture qui ne touche AUCUNE ligne n'est pas une erreur pour Postgres.
@@ -38,7 +39,7 @@ async function getAuthUser() {
 
 export async function createPrestation(formData: FormData): Promise<ActionResult> {
   const { supabase, user } = await getAuthUser();
-  if (!user) return { success: false, error: "Non authentifié" };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   const parsed = PrestationFormSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -68,7 +69,7 @@ export async function createPrestation(formData: FormData): Promise<ActionResult
 
 export async function updatePrestation(id: string, formData: FormData): Promise<ActionResult> {
   const { supabase, user } = await getAuthUser();
-  if (!user) return { success: false, error: "Non authentifié" };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   const parsed = PrestationFormSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -103,7 +104,7 @@ export async function updatePrestation(id: string, formData: FormData): Promise<
 
 export async function togglePrestationActif(id: string, actif: boolean): Promise<ActionResult> {
   const { supabase, user } = await getAuthUser();
-  if (!user) return { success: false, error: "Non authentifié" };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   const { data: touchees, error } = await supabase
     .from("prestations_catalogue")
@@ -126,7 +127,7 @@ export async function togglePrestationActif(id: string, actif: boolean): Promise
 
 export async function deletePrestation(id: string): Promise<ActionResult> {
   const { supabase, user } = await getAuthUser();
-  if (!user) return { success: false, error: "Non authentifié" };
+  if (!user) return { success: false, error: SESSION_EXPIREE };
 
   const { data: touchees, error } = await supabase
     .from("prestations_catalogue")

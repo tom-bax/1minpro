@@ -11,6 +11,7 @@ import { checkRateLimit } from "@/lib/ratelimit";
 import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
 import { rechercherPrestations, formatterResultatRecherche } from "@/lib/ai/chat/recherche-catalogue";
 import { peutContinuer } from "@/lib/budget-temps";
+import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 import { computeDiff, applyToolOps } from "@/lib/ai/chat/diff-engine";
 import { buildSystemPromptChatbot } from "@/lib/ai/prompts";
 import { determineTvaRate } from "@/lib/tva/rules";
@@ -82,7 +83,7 @@ export async function POST(
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
 
   // Rate limit : le chat consomme des appels Anthropic → même budget IA que la
   // génération (20 / 24h glissantes par artisan). Protège contre l'abus/coût.
