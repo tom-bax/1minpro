@@ -69,3 +69,33 @@ export function planWebhookUpdate(params: {
 
   return { action: "orphelin" };
 }
+
+/** Ce qui a empêché d'appliquer l'événement — ou le fait qu'il l'a été. */
+export type IssueWebhook =
+  /** Événement appliqué (ou volontairement ignoré car hors séquence). */
+  | "traite"
+  /** Base injoignable en lecture ou en écriture — panne, donc passagère. */
+  | "panne"
+  /** Lecture réussie, mais aucun profil ne correspond à ce client Stripe. */
+  | "aucun_profil";
+
+/** Réponse à faire à Stripe, qui décide s'il rejoue l'événement ou non. */
+export type SuiteWebhook = "accuser_reception" | "rejouer";
+
+/**
+ * Faut-il laisser Stripe rejouer l'événement ? — **règle pure et testable**.
+ *
+ * Elle était implicite, et jouée à l'envers sur le seul chemin qui touche à
+ * l'argent : sur une panne de lecture, le code concluait « aucun profil
+ * correspondant », répondait 200, et Stripe ne rejouait JAMAIS. L'artisan était
+ * débité et son abonnement ne s'activait pas — définitivement, sans que rien ne
+ * puisse rattraper.
+ *
+ * Une panne est passagère : c'est exactement ce que le mécanisme de reprise de
+ * Stripe existe pour absorber. Un orphelin avéré, lui, ne se répare pas en
+ * réessayant — le rejouer indéfiniment noierait l'alerte qui, elle, demande une
+ * intervention.
+ */
+export function suiteWebhook(issue: IssueWebhook): SuiteWebhook {
+  return issue === "panne" ? "rejouer" : "accuser_reception";
+}

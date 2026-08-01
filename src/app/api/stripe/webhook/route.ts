@@ -5,7 +5,7 @@ import { getStripe } from "@/lib/billing/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapStripeStatus } from "@/lib/billing/subscription";
 import { eventCreatedIso } from "@/lib/billing/webhook-ordering";
-import { planWebhookUpdate } from "@/lib/billing/webhook-plan";
+import { planWebhookUpdate, suiteWebhook, type IssueWebhook } from "@/lib/billing/webhook-plan";
 
 // Stripe SDK nécessite le runtime Node (signature + crypto), pas l'edge.
 export const runtime = "nodejs";
@@ -48,6 +48,16 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient();
 
+  /**
+   * Réponse à Stripe, dérivée de la règle pure : elle seule décide si
+   * l'événement doit être rejoué. Un 200 est définitif — l'événement ne
+   * reviendra jamais.
+   */
+  const reponseStripe = (issue: IssueWebhook) =>
+    suiteWebhook(issue) === "rejouer"
+      ? Response.json({ error: "Erreur de traitement" }, { status: 500 })
+      : Response.json({ received: true });
+
   // Horodatage de l'ÉVÉNEMENT (pas de traitement) : seul l'ordre côté Stripe fait foi.
   const eventIso = eventCreatedIso(event.created);
 
@@ -66,22 +76,30 @@ export async function POST(req: NextRequest) {
      * l'artisan a payé et son abonnement ne s'active JAMAIS.
      */
     fallbackUserId?: string | null
-  ) {
-    const { data: parCustomer } = await admin
+  ): Promise<IssueWebhook> {
+    const parCustomerRead = await admin
       .from("profiles")
       .select("id, subscription_updated_at")
       .eq("stripe_customer_id", customerId)
       .maybeSingle();
+    // Une lecture EN ÉCHEC devenait « aucun profil » : on concluait à un
+    // événement orphelin, on répondait 200, et Stripe ne rejouait JAMAIS.
+    // L'artisan est débité et son abonnement ne s'active pas — définitivement.
+    // Lever ici fait répondre 5xx, et Stripe rejoue avec son propre backoff :
+    // c'est exactement le mécanisme prévu pour une panne passagère.
+    if (parCustomerRead.error) throw new Error(`lecture profil par customer: ${parCustomerRead.error.message}`);
+    const parCustomer = parCustomerRead.data;
 
     // On ne cherche par identifiant que si le client Stripe n'a rien donné.
     let parUserId = null as { id: string; subscription_updated_at: string | null } | null;
     if (!parCustomer && fallbackUserId) {
-      const { data } = await admin
+      const parUserIdRead = await admin
         .from("profiles")
         .select("id, subscription_updated_at")
         .eq("id", fallbackUserId)
         .maybeSingle();
-      parUserId = data;
+      if (parUserIdRead.error) throw new Error(`lecture profil par identifiant: ${parUserIdRead.error.message}`);
+      parUserId = parUserIdRead.data;
     }
 
     // Décision isolée et testée (lib/billing/webhook-plan) : c'est le seul
@@ -94,12 +112,12 @@ export async function POST(req: NextRequest) {
         tags: { feature: "stripe_webhook", kind: "orphan_event" },
         extra: { customerId, eventType: event.type, fallbackUserId },
       });
-      return;
+      return "aucun_profil";
     }
 
     if (plan.action === "ignorer_hors_sequence") {
       console.warn(`[stripe webhook] ${event.type} ignoré (hors séquence : ${eventIso})`);
-      return;
+      return "traite";
     }
 
     if (plan.action === "rattacher_puis_appliquer") {
@@ -116,7 +134,10 @@ export async function POST(req: NextRequest) {
           tags: { feature: "stripe_webhook", kind: "backfill_failed" },
           extra: { customerId, userId: plan.userId, eventType: event.type },
         });
-        return;
+        // Renoncer ici perdait l'activation pour de bon : c'est le seul
+        // événement qui porte l'identifiant de l'artisan. On laisse Stripe
+        // rejouer plutôt que d'accuser réception d'un paiement non appliqué.
+        throw new Error(`rattachement du client Stripe: ${rattachError.message}`);
       }
 
       Sentry.captureMessage("[stripe] client rattaché via client_reference_id", {
@@ -139,21 +160,31 @@ export async function POST(req: NextRequest) {
         tags: { feature: "stripe_webhook", kind: "update_failed" },
         extra: { customerId, eventType: event.type },
       });
-      return;
+      // Même raison : accuser réception d'un événement qu'on n'a pas appliqué
+      // revient à jeter un paiement encaissé.
+      throw new Error(`mise à jour du profil: ${error.message}`);
     }
 
     // Mettre à jour ZÉRO ligne n'est pas une erreur pour Postgres : sans ce
     // contrôle, un paiement encaissé qui ne correspond à aucun profil passait
     // totalement inaperçu. C'est l'incident qu'on ne peut pas se permettre de
     // perdre — l'artisan est débité et n'a rien.
+    // La lecture a réussi et aucune ligne n'a bougé : orphelin avéré. Rejouer
+    // n'y changerait rien (cf. `suiteWebhook`), et noierait l'alerte qui, elle,
+    // demande une intervention.
     if (!touched || touched.length === 0) {
       Sentry.captureMessage("[stripe] événement sans profil correspondant", {
         level: "error",
         tags: { feature: "stripe_webhook", kind: "orphan_event" },
         extra: { customerId, eventType: event.type, fallbackUserId },
       });
+      return "aucun_profil";
     }
+
+    return "traite";
   }
+
+  let issue: IssueWebhook = "traite";
 
   try {
     switch (event.type) {
@@ -163,7 +194,7 @@ export async function POST(req: NextRequest) {
         const subscriptionId = session.subscription as string | null;
         if (customerId && subscriptionId) {
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
-          await updateByCustomer(
+          issue = await updateByCustomer(
             customerId,
             {
               abonnement_status: mapStripeStatus(sub.status),
@@ -181,7 +212,7 @@ export async function POST(req: NextRequest) {
       case "customer.subscription.created":
       case "customer.subscription.updated": {
         const sub = event.data.object as Stripe.Subscription;
-        await updateByCustomer(sub.customer as string, {
+        issue = await updateByCustomer(sub.customer as string, {
           abonnement_status: mapStripeStatus(sub.status),
           stripe_subscription_id: sub.id,
           subscription_period_end: getPeriodEndIso(sub),
@@ -191,7 +222,7 @@ export async function POST(req: NextRequest) {
 
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
-        await updateByCustomer(sub.customer as string, {
+        issue = await updateByCustomer(sub.customer as string, {
           abonnement_status: "canceled",
           stripe_subscription_id: null,
           subscription_period_end: getPeriodEndIso(sub),
@@ -202,7 +233,7 @@ export async function POST(req: NextRequest) {
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
         if (invoice.customer) {
-          await updateByCustomer(invoice.customer as string, { abonnement_status: "past_due" });
+          issue = await updateByCustomer(invoice.customer as string, { abonnement_status: "past_due" });
         }
         break;
       }
@@ -213,8 +244,16 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     console.error(`[stripe webhook] erreur traitement ${event.type}:`, err);
-    return Response.json({ error: "Erreur de traitement" }, { status: 500 });
+    Sentry.captureException(err, {
+      tags: { feature: "stripe_webhook", kind: "traitement" },
+      extra: { eventType: event.type },
+    });
+    // Toute exception qui remonte ici est une panne (lecture, écriture, appel
+    // Stripe). `suiteWebhook` la traduit en 5xx : Stripe rejoue. C'est la seule
+    // reprise possible sur ce chemin — une fois l'événement acquitté, il ne
+    // revient jamais, et un abonnement payé resterait inactif pour toujours.
+    return reponseStripe("panne");
   }
 
-  return Response.json({ received: true });
+  return reponseStripe(issue);
 }
