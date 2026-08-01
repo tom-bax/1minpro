@@ -29,10 +29,17 @@ export const AI_MAX_TOKENS = {
  *
  * Valeurs calibrées sur l'usage réel : une génération avec photos (vision) est
  * la plus longue ; un tour de chat et un import sont nettement plus courts.
+ *
+ * TOUTES doivent rester sous `MAX_DURATION_SECONDES` — le plafond de la fonction
+ * serverless — marge de rendu comprise. `generateDevis` valait 90 s alors
+ * qu'aucune fonction ne vit aussi longtemps : la plateforme coupait AVANT que le
+ * code ait pu rendre son message, et l'artisan recevait une erreur
+ * d'infrastructure au lieu d'une explication. `config.test.ts` verrouille
+ * désormais cet invariant.
  */
 export const AI_TIMEOUT_MS = {
   /** Génération d'un devis, photos comprises. */
-  generateDevis: 90_000,
+  generateDevis: 50_000,
   /** Tour de chat de modification. */
   chatDevis: 45_000,
   /** Import d'une grille tarifaire. */
@@ -42,12 +49,36 @@ export const AI_TIMEOUT_MS = {
 } as const;
 
 /**
+ * Durée maximale déclarée par les segments qui hébergent un appel IA.
+ *
+ * 60 s est le plafond garanti par TOUS les plans Vercel : le choisir rend le
+ * comportement identique quel que soit le plan, plutôt que dépendant d'un défaut
+ * de plateforme invisible depuis le code. Chaque page/route concernée en fait
+ * son `export const maxDuration`.
+ *
+ * Relever cette valeur suppose de vérifier d'abord ce que le plan autorise — et
+ * de relever `AI_TIMEOUT_MS` en même temps, jamais l'un sans l'autre.
+ */
+export const MAX_DURATION_SECONDES = 60;
+
+/** Marge laissée au code pour rendre sa réponse après un appel IA au maximum. */
+export const MARGE_RENDU_MS = 5_000;
+
+/**
  * Nouvelles tentatives automatiques du SDK sur erreur réseau ou 5xx.
  *
- * Une seule : au-delà, l'attente cumulée devient perceptible pour l'artisan et
- * le coût double sans garantie de succès.
+ * **Zéro** — et ce n'est pas un renoncement, c'est une contrainte arithmétique.
+ * Le SDK réessaie APRÈS le délai écoulé : une reprise double le budget réel
+ * (`délai × (1 + reprises)`). Avec une fonction plafonnée à 60 s, une reprise
+ * imposerait des délais de 27 s par tentative — trop court pour une génération
+ * avec photos. Et une reprise silencieuse qui dépasse le plafond ne donne pas
+ * une seconde chance : elle transforme un message d'erreur lisible en coupure
+ * brute de la plateforme, après le double de l'attente.
+ *
+ * Ce qu'on perd est repris par le produit : l'artisan est explicitement invité à
+ * réessayer, et son brouillon est conservé. Il choisit, plutôt que d'attendre.
  */
-export const AI_MAX_RETRIES = 1;
+export const AI_MAX_RETRIES = 0;
 
 /** Nombre max de messages d'historique renvoyés au chat (garde-fou coût). */
 export const AI_CHAT_MAX_HISTORY = 20;
