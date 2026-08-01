@@ -6,6 +6,7 @@ import {
   parsePriceFr,
   normalizeUnite,
   resolveImportedPrestations,
+  messagePertesImport,
   MAX_IMPORT_PRESTATIONS,
 } from "@/lib/ai/import-prestations";
 
@@ -147,11 +148,64 @@ describe("resolveImportedPrestations — pipeline complet (hors extraction modè
     expect(prestations[4].prix_mo_unitaire_ht).toBeNull(); // « sur devis » → null
   });
 
-  it("plafonne à MAX_IMPORT_PRESTATIONS", () => {
+  it("plafonne à MAX_IMPORT_PRESTATIONS et COMPTE les lignes coupées", () => {
     const raw = Array.from({ length: MAX_IMPORT_PRESTATIONS + 5 }, (_, i) => ({
       nom: `P${i}`,
       unite: "u",
     }));
-    expect(resolveImportedPrestations(raw).prestations).toHaveLength(MAX_IMPORT_PRESTATIONS);
+    const { prestations, dropped, tronques } = resolveImportedPrestations(raw);
+
+    expect(prestations).toHaveLength(MAX_IMPORT_PRESTATIONS);
+    // Le plafond n'est pas une invalidité : ces lignes-là étaient bonnes.
+    expect(dropped).toBe(0);
+    expect(tronques).toBe(5);
+  });
+
+  it("ne compte aucune troncature sous le plafond", () => {
+    const { tronques } = resolveImportedPrestations([{ nom: "Cloison", unite: "m²" }]);
+    expect(tronques).toBe(0);
+  });
+
+  it("distingue lignes coupées et lignes invalides quand les deux surviennent", () => {
+    const raw = [
+      ...Array.from({ length: MAX_IMPORT_PRESTATIONS }, (_, i) => ({ nom: `P${i}`, unite: "u" })),
+      { nom: "", unite: "u" }, // invalide, MAIS au-delà du plafond → compté comme tronqué
+    ];
+    // Le plafond s'applique AVANT la validation : la ligne vide n'est jamais examinée.
+    const { prestations, dropped, tronques } = resolveImportedPrestations(raw);
+    expect(prestations).toHaveLength(MAX_IMPORT_PRESTATIONS);
+    expect(dropped).toBe(0);
+    expect(tronques).toBe(1);
+  });
+});
+
+describe("messagePertesImport — ce qu'on dit à l'artisan", () => {
+  it("ne dit rien quand rien n'a été perdu", () => {
+    expect(messagePertesImport(12, 0, 0)).toBeNull();
+  });
+
+  it("explique la troncature avec le total collé et le geste à faire", () => {
+    const msg = messagePertesImport(MAX_IMPORT_PRESTATIONS, 0, 30);
+    expect(msg).toContain(`${MAX_IMPORT_PRESTATIONS} prestations retenues sur ${MAX_IMPORT_PRESTATIONS + 30}`);
+    expect(msg).toContain("Recolle la suite");
+    // Une troncature n'est pas un prix manquant : ne pas envoyer chercher un montant.
+    expect(msg).not.toContain("montant");
+  });
+
+  it("accorde au singulier pour une seule ligne sans prix", () => {
+    const msg = messagePertesImport(5, 1, 0);
+    expect(msg).toContain("1 ligne sans prix exploitable a été ignorée");
+    expect(msg).not.toContain("lignes");
+  });
+
+  it("accorde au pluriel au-delà d'une ligne", () => {
+    expect(messagePertesImport(5, 3, 0)).toContain("3 lignes sans prix exploitable ont été ignorées");
+  });
+
+  it("cumule les deux causes sans les confondre", () => {
+    const msg = messagePertesImport(MAX_IMPORT_PRESTATIONS, 2, 8)!;
+    expect(msg).toContain(`sur ${MAX_IMPORT_PRESTATIONS + 10}`); // total collé = retenues + ignorées + coupées
+    expect(msg).toContain("Recolle la suite");
+    expect(msg).toContain("2 lignes sans prix exploitable");
   });
 });

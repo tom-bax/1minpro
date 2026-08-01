@@ -112,9 +112,22 @@ export const RawParsedPrestationsSchema = z.object({
  */
 export function resolveImportedPrestations(rawItems: unknown[]): {
   prestations: ParsedPrestation[];
+  /** Lignes écartées parce qu'inexploitables (nom absent, unité non reconnue…). */
   dropped: number;
+  /**
+   * Lignes coupées par le plafond `MAX_IMPORT_PRESTATIONS`.
+   *
+   * Elles étaient jusqu'ici jetées SANS ÊTRE COMPTÉES : `dropped` ne recensait
+   * que les lignes invalides. Un artisan qui collait 90 prestations en voyait
+   * 60, sans le moindre signe que les 30 autres avaient disparu — puis se
+   * demandait pourquoi l'IA chiffrait certains postes hors de ses prix. Sur le
+   * cœur de la promesse (« TES prix »), c'est la perte qu'on peut le moins se
+   * permettre de taire.
+   */
+  tronques: number;
 } {
   let dropped = 0;
+  const tronques = Math.max(0, rawItems.length - MAX_IMPORT_PRESTATIONS);
   const prestations: ParsedPrestation[] = [];
   for (const item of rawItems.slice(0, MAX_IMPORT_PRESTATIONS)) {
     const r = RawParsedPrestationSchema.safeParse(item);
@@ -131,7 +144,37 @@ export function resolveImportedPrestations(rawItems: unknown[]): {
       temps_minutes_par_unite: p.temps_minutes_par_unite ?? null,
     });
   }
-  return { prestations, dropped };
+  return { prestations, dropped, tronques };
+}
+
+/**
+ * Ce qu'il faut dire à l'artisan quand l'import n'a pas tout retenu — **pur**.
+ *
+ * Deux pertes possibles, deux causes, deux gestes différents : recoller la
+ * suite de la grille, ou vérifier les lignes sans montant. Un message qui les
+ * mélangerait ne servirait à rien.
+ */
+export function messagePertesImport(
+  retenues: number,
+  dropped: number,
+  tronques: number
+): string | null {
+  const parts: string[] = [];
+
+  if (tronques > 0) {
+    parts.push(
+      `${retenues} prestations retenues sur ${retenues + dropped + tronques} : l'import en ` +
+        `traite ${MAX_IMPORT_PRESTATIONS} à la fois. Recolle la suite de ta grille pour ajouter le reste.`
+    );
+  }
+  if (dropped > 0) {
+    parts.push(
+      `${dropped} ligne${dropped > 1 ? "s" : ""} sans prix exploitable ` +
+        `${dropped > 1 ? "ont" : "a"} été ignorée${dropped > 1 ? "s" : ""} — vérifie qu'un montant y figure.`
+    );
+  }
+
+  return parts.length ? parts.join(" ") : null;
 }
 
 /** Schéma d'entrée de l'outil Anthropic `import_prestations` (tool_use forcé). */
