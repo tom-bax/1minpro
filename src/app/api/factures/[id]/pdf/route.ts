@@ -8,6 +8,7 @@ import type { FactureContenu, FactureType } from "@/lib/facturation/types";
 import type { FactureArtisanInfo } from "@/components/pdf/FacturePDF";
 import { assessPdfReadiness } from "@/lib/devis/pdf-readiness";
 import { pdfBlockedResponse } from "@/lib/devis/pdf-blocked-page";
+import { decideProfil, PROFIL_INDISPONIBLE } from "@/lib/profil/lecture";
 
 export const runtime = "nodejs";
 
@@ -36,16 +37,44 @@ export async function GET(
     .select("id, numero, type, contenu, emise_le, net_a_payer_ttc, artisan_id, client_id")
     .eq("id", id)
     .eq("artisan_id", user.id)
-    .single();
-  if (error || !facture) return Response.json({ error: "Facture introuvable" }, { status: 404 });
+    // Distinguer « facture absente » de « registre illisible » : sur un
+    // document comptable, annoncer une annulation qui n'a pas eu lieu est pire
+    // que de dire qu'on ne sait pas.
+    .maybeSingle();
+  if (error) {
+    return pdfBlockedResponse({
+      titre: "Facture momentanément indisponible",
+      message: "Ta facture n'a pas pu être chargée. Elle n'a pas bougé — réessaie dans un moment.",
+      lien: { href: "/app/factures", label: "Revenir aux factures" },
+    });
+  }
+  if (!facture) {
+    return pdfBlockedResponse({
+      titre: "Cette facture est introuvable",
+      message: "Elle a peut-être été annulée. Reviens à tes factures pour vérifier.",
+      lien: { href: "/app/factures", label: "Voir mes factures" },
+    });
+  }
 
-  const { data: profile } = await supabase
+  const profilRead = await supabase
     .from("profiles")
     .select(
       "raison_sociale, siret, adresse_complete, telephone, email_pro, tva_intra, assurance_decennale, mediateur_nom, mediateur_url, delai_paiement_jours"
     )
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
+
+  // Un profil illisible n'est pas un profil sans SIRET : l'artisan qui a rempli
+  // son entreprise se voyait réclamer une information déjà fournie, au moment
+  // précis où il essaie d'envoyer son devis.
+  if (decideProfil(profilRead) === "refus") {
+    return pdfBlockedResponse({
+      titre: "Tes informations n'ont pas pu être chargées",
+      message: PROFIL_INDISPONIBLE,
+      lien: null,
+    });
+  }
+  const profile = profilRead.data;
 
   // Même garde-fou que le PDF de devis — message centralisé, une seule source.
   if (!profile?.siret) {
@@ -58,9 +87,21 @@ export async function GET(
     );
   }
 
-  const clientData = facture.client_id
-    ? (await supabase.from("clients").select("nom, adresse").eq("id", facture.client_id).single()).data
+  // Un client qu'on n'a pas pu LIRE n'est pas un facture sans client. Avec
+  // `.data` seul, l'échec de lecture produisait une facture adressée à
+  // « Client », sans adresse — envoyé au vrai client. On ne génère pas.
+  const clientRead = facture.client_id
+    ? await supabase.from("clients").select("nom, adresse").eq("id", facture.client_id).maybeSingle()
     : null;
+  if (clientRead?.error) {
+    return pdfBlockedResponse({
+      titre: "Coordonnées client indisponibles",
+      message:
+        "Les coordonnées de ton client n'ont pas pu être chargées. Une facture doit porter le nom de son destinataire — réessaie dans un moment.",
+      lien: { href: "/app/factures", label: "Revenir aux factures" },
+    });
+  }
+  const clientData = clientRead?.data ?? null;
 
   const contenu = facture.contenu as unknown as FactureContenu;
   const decennale = profile.assurance_decennale as { assureur?: string; numero_contrat?: string } | null;

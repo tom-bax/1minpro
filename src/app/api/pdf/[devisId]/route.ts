@@ -7,6 +7,7 @@ import type { DevisContenu } from "@/types/devis";
 import type { ArtisanInfo } from "@/components/pdf/DevisPDF";
 import { assessPdfReadiness } from "@/lib/devis/pdf-readiness";
 import { pdfBlockedResponse } from "@/lib/devis/pdf-blocked-page";
+import { decideProfil, PROFIL_INDISPONIBLE } from "@/lib/profil/lecture";
 
 export async function GET(
   _req: NextRequest,
@@ -33,9 +34,19 @@ export async function GET(
     .from("devis")
     .select("id, numero, contenu, created_at, artisan_id, client_id")
     .eq("id", devisId)
-    .single();
+    // `.single()` rend une erreur quand il n'y a AUCUNE ligne : « devis
+    // supprimé » et « base injoignable » devenaient indiscernables, et on
+    // annonçait une suppression qui n'avait pas eu lieu.
+    .maybeSingle();
 
-  if (devisErr || !devis) {
+  if (devisErr) {
+    return pdfBlockedResponse({
+      titre: "Devis momentanément indisponible",
+      message: "Ton devis n'a pas pu être chargé. Il n'a pas bougé — réessaie dans un moment.",
+      lien: { href: `/app/devis/${devisId}`, label: "Revenir au devis" },
+    });
+  }
+  if (!devis) {
     return pdfBlockedResponse({
       titre: "Ce devis est introuvable",
       message: "Il a peut-être été supprimé. Reviens à ta liste de devis pour vérifier.",
@@ -44,11 +55,23 @@ export async function GET(
   }
 
   // Récupérer profil artisan
-  const { data: profile } = await supabase
+  const profilRead = await supabase
     .from("profiles")
     .select("raison_sociale, siret, adresse_complete, telephone, email_pro, assurance_decennale, certifications, mediateur_nom, mediateur_url, acompte_pct, delai_paiement_jours")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
+
+  // Un profil illisible n'est pas un profil sans SIRET : l'artisan qui a rempli
+  // son entreprise se voyait réclamer une information déjà fournie, au moment
+  // précis où il essaie d'envoyer son devis.
+  if (decideProfil(profilRead) === "refus") {
+    return pdfBlockedResponse({
+      titre: "Tes informations n'ont pas pu être chargées",
+      message: PROFIL_INDISPONIBLE,
+      lien: null,
+    });
+  }
+  const profile = profilRead.data;
 
   // Garde-fou : le SIRET bloque (mention identifiant l'entreprise, obligatoire).
   // Message centralisé + testé dans lib/devis/pdf-readiness. Le check inline
@@ -68,9 +91,21 @@ export async function GET(
   }
 
   // Récupérer client (si lié)
-  const clientData = devis.client_id
-    ? (await supabase.from("clients").select("nom, email, telephone, adresse").eq("id", devis.client_id).single()).data
+  // Un client qu'on n'a pas pu LIRE n'est pas un devis sans client. Avec
+  // `.data` seul, l'échec de lecture produisait un document légal adressé à
+  // « Client », sans adresse — envoyé au vrai client. On ne génère pas.
+  const clientRead = devis.client_id
+    ? await supabase.from("clients").select("nom, email, telephone, adresse").eq("id", devis.client_id).maybeSingle()
     : null;
+  if (clientRead?.error) {
+    return pdfBlockedResponse({
+      titre: "Coordonnées client indisponibles",
+      message:
+        "Les coordonnées de ton client n'ont pas pu être chargées. Un devis doit porter le nom de son destinataire — réessaie dans un moment.",
+      lien: { href: `/app/devis/${devisId}`, label: "Revenir au devis" },
+    });
+  }
+  const clientData = clientRead?.data ?? null;
 
   const artisan: ArtisanInfo = {
     raison_sociale: profile.raison_sociale ?? "Artisan",
