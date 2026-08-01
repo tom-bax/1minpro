@@ -43,6 +43,7 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
   const router = useRouter();
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [pertes, setPertes] = useState<string | null>(null);
   const [parsing, startParse] = useTransition();
   const [saving, startSave] = useTransition();
 
@@ -58,6 +59,11 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
         return;
       }
       setRows(res.prestations.map(toRow));
+      // Ce qui n'a PAS été retenu reste affiché tant que la liste est là. Un
+      // toast disparaît : l'artisan validerait un catalogue amputé sans jamais
+      // savoir qu'il manquait des lignes — et l'IA chiffrerait ensuite les
+      // postes manquants hors de ses prix.
+      setPertes(res.pertes);
       toast.success(`${res.prestations.length} prestation(s) détectée(s) — vérifie puis ajoute.`);
     });
   }
@@ -92,6 +98,7 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
       trackConversion("prestations_imported", { count: res.count });
       toast.success(`${res.count} prestation(s) ajoutée(s) au catalogue.`);
       setRows(null);
+      setPertes(null);
       setText("");
       router.refresh();
     });
@@ -147,6 +154,14 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
           </>
         ) : (
           <>
+            {pertes && (
+              <div className="mb-4 rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] px-4 py-3">
+                <p className="text-sm font-semibold text-[var(--brand-signal)]">
+                  Ta grille n’a pas été reprise en entier
+                </p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">{pertes}</p>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -217,7 +232,7 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
               </table>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <Button variant="ghost" onClick={() => setRows(null)} disabled={saving}>
+              <Button variant="ghost" onClick={() => { setRows(null); setPertes(null); }} disabled={saving}>
                 Annuler
               </Button>
               <Button onClick={ajouter} disabled={saving || nbSelected === 0} className="gap-2">

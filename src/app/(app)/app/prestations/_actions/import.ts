@@ -11,6 +11,7 @@ import {
   IMPORT_PRESTATIONS_TOOL_SCHEMA,
   ParsedPrestationSchema,
   resolveImportedPrestations,
+  messagePertesImport,
   buildImportPrestationsSystemPrompt,
   MAX_IMPORT_PRESTATIONS,
   IMPORT_TEXT_MIN,
@@ -19,7 +20,16 @@ import {
 } from "@/lib/ai/import-prestations";
 
 export type ParseResult =
-  | { success: true; prestations: ParsedPrestation[] }
+  | {
+      success: true;
+      prestations: ParsedPrestation[];
+      /**
+       * Ce que l'import n'a PAS retenu, dit à l'artisan plutôt que journalisé
+       * en silence : lignes coupées par le plafond, lignes sans montant.
+       * `null` quand tout est passé.
+       */
+      pertes: string | null;
+    }
   | { success: false; error: string };
 
 /**
@@ -107,17 +117,21 @@ export async function parsePrestations(text: string): Promise<ParseResult> {
       throw Object.assign(new Error("Sortie IA invalide"), { _validation: true });
     }
 
-    const { prestations, dropped } = resolveImportedPrestations(items);
+    const { prestations, dropped, tronques } = resolveImportedPrestations(items);
 
-    // Diagnostic (Vercel logs) : combien parsées, combien avec prix, combien ignorées.
+    // Diagnostic (Vercel logs) : parsées, avec prix, ignorées, tronquées.
     const avecPrix = prestations.filter((p) => p.prix_mo_unitaire_ht != null).length;
     console.log(
-      `[parsePrestations] user=${user.id.slice(0, 8)} parsed=${prestations.length} avecPrix=${avecPrix} dropped=${dropped}`
+      `[parsePrestations] user=${user.id.slice(0, 8)} parsed=${prestations.length} avecPrix=${avecPrix} dropped=${dropped} tronques=${tronques}`
     );
 
     await logRun(supabase, user.id, inputTokens, outputTokens, startedAt, "success");
 
-    return { success: true, prestations };
+    return {
+      success: true,
+      prestations,
+      pertes: messagePertesImport(prestations.length, dropped, tronques),
+    };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await logRun(supabase, user.id, inputTokens, outputTokens, startedAt, "error", msg);
