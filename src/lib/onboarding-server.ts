@@ -6,6 +6,7 @@ import {
   type OnboardingStatus,
 } from "@/lib/onboarding";
 import { reportLoadError } from "@/lib/list-state";
+import { decideProfil } from "@/lib/profil/lecture";
 
 /**
  * Charge le statut d'onboarding de l'artisan courant (taux horaire + catalogue actif
@@ -28,8 +29,8 @@ export const getOnboardingStatus = cache(async (): Promise<OnboardingStatus | nu
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ data: profile }, prestations, devis] = await Promise.all([
-    supabase.from("profiles").select("taux_horaire, siret").eq("id", user.id).single(),
+  const [profilRead, prestations, devis] = await Promise.all([
+    supabase.from("profiles").select("taux_horaire, siret").eq("id", user.id).maybeSingle(),
     supabase
       .from("prestations_catalogue")
       .select("*", { count: "exact", head: true })
@@ -40,6 +41,16 @@ export const getOnboardingStatus = cache(async (): Promise<OnboardingStatus | nu
       .select("*", { count: "exact", head: true })
       .eq("artisan_id", user.id),
   ]);
+
+  // Le profil suit la même règle que les compteurs, et y échappait : illisible,
+  // ses champs devenaient `null` et l'onboarding rouvrait des étapes DÉJÀ
+  // faites — jusqu'à renvoyer sur l'écran de mise en route un artisan qui
+  // travaille depuis des semaines.
+  if (decideProfil(profilRead) === "refus") {
+    reportLoadError("onboarding_profil", profilRead.error);
+    return null;
+  }
+  const profile = profilRead.data;
 
   // `null` est déjà la valeur « statut indisponible » que tous les appelants
   // savent traiter (ni bannière, ni redirection) : on la rend ici aussi plutôt
