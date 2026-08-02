@@ -18,6 +18,7 @@ import { auditAccessibilite } from "./audit-accessibilite.mjs";
 import { parcoursDemo } from "./parcours-demo.mjs";
 import { auditEtatsPdf } from "./audit-etats-pdf.mjs";
 import { auditPoids } from "./audit-poids.mjs";
+import { auditEntetes } from "./audit-entetes.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -246,6 +247,7 @@ async function main() {
   try {
     echecs += await auditMiseEnPage(browser, serveur.base, PAGES_MESUREES, VIEWPORTS_MOBILES);
     echecs += await auditAccessibilite(browser, serveur.base, PAGES_MESUREES);
+    echecs += await auditEntetes(serveur.base);
     echecs += await auditEtatsPdf(serveur.base);
     echecs += await auditPoids(browser, serveur.base);
     echecs += await parcoursDemo(browser, serveur.base);

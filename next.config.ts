@@ -21,6 +21,49 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },
+
+  /**
+   * En-têtes de sécurité — aucun n'était posé (vérifié en production : seul le
+   * `Strict-Transport-Security` de Vercel répondait).
+   *
+   * LE DÉFAUT QUI JUSTIFIE CE BLOC. `/devis/<token>` est une page PUBLIQUE qui
+   * porte les boutons « Accepter » et « Refuser » d'un devis — un engagement
+   * contractuel. Sans `frame-ancestors`, n'importe quel site peut la charger
+   * dans un cadre invisible et faire cliquer le client de l'artisan sans qu'il
+   * sache sur quoi. Le lien de partage circule par email : il suffit qu'il soit
+   * transféré une fois pour qu'un tiers l'obtienne.
+   *
+   * Volontairement PAS de CSP complète ici : Next injecte des scripts en ligne,
+   * et une politique posée à l'aveugle casserait l'application sans que rien ne
+   * le signale avant la production. `frame-ancestors` est la seule directive
+   * qui ne restreint rien d'autre — donc la seule sûre sans mesure préalable.
+   */
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Deux formulations du même interdit : la moderne, et celle que
+          // comprennent les navigateurs qui ignorent la CSP.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          // Empêche un PDF ou un JSON d'être réinterprété comme du HTML.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Le jeton de partage vit dans l'URL : vers un site tiers, on n'envoie
+          // que l'origine. C'est le défaut des navigateurs récents — l'écrire le
+          // rend vrai partout, et indépendant de ce défaut.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Aucune de ces API n'est utilisée (les photos passent par un champ
+          // fichier, pas par `getUserMedia`) : les refuser ne coûte rien et
+          // ferme la porte à un script tiers qui les demanderait.
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=()",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 /**
