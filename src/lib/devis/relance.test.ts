@@ -164,3 +164,20 @@ describe("cycle de relance après un renvoi manuel", () => {
     expect(shouldRelance(renvoiSansReset, NOW)).toBe(false);
   });
 });
+
+describe("lien de partage coupé", () => {
+  it("ne relance plus un devis dont l'artisan a révoqué le lien", () => {
+    // Le rappel mènerait à une page qui refuse l'accès : le client reçoit un
+    // email de l'artisan pointant vers un lien mort.
+    const revoque = envoyeIlYa(10, { share_token: null, share_expires_at: null });
+    expect(shouldRelance(revoque, NOW)).toBe(false);
+  });
+
+  it("relance normalement quand le jeton n'est pas renseigné dans le candidat", () => {
+    // `undefined` ≠ `null` : les appelants qui ne sélectionnent pas la colonne
+    // ne doivent pas voir toutes leurs relances disparaître.
+    const sansChamp = envoyeIlYa(10);
+    expect(sansChamp.share_token).toBeUndefined();
+    expect(shouldRelance(sansChamp, NOW)).toBe(true);
+  });
+});
