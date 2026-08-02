@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Send, Copy, Check, Link as LinkIcon } from "lucide-react";
+import { Send, Copy, Check, Link as LinkIcon, Unlink } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { shareDevis } from "../_actions/share";
+import { shareDevis, revoquerPartage } from "../_actions/share";
 import { trackConversion } from "@/lib/analytics";
 
 interface Props {
@@ -34,6 +34,7 @@ export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUr
   const [loading, setLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(existingShareUrl ?? null);
   const [copied, setCopied] = useState(false);
+  const [revoquant, setRevoquant] = useState(false);
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +56,21 @@ export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUr
     } else if (result.emailSent) {
       toast.success(`Devis envoyé à ${email} ✉️`);
     }
+    router.refresh();
+  }
+
+  async function couperLien() {
+    setRevoquant(true);
+    const res = await revoquerPartage({ devisId });
+    setRevoquant(false);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    // Le lien disparaît de l'écran EN MÊME TEMPS qu'il cesse de fonctionner :
+    // laisser une URL affichée après l'avoir coupée invite à la renvoyer.
+    setShareUrl(null);
+    toast.success("Lien coupé. Le devis n'est plus consultable en ligne — un nouvel envoi créera un autre lien.");
     router.refresh();
   }
 
@@ -144,6 +160,19 @@ export function SendDevisDialog({ devisId, numero, defaultEmail, existingShareUr
                   {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={couperLien}
+                disabled={revoquant}
+                className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-destructive hover:underline disabled:opacity-60"
+              >
+                <Unlink className="h-3.5 w-3.5" />
+                {revoquant ? "Coupure…" : "Couper ce lien"}
+              </button>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Utile si tu t&apos;es trompé de destinataire : le devis cesse
+                d&apos;être consultable en ligne, et personne ne peut plus l&apos;accepter.
+              </p>
             </div>
           )}
         </DialogContent>

@@ -19,6 +19,11 @@ const MS_PAR_JOUR = 1000 * 60 * 60 * 24;
 export interface RelanceCandidate {
   statut: string | null;
   envoye_le: string | null;
+  /**
+   * Jeton de partage. `null` = lien COUPÉ par l'artisan (destinataire erroné).
+   * Relancer alors enverrait un rappel vers une page qui refuse l'accès.
+   */
+  share_token?: string | null;
   share_expires_at: string | null;
   relances_count: number | null;
   derniere_relance_le: string | null;
@@ -37,6 +42,11 @@ export interface RelanceCandidate {
 export function shouldRelance(d: RelanceCandidate, now: Date = new Date()): boolean {
   if (d.statut !== STATUT.ENVOYE) return false;
   if (!d.envoye_le) return false;
+  // Lien coupé : le pré-filtre SQL du cron l'exclut déjà, mais la règle ne doit
+  // pas dépendre d'une clause de requête qu'un futur ajustement pourrait
+  // relâcher. Sans ce contrôle, `isShareValid(null)` rend `true` — « jamais
+  // d'expiration » — et un devis révoqué redeviendrait relançable.
+  if (d.share_token === null) return false;
   if ((d.relances_count ?? 0) >= RELANCE_MAX) return false;
   if (!isShareValid(d.share_expires_at, now)) return false;
 

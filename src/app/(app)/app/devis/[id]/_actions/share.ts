@@ -190,3 +190,61 @@ export async function shareDevis(rawInput: ShareInput): Promise<ShareResult> {
     emailSkipped: !emailResult.sent && "skipped" in emailResult && emailResult.skipped === true,
   };
 }
+
+const RevoquerSchema = z.object({
+  devisId: z.string().uuid("Identifiant de devis invalide."),
+});
+
+export type RevoquerResult = { success: true } | { success: false; error: string };
+
+/**
+ * Coupe l'accès au lien public d'un devis.
+ *
+ * POURQUOI CETTE ACTION MANQUAIT ET POURQUOI ELLE COMPTE. Le lien de partage
+ * était créé une fois et **jamais annulable**. Un devis envoyé à la mauvaise
+ * adresse restait consultable 30 jours par son destinataire — avec les prix de
+ * l'artisan, ses coordonnées, et le bouton « Accepter » qui engage.
+ *
+ * Le partage est par ailleurs idempotent sur le token : repartager le même
+ * devis à une AUTRE adresse réutilise le lien déjà transmis. Sans révocation,
+ * le premier destinataire suivait donc les modifications d'un devis qui ne le
+ * concernait plus.
+ *
+ * On ne touche pas au statut : le devis a bien été envoyé, et le nier
+ * réécrirait l'historique. On coupe l'accès, rien d'autre. Un nouveau partage
+ * génère alors un nouveau lien, sans rapport avec l'ancien.
+ */
+export async function revoquerPartage(raw: { devisId: string }): Promise<RevoquerResult> {
+  const parsed = RevoquerSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Données invalides." };
+  }
+  const { devisId } = parsed.data;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: SESSION_EXPIREE };
+
+  // `.select()` : mettre à jour zéro ligne n'est pas une erreur en Postgres.
+  // Sans ce contrôle, on annoncerait « lien coupé » à un artisan dont le lien
+  // reste actif — exactement le message qu'il ne faut pas se tromper à donner.
+  const { data: touched, error } = await supabase
+    .from("devis")
+    .update({ share_token: null, share_expires_at: null })
+    .eq("id", devisId)
+    .eq("artisan_id", user.id)
+    .select("id");
+
+  if (error) {
+    reportLoadError("revocation_partage", error);
+    return { success: false, error: "Le lien n'a pas pu être coupé. Réessaie dans un moment." };
+  }
+  if (!touched || touched.length === 0) {
+    return { success: false, error: "Ce devis est introuvable — recharge la page." };
+  }
+
+  revalidatePath(`/app/devis/${devisId}`);
+  return { success: true };
+}
