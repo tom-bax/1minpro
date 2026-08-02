@@ -24,7 +24,14 @@ export async function parcoursDemo(browser, base) {
     // Le message de console pour une ressource manquante ne nomme PAS l'URL :
     // on le laisse de côté, `response` ci-dessous dit exactement quoi manque.
     const t = m.text();
-    if (m.type() === "error" && !/Failed to load resource/.test(t)) {
+    // Même exemption que pour les 404 ci-dessous, sous une autre forme : depuis
+    // que `X-Content-Type-Options: nosniff` est posé, le 404 HTML de
+    // `/_vercel/insights/script.js` — absent en local, injecté au déploiement —
+    // n'est plus deviné comme du script mais REFUSÉ, ce qui produit une erreur
+    // console nommant l'URL. Le comportement est correct des deux côtés :
+    // l'en-tête fait son travail, et le script existe en production.
+    const plateforme = t.includes("/_vercel/");
+    if (m.type() === "error" && !/Failed to load resource/.test(t) && !plateforme) {
       erreurs.push(t.slice(0, 160));
     }
   });

@@ -405,13 +405,14 @@ npm run verify:ui
 ```
 
 Démarre son propre serveur sur un port dédié, pilote un **vrai Chrome**, mesure,
-rend un verdict, sort en `1` au moindre défaut. Cinq contrôles :
+rend un verdict, sort en `1` au moindre défaut. Six contrôles :
 
 | | ce qui fait échouer |
 |---|---|
 | **Mise en page** — 9 pages × 375 et 390 px | scroll horizontal ; élément hors écran sans conteneur défilable ; contenu rogné sans recours ; cible tactile sous 24 px **qui ne bénéficie pas** de l'exception d'espacement de WCAG 2.5.8 |
 | **Accessibilité** — axe-core, A + AA | toute violation, sauf le contraste sur un élément `aria-hidden` (décoratif) |
 | **Pages d'échec des routes PDF** — contenu | un corps JSON au lieu d'une page, un titre absent, aucune suite proposée à l'artisan — ou un lien vers l'espace pro proposé à son client |
+| **En-têtes de sécurité** — landing, devis partagé, connexion | un en-tête absent ou affaibli, mesuré sur la réponse HTTP réelle |
 | **Poids téléchargé** — landing, démo, connexion | un dépassement du budget d'octets réellement transférés (JS + CSS, compression comprise) |
 | **Parcours `/demo`** de bout en bout | une étape qui casse, un débordement en cours de route, un devis rogné, une erreur console |
 
