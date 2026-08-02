@@ -10,6 +10,7 @@ import { nextVersionNumber, doitPoursuivreRecherche, replyChat } from "@/lib/ai/
 import { checkRateLimit } from "@/lib/ratelimit";
 import { CHAT_TOOLS } from "@/lib/ai/chat/tools";
 import { rechercherPrestations, formatterResultatRecherche } from "@/lib/ai/chat/recherche-catalogue";
+import { limiterHistorique, mentionHistoriqueTronque } from "@/lib/ai/chat/historique";
 import { peutContinuer } from "@/lib/budget-temps";
 import { SESSION_EXPIREE } from "@/lib/messages-artisan";
 import { decideProfil, PROFIL_INDISPONIBLE } from "@/lib/profil/lecture";
@@ -73,14 +74,14 @@ export async function POST(
   if (!message) {
     return NextResponse.json({ error: "Message vide" }, { status: 400 });
   }
-  const history: ChatMessage[] = (Array.isArray(body?.history) ? body.history : [])
-    .filter(
-      (m): m is ChatMessage =>
-        !!m &&
-        (m.role === "user" || m.role === "assistant") &&
-        typeof m.content === "string"
-    )
-    .slice(-AI_CHAT_MAX_HISTORY);
+  const historiqueRecu: ChatMessage[] = (Array.isArray(body?.history) ? body.history : []).filter(
+    (m): m is ChatMessage =>
+      !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
+  );
+  // La coupe reste nécessaire (coût, fenêtre de contexte) — mais elle était
+  // faite EN SILENCE : le modèle recevait une conversation qui semblait
+  // complète et commençait au milieu.
+  const { messages: history, tronques } = limiterHistorique(historiqueRecu, AI_CHAT_MAX_HISTORY);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -203,7 +204,11 @@ export async function POST(
   const systemPrompt = buildSystemPromptChatbot(artisanCtx, catalogue);
 
   // Construire le contexte du devis pour le message système
-  const devisContext = `\n\n## DEVIS ACTUEL (N°${devisRow.numero})\n\n${JSON.stringify(devisActuel, null, 2)}`;
+  const devisContext =
+    `\n\n## DEVIS ACTUEL (N°${devisRow.numero})\n\n${JSON.stringify(devisActuel, null, 2)}` +
+    // Bloc NON caché : il varie d'un tour à l'autre, contrairement au prompt
+    // système. L'y mettre invaliderait le cache à chaque message.
+    (mentionHistoriqueTronque(tronques) ?? "");
 
   const client = createAnthropicClient(process.env.ANTHROPIC_API_KEY!, AI_TIMEOUT_MS.chatDevis);
 
