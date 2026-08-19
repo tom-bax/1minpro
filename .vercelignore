@@ -1,0 +1,22 @@
+# Ce que le déploiement n'a jamais besoin de recevoir.
+#
+# Vercel installe les dépendances et construit lui-même : envoyer le résultat
+# d'un build local n'apporte rien et peut au contraire servir un artefact
+# périmé. Sans ce fichier, un `vercel --prod` de rattrapage tente d'uploader
+# 859 Mo — au-delà de la limite de 100 Mo, il échoue.
+#
+# Aucun effet sur les déploiements déclenchés par GitHub : ces répertoires ne
+# sont pas versionnés.
+
+node_modules
+
+# Sorties de build — celle de Next, et celle isolée de `npm run verify:ui`.
+.next
+.next-verify
+out
+
+# Couverture, journaux, artefacts de vérification locale.
+coverage
+*.log
+playwright-report
+test-results
