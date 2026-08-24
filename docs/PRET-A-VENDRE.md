@@ -7,6 +7,30 @@ Ordre recommandé : **1 → 2 → 3**. Les points 4-5 sont du confort.
 
 ---
 
+## 0. 🔴 Fermer la lecture publique des devis — migration 008
+
+**À faire avant d'ouvrir les ventes, et c'est la plus rapide : 3 minutes.**
+
+Une policy RLS de `public.devis` autorisait la lecture de **tout devis portant
+un lien de partage non expiré** — sans jamais comparer le lien. Comme la clé
+`anon` est publique (elle part dans le bundle navigateur), n'importe qui pouvait
+lire les devis partagés de **tous** les artisans : nom et coordonnées du client
+final, adresse du chantier, montants, signature. Et les policies se cumulant par
+OU, chaque artisan authentifié le pouvait aussi sur les devis des autres.
+
+Le correctif est dans le dépôt (`supabase/migrations/008_rls_partage_public.sql`)
+mais **le dépôt ne sait pas ce que la base exécute**. À appliquer dans le SQL
+Editor de Supabase, puis vérifier avec les deux requêtes de
+**`docs/SECURITE-RLS.md`** — attendu : aucune ligne, pour les deux.
+
+La migration est idempotente et **lève une exception** si la policy survit :
+elle ne peut pas mentir sur son résultat.
+
+Aucun accès légitime n'en dépendait : les quatre lectures publiques par lien
+passent par le client `service_role`, qui compare le token pour de vrai.
+
+---
+
 ## 1. 🔴 Encaisser des paiements — Stripe
 
 Sans ces 3 variables, le bouton « Passer au plan Pro » est désactivé
@@ -58,6 +82,17 @@ affiché**. Deux issues cohérentes :
 - **soit** régler le prix Stripe en **HT + TVA automatique** ;
 - **soit** passer `PRO_PRICE_BASIS` à `"TTC"` dans `plan.ts` (l'affichage suit
   partout, landing comprise).
+
+> **Cet écart ne peut plus passer inaperçu.** `createCheckoutSession()` lit
+> désormais le tarif réel (`prices.retrieve`) et le confronte à l'offre affichée
+> — montant, devise, périodicité, base de taxation — **avant** d'ouvrir un
+> paiement. En cas d'écart : aucune session créée, le détail exact part dans les
+> journaux et Sentry, et l'artisan voit le message neutre habituel.
+>
+> Conséquence pratique : **le premier essai de paiement échouera** tant que les
+> deux ne concordent pas. C'est voulu. Refuser une vente coûte moins cher que
+> débiter le mauvais montant pendant des mois — et le journal nomme exactement
+> quoi changer. `src/lib/billing/offre-stripe.ts`, 19 tests.
 
 ---
 
@@ -328,13 +363,35 @@ observations de prix), et le **catalogue** l'est aussi désormais — c'était l
 seul plafond qui touchait la promesse « TES prix ». Restent deux lectures
 plafonnées :
 
-| Écran | Effet au-delà de 1000 | Gravité |
-|---|---|---|
-| `/app/devis` | ne liste que les 1000 devis les plus récents | faible — trié par date, déterministe |
-| `/app/factures` | idem | faible — idem |
+~~Ces deux-là demandent une pagination d'interface — une fonctionnalité, pas un
+correctif — et ne faussent aucun total affiché.~~ **C'était faux, et c'est
+corrigé.**
 
-Ces deux-là demandent une **pagination d'interface** — une fonctionnalité, pas
-un correctif — et ne faussent **aucun total affiché**.
+Ces deux écrans affichaient `lignes.length` comme total. Le plafond étant
+silencieux, un artisan à 1 240 devis lisait **« 1000 devis au total »** : pas
+une liste tronquée qu'on remarque, un **chiffre faux** présenté comme un total.
+Même famille que « une erreur n'est jamais un zéro » — plausible, et jamais
+signalé.
+
+Depuis :
+
+| | avant | maintenant |
+|---|---|---|
+| le total affiché | `lignes.length`, plafonné à 1000 | `count: "exact"` calculé par Postgres — le plafond ne le touche pas |
+| la fenêtre de lignes | subie, silencieuse | **demandée** (`.range`), même taille qu'avant — aucune ligne retirée à personne |
+| une troncature | invisible | **annoncée** : « 1 240 devis au total · les 1 000 plus récents sont listés ci-dessous » |
+| l'ordre | `created_at` seul | `created_at, id` — ordre total, deux tranches ne peuvent plus se recouvrir |
+
+`src/lib/liste-totaux.ts` encode la règle, `src/lib/listes-plafond.test.ts`
+interdit le retour du motif sur **toutes** les pages `(app)` — vérifié en
+réintroduisant le défaut.
+
+Reste ouverte, et honnêtement : une **pagination d'interface** pour atteindre
+les devis au-delà du millier. C'est une fonctionnalité, et elle ajoute des
+commandes à un écran authentifié — or `verify:ui` ne mesure pas encore
+`/app/**` (il faudrait une session réelle). Livrer de l'interface non mesurée
+irait contre la règle du dépôt : ici, tous les défauts d'interface ont été
+trouvés en mesurant, aucun en relisant du code.
 
 *Pour toute nouvelle lecture de liste* : `fetchAllRows()`
 (`lib/supabase/paginate.ts`) est écrit et testé, avec un ordre total explicite

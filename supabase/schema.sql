@@ -83,9 +83,19 @@ create policy "clients own" on public.clients for all
 create policy "devis own" on public.devis for all
   using (auth.uid() = artisan_id);
 
--- Devis publics via share_token (lecture seule)
-create policy "devis public read by token" on public.devis for select
-  using (share_token is not null and (share_expires_at is null or share_expires_at > now()));
+-- Devis partages via share_token : AUCUNE policy anonyme, deliberement.
+--
+-- Une policy a existe ici. Son predicat etait `share_token is not null and
+-- (share_expires_at is null or share_expires_at > now())`, cense la « restreindre
+-- au token ». Un `using` RLS filtre des LIGNES : il n'exige rien de l'appelant.
+-- Toute ligne portant un token non expire devenait donc lisible par quiconque
+-- presente la cle `anon` — publique par conception — et, les policies permissives
+-- se cumulant par OU, par tout artisan authentifie sur les devis des autres.
+-- Supprimee par migrations/008_rls_partage_public.sql. NE PAS LA RECREER.
+--
+-- La consultation publique passe par le client service_role
+-- (src/lib/supabase/admin.ts), qui contourne RLS et verifie lui-meme la
+-- correspondance EXACTE du token, l'expiration et le statut.
 
 create policy "agent_runs own" on public.agent_runs for all
   using (auth.uid() = artisan_id);

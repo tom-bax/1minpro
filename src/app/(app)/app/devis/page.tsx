@@ -8,7 +8,8 @@ import { DataTableShell } from "@/components/app/data-table-shell";
 import { EmptyState } from "@/components/app/empty-state";
 import { LoadErrorState } from "@/components/app/load-error-state";
 import { PageHeader } from "@/components/app/page-header";
-import { listState, reportLoadError } from "@/lib/list-state";
+import { reportLoadError } from "@/lib/list-state";
+import { resumerListe, FENETRE_LISTE } from "@/lib/liste-totaux";
 
 const primaryActionClass =
   "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
@@ -23,16 +24,46 @@ const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secon
 export default async function DevisPage() {
   const { supabase, user } = await requireUser();
 
-  const { data: devisList, error } = await supabase
-    .from("devis")
-    .select("id, numero, statut, total_ttc, total_ht, created_at, contenu")
-    .eq("artisan_id", user.id)
-    .order("created_at", { ascending: false });
+  // Le TOTAL vient d'un comptage exact fait par Postgres : le plafond de 1000
+  // lignes de PostgREST porte sur les lignes rendues, jamais sur `count`.
+  // Auparavant, le total affiché était `devisList.length` — donc plafonné à
+  // 1000 sans le dire, et faux dès le 1001ᵉ devis.
+  //
+  // La FENÊTRE de lignes, elle, est désormais demandée explicitement plutôt que
+  // subie : même taille qu'avant (aucune ligne retirée à personne), mais
+  // annoncée quand elle tronque.
+  //
+  // `created_at` seul n'est pas un ordre total : deux devis créés dans la même
+  // milliseconde pourraient se recouvrir d'une tranche à l'autre. `id` tranche.
+  const [
+    { count: total, error: erreurTotal },
+    { data: devisList, error: erreurLignes },
+  ] = await Promise.all([
+    supabase
+      .from("devis")
+      .select("id", { count: "exact", head: true })
+      .eq("artisan_id", user.id),
+    supabase
+      .from("devis")
+      .select("id, numero, statut, total_ttc, total_ht, created_at, contenu")
+      .eq("artisan_id", user.id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(0, FENETRE_LISTE - 1),
+  ]);
 
   // Un échec de chargement n'est pas un catalogue vide : ne jamais annoncer
   // « 0 devis » à un artisan dont on n'a simplement pas pu lire les données.
-  const etat = listState(error, devisList);
-  if (etat === "error") reportLoadError("liste_devis", error);
+  const erreur = erreurTotal ?? erreurLignes;
+  const resume = resumerListe({
+    erreur,
+    total,
+    lignes: devisList,
+    nom: { singulier: "devis", pluriel: "devis" },
+  });
+  if (resume.etat === "erreur") {
+    reportLoadError("liste_devis", erreur ?? new Error("total de devis illisible"));
+  }
 
   return (
     <div className="space-y-6">
@@ -40,9 +71,9 @@ export default async function DevisPage() {
         eyebrow="CHIFFRAGE"
         title="Mes devis"
         description={
-          etat === "error"
-            ? "Retrouve chaque chantier et son avancement."
-            : `${devisList?.length ?? 0} devis au total · retrouve chaque chantier et son avancement.`
+          resume.etat === "pret"
+            ? `${resume.libelle} · retrouve chaque chantier et son avancement.`
+            : "Retrouve chaque chantier et son avancement."
         }
         action={(
           <Link href="/app/devis/nouveau" className={cn(buttonVariants(), primaryActionClass, "gap-2")}>
@@ -52,9 +83,9 @@ export default async function DevisPage() {
         )}
       />
 
-      {etat === "error" ? (
+      {resume.etat === "erreur" ? (
         <LoadErrorState quoi="tes devis" />
-      ) : etat === "empty" ? (
+      ) : resume.etat === "vide" ? (
         <EmptyState
           icon={FileText}
           title="Aucun devis pour l’instant"

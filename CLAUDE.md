@@ -128,6 +128,31 @@ ils ont chacun trouvé des cas qu'une relecture avait manqués.
 | `lib/messages-artisan.test.ts` | Jargon, nom de fournisseur ou de variable d'env dans un message affiché |
 | `lib/devis/pdf-routes.test.ts` | JSON d'erreur, absence de page brandée, `.single()` dans une route PDF |
 | `lib/ai/config.test.ts` | Un délai IA (reprises comprises) plus long que le `maxDuration` du segment |
+| `lib/supabase/rls-audit.test.ts` | Une policy RLS dont le prédicat ne rattache la ligne à aucun appelant |
+| `lib/listes-plafond.test.ts` | Un total affiché dérivé de `.length` d'une lecture plafonnée, ou une lecture de liste sans fenêtre explicite |
+| `lib/billing/checkout-garde.test.ts` | Un paiement ouvert sans avoir confronté le tarif réel au prix affiché |
+
+### RLS — un prédicat qui ne nomme pas l'appelant ne protège personne
+
+Une policy Postgres filtre des **lignes** ; elle n'exige rien de celui qui
+demande. `using (share_token is not null)` est donc vrai pour tout le monde,
+identiquement — et la clé `anon` est **publique** (elle part dans le bundle
+navigateur). Ce défaut a exposé les devis partagés de tous les artisans, entre
+eux et à l'extérieur, jusqu'à la migration 008. Détail complet et vérification
+sur la base de production : **`docs/SECURITE-RLS.md`**.
+
+> Toute nouvelle policy doit mentionner `auth.uid()` (ou `auth.jwt()`) dans son
+> `using` ou son `with check`. `npm run verify:rls` le refuse sinon. Une
+> ouverture délibérée s'écrit `-- rls-audit: ouverture assumee — <raison>` juste
+> au-dessus du `create policy`.
+
+### Un total affiché ne se dérive jamais d'une fenêtre
+
+`data.length` est plafonné à 1000 lignes **sans le signaler**. Un compteur qui
+en dérive est faux, plausible et silencieux — même famille que « une erreur
+n'est jamais un zéro ». Le total vient d'un `count: "exact"` (que le plafond
+n'affecte pas) ; la fenêtre de lignes est **demandée** (`.range` / `.limit`) et
+**annoncée** quand elle tronque. Réutiliser `resumerListe()` (`lib/liste-totaux`).
 
 ### Partage public de devis (sans auth)
 - Les pages/routes publiques `(/devis/[token]`, `/api/public/...`) utilisent le **client service_role**
@@ -153,6 +178,11 @@ Les quatre vérifications, avant d'ouvrir la PR :
 3. `npx next lint` — 0 erreur
 4. `npm run verify:ui` — mesures dans un vrai navigateur (mise en page 375/390 px,
    accessibilité axe-core, parcours `/demo` de bout en bout)
+5. `npm run verify:rls` — aucune policy n'ouvre de lignes sans rattachement à l'appelant
+
+Raccourci : **`npm run verify:tout`** enchaîne statique, suite, RLS et interface.
+Préférer `npm run verify:suite` à `npx vitest run` : il échoue aussi quand la
+suite **saute des fichiers**, panne qui rend un vert sans rien garantir.
 
 ⚠️ **Ne jamais lancer un build pendant que `npm run dev` tourne** : ils partagent `.next`, le
 serveur se met à servir des pages **sans CSS**, et toute mesure prise dans cet état invente
@@ -162,3 +192,16 @@ des défauts. `verify:ui` s'en protège via `NEXT_DIST_DIR=.next-verify` et son 
 
 Après chaque correction importante : mettre à jour la section **Gotchas** ci-dessus.  
 Décisions importantes → `obsidian:edit_note("Projets/1minpro.md")`
+
+## 🧭 Discipline de complétion — unlazy
+
+Pour tout chantier substantiel : **écrire les gates avant de coder**, dans
+`.unlazy/<scope>/` (ignoré par git), puis n'annoncer terminé que ce qui est
+atteint **avec sa preuve**. Un gate n'est atteint que si son processus sort en 0
+ET que sa sortie contient l'attendu ; une case cochée sans preuve reste non
+atteinte.
+
+Les quatre règles qui ont réellement servi ici — marqueur de succès explicite,
+contrôle négatif avant de croire une absence, audit qui prouve avoir inspecté
+quelque chose, chiffres mesurés et non recopiés — sont dans **`docs/UNLAZY.md`**,
+avec les pannes concrètes qui les ont motivées.

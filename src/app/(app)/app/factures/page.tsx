@@ -8,7 +8,8 @@ import { DataTableShell } from "@/components/app/data-table-shell";
 import { EmptyState } from "@/components/app/empty-state";
 import { LoadErrorState } from "@/components/app/load-error-state";
 import { PageHeader } from "@/components/app/page-header";
-import { listState, reportLoadError } from "@/lib/list-state";
+import { reportLoadError } from "@/lib/list-state";
+import { resumerListe, FENETRE_LISTE } from "@/lib/liste-totaux";
 
 const TYPE_LABELS: Record<string, string> = {
   acompte: "Acompte",
@@ -35,16 +36,42 @@ function formatDate(iso: string | null): string {
 export default async function FacturesPage() {
   const { supabase, user } = await requireUser();
 
-  const { data: factures, error } = await supabase
-    .from("factures")
-    .select("id, numero, type, statut, total_ttc, net_a_payer_ttc, emise_le, created_at")
-    .eq("artisan_id", user.id)
-    .order("created_at", { ascending: false });
+  // Le TOTAL vient d'un comptage exact fait par Postgres : le plafond de 1000
+  // lignes de PostgREST porte sur les lignes rendues, jamais sur `count`. Sur un
+  // registre comptable, un compte de factures plafonné à 1000 sans le dire est
+  // pire qu'ailleurs : c'est un chiffre faux sur une pièce qui fait foi.
+  //
+  // `created_at` seul n'est pas un ordre total : `id` tranche les ex æquo, sans
+  // quoi deux tranches successives pourraient se recouvrir.
+  const [
+    { count: total, error: erreurTotal },
+    { data: factures, error: erreurLignes },
+  ] = await Promise.all([
+    supabase
+      .from("factures")
+      .select("id", { count: "exact", head: true })
+      .eq("artisan_id", user.id),
+    supabase
+      .from("factures")
+      .select("id, numero, type, statut, total_ttc, net_a_payer_ttc, emise_le, created_at")
+      .eq("artisan_id", user.id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(0, FENETRE_LISTE - 1),
+  ]);
 
   // Une lecture qui échoue ne doit jamais s'afficher comme « aucune facture » :
   // sur un registre comptable, l'inquiétude serait immédiate — et infondée.
-  const etat = listState(error, factures);
-  if (etat === "error") reportLoadError("liste_factures", error);
+  const erreur = erreurTotal ?? erreurLignes;
+  const resume = resumerListe({
+    erreur,
+    total,
+    lignes: factures,
+    nom: { singulier: "facture", pluriel: "factures" },
+  });
+  if (resume.etat === "erreur") {
+    reportLoadError("liste_factures", erreur ?? new Error("total de factures illisible"));
+  }
 
   return (
     <div className="space-y-6">
@@ -52,15 +79,15 @@ export default async function FacturesPage() {
         eyebrow="ENCAISSEMENTS"
         title="Mes factures"
         description={
-          etat === "error"
-            ? "Créées depuis tes devis acceptés."
-            : `${factures?.length ?? 0} facture${(factures?.length ?? 0) > 1 ? "s" : ""} · créées depuis tes devis acceptés.`
+          resume.etat === "pret"
+            ? `${resume.libelle} · créées depuis tes devis acceptés.`
+            : "Créées depuis tes devis acceptés."
         }
       />
 
-      {etat === "error" ? (
+      {resume.etat === "erreur" ? (
         <LoadErrorState quoi="tes factures" />
-      ) : etat === "empty" ? (
+      ) : resume.etat === "vide" ? (
         <EmptyState
           icon={ReceiptText}
           title="Aucune facture pour l’instant"

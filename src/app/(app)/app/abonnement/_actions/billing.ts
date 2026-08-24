@@ -1,7 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import * as Sentry from "@sentry/nextjs";
 import { getStripe, getProPriceId } from "@/lib/billing/stripe";
+import { verifierOffreStripe, resumerDivergences } from "@/lib/billing/offre-stripe";
 import { getSiteOrigin } from "@/lib/url";
 import { reportLoadError } from "@/lib/list-state";
 import { PAIEMENT_INDISPONIBLE, SESSION_EXPIREE } from "@/lib/messages-artisan";
@@ -50,6 +52,41 @@ export async function createCheckoutSession(): Promise<BillingResult> {
   const origin = await getSiteOrigin();
 
   try {
+    // ── Ce qui est AFFICHÉ doit être ce qui est DÉBITÉ ──────────────────────
+    //
+    // `plan.ts` annonce le prix ; le tarif de la plateforme de paiement décide
+    // du prélèvement. Rien ne reliait les deux : une phrase de commentaire face
+    // à un réglage fait ailleurs, plus tard, dans une interface web.
+    //
+    // L'écart le plus probable est le plus coûteux — un tarif « taxes
+    // incluses » face à un affichage hors taxes fait perdre ~17 % de recette
+    // sur CHAQUE abonnement, sans erreur, sans alerte, sans log.
+    //
+    // On lit donc le tarif réel et on le confronte AVANT d'ouvrir un paiement.
+    // Refuser coûte une vente ; débiter le mauvais montant coûte la confiance
+    // de l'artisan et se répare mal.
+    const tarif = await stripe.prices.retrieve(priceId);
+    const verdict = verifierOffreStripe({
+      unit_amount: tarif.unit_amount,
+      currency: tarif.currency,
+      tax_behavior: tarif.tax_behavior ?? null,
+      recurring: tarif.recurring
+        ? { interval: tarif.recurring.interval, interval_count: tarif.recurring.interval_count }
+        : null,
+      active: tarif.active,
+    });
+    if (!verdict.coherent) {
+      const detail = resumerDivergences(verdict.divergences);
+      // Le détail part dans les journaux : l'artisan n'a aucune action possible
+      // dessus, et le nommer à l'écran ne ferait que l'inquiéter.
+      console.error("[createCheckoutSession] offre incoherente:", detail);
+      Sentry.captureException(
+        new Error("Offre incoherente avec le prix affiche - " + detail),
+        { tags: { feature: "checkout", kind: "offre" }, level: "error" }
+      );
+      return { success: false, error: PAIEMENT_INDISPONIBLE };
+    }
+
     // Réutilise ou crée le client Stripe. La création était HORS du try : une
     // panne Stripe ici faisait remonter une erreur brute au lieu d'un message.
     let customerId = profile.stripe_customer_id ?? null;

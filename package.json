@@ -12,7 +12,11 @@
     "test:coverage": "vitest run --coverage",
     "verify:ui": "node scripts/verify-ui/run.mjs",
     "preflight": "bash scripts/preflight.sh",
-    "wrap": "bash scripts/session-wrap.sh"
+    "wrap": "bash scripts/session-wrap.sh",
+    "verify:rls": "node scripts/verify-rls.mjs --tableau",
+    "verify:suite": "node scripts/verify-suite.mjs",
+    "verify:statique": "node scripts/verify-statique.mjs",
+    "verify:tout": "npm run verify:statique && npm run verify:suite && npm run verify:rls && npm run verify:ui"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.95.2",

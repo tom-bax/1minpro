@@ -6,19 +6,31 @@ import {
   type PageFetcher,
 } from "./paginate";
 
-/** Source en mémoire qui imite le comportement de tranche de Supabase. */
+/**
+ * Source en mémoire qui imite le comportement de tranche de Supabase.
+ *
+ * Les tranches sont produites À LA DEMANDE, jamais matérialisées d'avance.
+ * La version précédente allouait `Array.from({ length: total })` — soit dix
+ * millions d'entiers pour le test du garde-fou de pages, qui n'en lit que trois
+ * mille. Ce test prenait alors 20 s et expirait dès que la machine était
+ * chargée : un échec qui ne disait rien du code, mais qui rendait toute la
+ * suite non concluante au hasard.
+ */
 function source(total: number, pageSize: number): {
   fetch: PageFetcher<number>;
   calls: Array<[number, number]>;
 } {
-  const all = Array.from({ length: total }, (_, i) => i);
   const calls: Array<[number, number]> = [];
   return {
     calls,
     fetch: async (from, to) => {
       calls.push([from, to]);
-      // Supabase plafonne la tranche : jamais plus de pageSize lignes.
-      return { data: all.slice(from, Math.min(to + 1, from + pageSize)), error: null };
+      // Supabase plafonne la tranche : jamais plus de pageSize lignes, et
+      // jamais au-delà de la fin de la table (ce que faisait `slice`).
+      const fin = Math.min(to + 1, from + pageSize, total);
+      const data: number[] = [];
+      for (let i = from; i < fin; i++) data.push(i);
+      return { data, error: null };
     },
   };
 }
