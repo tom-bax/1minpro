@@ -107,3 +107,29 @@ node ~/.claude/skills/unlazy/scripts/gate-check.mjs --status GATES.md
 
 L'approbation n'est pas un bac à sable : elle atteste qu'une commande **peut**
 tourner, pas qu'elle mesure ce que son titre annonce.
+
+## Le piège qui fait lire « non atteint » là où tout va bien
+
+L'approbation **lie le `--timeout`**, au même titre que la commande, le
+répertoire et le shell. Rejouer un registre avec une autre valeur invalide
+l'approbation : les gates ne s'exécutent pas, elles s'affichent en
+`APPROVAL REQUIRED`, et le bilan les compte **non atteintes**. Rien n'a
+régressé — elles n'ont simplement pas tourné.
+
+Ici, `verify:ui` demande une marge large alors que les feuilles tiennent en
+300 s. D'où deux commandes distinctes, et surtout pas une seule :
+
+```bash
+# les feuilles — timeout 300, celui de leur approbation
+node ~/.claude/skills/unlazy/scripts/gate-check.mjs --root . --cwd . \
+  --reverify --jobs 1 --timeout 300 .unlazy/finition/gates/leaf-*.md
+
+# le nœud — timeout 900 pour verify:ui ; son N1 rappelle les feuilles en 300
+node ~/.claude/skills/unlazy/scripts/gate-check.mjs --root . --cwd . \
+  --reverify --timeout 900 .unlazy/finition/GATES.md
+```
+
+Passer les quatre fichiers à une seule invocation en `--timeout 900` fait
+apparaître **sept** gates vertes comme non atteintes. Le symptôme : sept lignes
+`APPROVAL REQUIRED` dans la sortie, et `reran:` bien plus bas que le nombre de
+gates exécutables.
