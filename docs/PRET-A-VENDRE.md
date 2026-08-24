@@ -70,7 +70,26 @@ les environnements), puis **redéployer**.
 > client ne peut payer**. Rebasculer les 3 variables sur les clés Live une fois
 > le parcours validé.
 
-### ⚠️ Décision à trancher avant d'ouvrir les ventes : HT ou TTC
+### ✅ Décision prise le 2026-08-24 : **HT**, avec TVA automatique côté Stripe
+
+L'offre reste affichée **hors taxes** — usage B2B, et la cible est
+professionnelle. `PRO_PRICE_BASIS` vaut déjà `"HT"` : **aucun code à changer**.
+
+**Ce qui reste à faire, une seule fois, dans le dashboard Stripe :**
+
+1. régler le tarif du plan Pro en `tax_behavior: exclusive` (« hors taxes ») ;
+2. activer **Stripe Tax** pour que la TVA soit calculée et ajoutée.
+
+L'artisan paiera alors **29 € HT (≈ 34,80 € TTC)**, exactement ce qui lui est
+annoncé. Tant que le tarif Stripe reste « taxes incluses » ou non réglé,
+`createCheckoutSession()` **refuse d'ouvrir le paiement** et écrit le détail
+exact dans les journaux : l'incohérence se voit au premier essai, elle ne coûte
+plus ~17 % pendant des mois.
+
+<details>
+<summary>Le raisonnement d'origine, pour mémoire</summary>
+
+
 Le prix **affiché** (landing + page abonnement) annonce **29 € HT**
 (`src/lib/billing/plan.ts`, `PRO_PRICE_BASIS`). Le prix **Stripe** créé en test
 est réglé **taxes incluses**.
@@ -82,6 +101,8 @@ affiché**. Deux issues cohérentes :
 - **soit** régler le prix Stripe en **HT + TVA automatique** ;
 - **soit** passer `PRO_PRICE_BASIS` à `"TTC"` dans `plan.ts` (l'affichage suit
   partout, landing comprise).
+
+</details>
 
 > **Cet écart ne peut plus passer inaperçu.** `createCheckoutSession()` lit
 > désormais le tarif réel (`prices.retrieve`) et le confronte à l'offre affichée
