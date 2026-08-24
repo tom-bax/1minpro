@@ -154,6 +154,18 @@ n'est jamais un zéro ». Le total vient d'un `count: "exact"` (que le plafond
 n'affecte pas) ; la fenêtre de lignes est **demandée** (`.range` / `.limit`) et
 **annoncée** quand elle tronque. Réutiliser `resumerListe()` (`lib/liste-totaux`).
 
+### Une migration se rejoue, ou elle n'est pas sûre
+
+Les migrations de ce dépôt sont appliquées **à la main**, en collant le SQL dans
+le SQL Editor de Supabase. Il n'y a pas de table de suivi : une migration qui
+échoue à mi-parcours parce qu'une policy existe déjà laisse un état partiel, et
+rien ne dit où l'on en était. Les 001 et 005 étaient dans ce cas.
+
+> Toute nouvelle migration doit être **rejouable** : `if not exists` sur les
+> tables et index, `drop ... if exists` avant chaque `create policy` et
+> `create trigger`. `node scripts/db-local.mjs --rejouer` le vérifie en
+> comparant l'empreinte des policies avant et après un second passage.
+
 ### Partage public de devis (sans auth)
 - Les pages/routes publiques `(/devis/[token]`, `/api/public/...`) utilisent le **client service_role**
   (`lib/supabase/admin.ts`) — jamais côté navigateur. Sécurité = validation stricte du `share_token`
@@ -181,6 +193,18 @@ Les quatre vérifications, avant d'ouvrir la PR :
 5. `npm run verify:rls` — aucune policy n'ouvre de lignes sans rattachement à l'appelant
 
 Raccourci : **`npm run verify:tout`** enchaîne statique, suite, RLS et interface.
+
+Les **écrans authentifiés** (`/app/**`) se mesurent avec une vraie session, sur
+un socle Supabase local (Docker) — voir **`docs/SOCLE-LOCAL.md`** :
+
+```bash
+npx supabase start
+node scripts/db-local.mjs --reinitialiser   # schema + 8 migrations + jeu d'essai
+npm run verify:ui:app                        # /app/** dans un vrai Chrome
+```
+
+Sans ce socle, `npm run verify:ui` mesure les pages publiques et **écrit** que
+les écrans authentifiés ne sont pas couverts — il ne les saute jamais en silence.
 Préférer `npm run verify:suite` à `npx vitest run` : il échoue aussi quand la
 suite **saute des fichiers**, panne qui rend un vert sans rien garantir.
 

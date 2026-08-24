@@ -77,6 +77,25 @@ describe("resumerListe — le total affiche est le total reel", () => {
     expect(r).toMatchObject({ etat: "pret", total: 12, affichees: 0, tronquee: true });
   });
 
+  it("quand l'ecran offre une navigation, la troncature n'est plus repetee dans l'en-tete", () => {
+    // Les commandes de pagination disent la position exacte (« devis 1 a 1 000
+    // sur 1 240 ») : repeter l'information ici rendrait l'en-tete bavard.
+    const r = resumerListe({
+      erreur: null, total: 1240, lignes: lignes(FENETRE_LISTE), nom: DEVIS, navigable: true,
+    });
+    expect(r).toMatchObject({ etat: "pret", total: 1240, tronquee: true });
+    expect(r.etat === "pret" && r.libelle).toBe("1 240 devis au total");
+  });
+
+  it("sans navigation, la phrase de troncature reste INDISPENSABLE", () => {
+    // Une liste tronquee, sans moyen d'aller plus loin ET sans le dire, est
+    // exactement le defaut d'origine. L'option ne doit pas pouvoir le ramener.
+    const r = resumerListe({
+      erreur: null, total: 1240, lignes: lignes(FENETRE_LISTE), nom: DEVIS, navigable: false,
+    });
+    expect(r.etat === "pret" && r.libelle).toContain("plus récents sont listés");
+  });
+
   it("la fenetre demandee est celle qui etait subie : aucune ligne perdue", () => {
     // Garde-fou de non-regression : reduire FENETRE_LISTE retirerait des lignes
     // a des artisans qui les voyaient hier.

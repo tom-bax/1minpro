@@ -69,11 +69,23 @@ export function resumerListe({
   total,
   lignes,
   nom,
+  navigable = false,
 }: {
   erreur: unknown;
   total: number | null | undefined;
   lignes: readonly unknown[] | null | undefined;
   nom: NomListe;
+  /**
+   * L'ecran offre-t-il une navigation vers les lignes hors fenetre ?
+   *
+   * Quand OUI, la troncature n'est plus annoncee ici : les commandes de
+   * pagination disent la position exacte (« devis 1 a 1 000 sur 1 240 »), et
+   * repeter l'information dans l'en-tete la rendrait bavarde.
+   *
+   * Quand NON, la phrase reste indispensable : une liste tronquee sans moyen
+   * d'aller plus loin ET sans le dire est exactement le defaut d'origine.
+   */
+  navigable?: boolean;
 }): ResumeListe {
   // Une erreur n'est jamais un zéro : ne rien annoncer plutôt qu'annoncer faux.
   if (erreur) return { etat: "erreur" };
@@ -88,9 +100,10 @@ export function resumerListe({
   const tronquee = affichees < total;
   const mot = total > 1 ? nom.pluriel : nom.singulier;
 
-  const libelle = tronquee
-    ? `${formaterNombre(total)} ${mot} au total · les ${formaterNombre(affichees)} plus récents sont listés ci-dessous`
-    : `${formaterNombre(total)} ${mot} au total`;
+  const libelle =
+    tronquee && !navigable
+      ? `${formaterNombre(total)} ${mot} au total · les ${formaterNombre(affichees)} plus récents sont listés ci-dessous`
+      : `${formaterNombre(total)} ${mot} au total`;
 
   return { etat: "pret", total, affichees, tronquee, libelle };
 }

@@ -98,7 +98,7 @@ export default async function CataloguePage() {
 
       {!tauxHoraire && (
         <section className="rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] px-5 py-4">
-          <p className="text-sm font-semibold text-[var(--brand-signal)]">Taux horaire à renseigner</p>
+          <p className="text-sm font-semibold text-[var(--brand-signal-texte)]">Taux horaire à renseigner</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Indique ton taux dans « Mon entreprise » pour calculer automatiquement la main-d’œuvre de chaque prestation.
           </p>

@@ -23,12 +23,16 @@ const SOURCE_AXE = readFileSync(require.resolve("axe-core"), "utf8");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-export async function auditAccessibilite(browser, base, chemins) {
-  titre("Accessibilité (axe-core, WCAG A + AA, 375px)");
+export async function auditAccessibilite(browser, base, chemins, options = {}) {
+  titre(options.titre ?? "Accessibilité (axe-core, WCAG A + AA, 375px)");
   let echecs = 0;
   let exemptions = 0;
 
-  const ctx = await contexteMobile(browser, { largeur: 375, hauteur: 667 });
+  const ctx = await contexteMobile(
+    browser,
+    { largeur: 375, hauteur: 667 },
+    options.session ? { storageState: options.session } : {}
+  );
 
   for (const chemin of chemins) {
     const page = await ctx.newPage();

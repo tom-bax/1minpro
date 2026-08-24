@@ -6,7 +6,17 @@
   --brand-concrete: #f4f1ea;
   --brand-action: #2f6668;
   --brand-action-bright: #8eafb0;
+  /* Meme logique que --brand-signal-texte : la variante lisible en petit
+     texte. #8eafb0 pose sur sa propre teinte a 10 % (soit #2c4a5b) donne
+     3,98:1 — sous le seuil AA. #9db9ba donne 4,51:1. */
+  --brand-action-bright-texte: #9db9ba;
   --brand-signal: #b9562f;
+  /* Le meme signal, mais LISIBLE en petit texte sur les fonds sombres de l'app.
+     #b9562f donne 3,06:1 sur --brand-ink et 2,34:1 sur --brand-graphite : conforme
+     pour du grand texte, insuffisant en corps de texte (WCAG AA, 4,5:1).
+     #ef9257 donne 6,15:1 et 4,70:1. Le signal d'origine reste celui des aplats,
+     bordures et fonds, ou aucun seuil de contraste ne s'applique. */
+  --brand-signal-texte: #ef9257;
   --brand-line: #d4d1c8;
   --brand-muted: #5c6b78;
   --brand-success-soft: #e2eeec;

@@ -69,7 +69,38 @@ au-dessus du `create policy` — sinon elle échoue :
 -- rls-audit: ouverture assumee — barème public, aucune donnée nominative
 ```
 
-### 2. La base de production — manuelle, et c'est la seule qui compte vraiment
+### 1 bis. Une vraie base, en local — automatique aussi
+
+```bash
+npx supabase start
+node scripts/db-local.mjs --reinitialiser
+node scripts/db-local.mjs --auditer-rls   # lit pg_policies sur la VRAIE base
+node scripts/db-local.mjs --sonder-anon   # requête HTTP réelle en rôle anon
+```
+
+`--auditer-rls` lit ce que **Postgres applique**, pas ce que le dépôt écrit.
+`--sonder-anon` interroge PostgREST avec la clé `anon`, exactement comme un
+tiers — et commence par un **contrôle positif** : il pose délibérément une
+policy ouverte, vérifie qu'`anon` lit bien une ligne, puis la retire. Sans ce
+contrôle, un droit manquant ou un stack éteint produiraient le même silence
+qu'une base étanche.
+
+C'est ainsi que la 008 a été éprouvée **avant** d'être proposée en production.
+
+### 2. La base de production — la seule qui compte vraiment
+
+```bash
+node scripts/verify-rls-prod.mjs
+```
+
+Il ne demande **aucun secret** : seulement `NEXT_PUBLIC_SUPABASE_URL` et
+`NEXT_PUBLIC_SUPABASE_ANON_KEY`, deux valeurs déjà présentes dans le bundle
+envoyé à chaque visiteur. Attendu : `production etanche`.
+
+Il échoue bruyamment plutôt que de conclure à tort — environnement absent, hôte
+injoignable, ou pointé sur un socle local.
+
+#### À la main, si tu préfères voir le SQL
 
 **Une migration présente dans le dépôt n'est pas une migration appliquée.**
 Le dépôt ne sait pas ce que la base exécute réellement. À lancer dans le

@@ -24,7 +24,21 @@ Editor de Supabase, puis vérifier avec les deux requêtes de
 **`docs/SECURITE-RLS.md`** — attendu : aucune ligne, pour les deux.
 
 La migration est idempotente et **lève une exception** si la policy survit :
-elle ne peut pas mentir sur son résultat.
+elle ne peut pas mentir sur son résultat. Elle a été **réellement exécutée** sur
+un Postgres (socle local) avant de t'être proposée, et rejouée pour vérifier
+qu'un second passage ne change rien.
+
+Une fois `.env.local` renseigné avec l'URL et la clé **anon** du projet (deux
+valeurs publiques), une commande rend le verdict à ta place :
+
+```bash
+node scripts/verify-rls-prod.mjs
+```
+
+Attendu : `production etanche`. Elle refuse de conclure si l'environnement est
+absent, si l'hôte est injoignable, ou s'il pointe vers un socle local — parce
+qu'un « rien ne sort » obtenu d'une adresse morte ressemble trait pour trait à
+une base parfaitement étanche.
 
 Aucun accès légitime n'en dépendait : les quatre lectures publiques par lien
 passent par le client `service_role`, qui compare le token pour de vrai.
@@ -407,12 +421,21 @@ Depuis :
 interdit le retour du motif sur **toutes** les pages `(app)` — vérifié en
 réintroduisant le défaut.
 
-Reste ouverte, et honnêtement : une **pagination d'interface** pour atteindre
-les devis au-delà du millier. C'est une fonctionnalité, et elle ajoute des
-commandes à un écran authentifié — or `verify:ui` ne mesure pas encore
-`/app/**` (il faudrait une session réelle). Livrer de l'interface non mesurée
-irait contre la règle du dépôt : ici, tous les défauts d'interface ont été
-trouvés en mesurant, aucun en relisant du code.
+~~Reste ouverte : une pagination d'interface pour atteindre les devis au-delà du
+millier — `verify:ui` ne mesure pas encore `/app/**`.~~ **Fait, et mesuré.**
+
+Un socle Supabase local (Docker) permet désormais d'ouvrir une **vraie session**
+dans un vrai Chrome : les neuf écrans `/app/**` sont mesurés à 375 et 390 px,
+accessibilité comprise, et la **seconde page** de la liste des devis l'est aussi,
+sur un jeu d'essai de **1 262 devis** — le seul régime où le défaut se voyait.
+
+La navigation entre pages tient en deux liens (`?page=2`), donc partageable et
+résistante à un rechargement. Elle **n'apparaît qu'au-delà de mille lignes** :
+rien ne change pour un artisan qui a moins de devis que ça. Réduire la taille de
+page allégerait les listes sur téléphone — c'est un arbitrage de produit, il
+tient en une constante (`TAILLE_PAGE`, `src/lib/pagination.ts`).
+
+Voir **`docs/SOCLE-LOCAL.md`**.
 
 *Pour toute nouvelle lecture de liste* : `fetchAllRows()`
 (`lib/supabase/paginate.ts`) est écrit et testé, avec un ordre total explicite
@@ -462,6 +485,45 @@ une décision à prendre en connaissance de cause, et à inscrire dans
 ---
 
 ## Accessibilité — où on en est
+
+### 🟠 Deux couleurs corrigées sur les écrans authentifiés (à valider par toi)
+
+Les écrans `/app/**` n'avaient jamais été audités — ils sont derrière une
+session. Le premier audit a trouvé **un vrai défaut de contraste**, et il était
+partout :
+
+| | avant | après | seuil AA |
+|---|---|---|---|
+| texte secondaire sur carte (`--muted-foreground` sur `--brand-graphite`) | **4,32:1** | `#98a7bb` → **4,52:1** | 4,5:1 |
+| orange en petit texte sur fond sombre (`--brand-signal`) | **3,06:1** | `--brand-signal-texte` `#ef9257` → **6,15:1** | 4,5:1 |
+| libellé actif de la **barre de navigation mobile** (hex écrit en dur) | **3,05:1** | jeton `--brand-signal-texte` → **6,15:1** | 4,5:1 |
+| pastille d'abonnement (`--brand-action-bright` sur sa propre teinte à 10 %) | **3,98:1** | `--brand-action-bright-texte` `#9db9ba` → **4,51:1** | 4,5:1 |
+
+Le premier touchait **1 005 éléments sur la seule page `/app/devis`** : c'est la
+couleur de toutes les listes. Il est éclairci de 4 % — écart imperceptible.
+
+Le troisième était sur **chaque écran** de l'app : le libellé de l'onglet actif
+de la barre du bas, écrit avec un hex en dur (`text-[#b9562f]`) et donc invisible
+à toute recherche par jeton. Le trait de soulignement garde le signal de marque ;
+seul le texte prend la variante lisible.
+
+Le second est **additif** : `--brand-signal` reste inchangé pour les aplats,
+bordures et fonds (où aucun seuil ne s'applique), et un nouveau jeton sert
+uniquement au **petit texte sur fond sombre**. La landing n'est pas touchée :
+elle a son propre jeu de jetons clairs.
+
+Une convention en sort, et elle vaut pour la suite : **un jeton suffixé
+`-texte` est la variante lisible en petit corps sur fond sombre.** Le jeton
+d'origine reste celui des aplats, bordures et fonds, où aucun seuil de contraste
+ne s'applique.
+
+> **C'est le seul changement de cette session qui se voit à l'œil.** Les deux
+> variantes sont plus claires que leurs jetons d'origine. Si les nuances ne te
+> conviennent pas, elles tiennent en deux lignes (`src/app/brand.css`) — mais
+> toute valeur retenue doit rester au-dessus de 4,5:1 sur les fonds concernés,
+> sinon `npm run verify:ui:app` la refusera.
+
+
 
 Audit `axe-core` (WCAG 2.0/2.1/2.2, niveaux A et AA) des 7 pages publiques, à
 375 px : **zéro violation réelle**.
@@ -524,14 +586,33 @@ diagnostic bien réel :
 | build isolé dans `.next-verify` (`NEXT_DIST_DIR`) | partager `.next` avec un `npm run dev` ou un `npm run build` — le perdant sert des pages **sans CSS**, et tout est mesuré faux |
 | `BUILD_ID` présent après le build | croire l'isolation active alors qu'elle n'a pas pris |
 | la feuille de style servie existe dans `.next-verify` | mesurer **un autre serveur** resté sur le port (des dizaines de faux défauts) |
+| **la classe `hidden` calcule bien `display: none`** sur chaque page mesurée | mesurer une page dont **le CSS n'agit pas** : les éléments masqués redeviennent visibles et s'effondrent à 1×1 px, et l'audit rapporte des cibles tactiles minuscules qui n'existent pas |
+| **l'environnement est cohérent** avant de démarrer | mélanger une vraie URL Supabase et une clé `service_role` absente : les routes PDF répondent alors `500` avec un corps **vide**, et la mesure décrit un défaut du produit qui n'existe pas |
 
 Le port est vérifié libre avant démarrage, et l'arbre de processus est tué à la
 fin — sur Windows, `proc.kill()` ne tue que `cmd.exe` et laisse le serveur
 squatter le port pour l'exécution suivante.
 
-**Deux exemptions**, toutes deux affichées et jamais silencieuses : le contraste
-sur `aria-hidden` (décoratif, WCAG 1.4.3) et les 404 sur `/_vercel/*` (fournis
-par la plateforme au déploiement, absents en local).
+Les deux derniers contrôles ont été ajoutés après avoir été trompé pour de
+vrai, chacun une fois : un serveur d'un essai précédent avait survécu à son
+arrêt et servait un build périmé — sans CSS, six « cibles de 1×1 px » sont
+apparues sur `/app/prestations`, et elles n'existaient pas.
+
+**Trois exemptions**, toutes affichées et jamais silencieuses : le contraste
+sur `aria-hidden` (décoratif, WCAG 1.4.3) les 404 sur `/_vercel/*` (fournis
+par la plateforme au déploiement, absents en local), et les **champs
+d'intégration de formulaire**.
+
+Ce dernier mérite son explication. Les bibliothèques de composants doublent
+chaque interrupteur, case ou liste d'un `<input>` natif de **1×1 px**
+(`clip-path: inset(50%)`), pour que la valeur parte avec le formulaire. Il porte
+`aria-hidden="true"` **et** `tabindex="-1"` : retiré de l'arbre d'accessibilité
+**et** du parcours clavier. Personne ne peut le viser — la vraie cible est le
+contrôle visible juste à côté.
+
+Sans cette exemption, `/app/prestations` rapportait six « cibles de 1×1 px »
+parfaitement conformes. Une suite qui crie au loup sur du non-défaut finit par
+être ignorée le jour où elle a raison.
 
 ---
 

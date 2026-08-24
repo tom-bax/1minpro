@@ -1,10 +1,17 @@
+-- ⚠️ REJOUABLE. Chaque objet est precede d'une garde (`if not exists` ou
+-- `drop ... if exists`). Raison : les migrations de ce depot sont appliquees A
+-- LA MAIN, en collant le SQL dans le SQL Editor de Supabase. Une migration qui
+-- echoue a mi-parcours parce qu'une policy existe deja laisse un etat partiel,
+-- et il n'y a pas de table de suivi pour dire ou l'on en etait.
+-- `node scripts/db-local.mjs --rejouer` verifie cette propriete.
+
 -- 005_facturation.sql — Facturation (acompte / solde / avoir).
 --
 -- Contraintes légales encodées ici :
 --   • numérotation séquentielle continue, sans trou, par artisan et par année ;
 --   • facture immuable une fois émise (correction = avoir, jamais suppression).
 
-create table public.factures (
+create table if not exists public.factures (
   id uuid primary key default gen_random_uuid(),
   artisan_id uuid not null references public.profiles(id) on delete cascade,
   client_id uuid references public.clients(id) on delete set null,
@@ -33,14 +40,14 @@ create table public.factures (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
-create index on public.factures(artisan_id, created_at desc);
-create index on public.factures(devis_id);
+create index if not exists factures_artisan_id_created_at_idx on public.factures(artisan_id, created_at desc);
+create index if not exists factures_devis_id_idx on public.factures(devis_id);
 -- Un numéro attribué est unique par artisan (les brouillons sans numéro sont exclus).
-create unique index factures_numero_unique
+create unique index if not exists factures_numero_unique
   on public.factures(artisan_id, numero) where numero is not null;
 
 -- Compteur séquentiel : une ligne par (artisan, année).
-create table public.facture_compteurs (
+create table if not exists public.facture_compteurs (
   artisan_id uuid not null references public.profiles(id) on delete cascade,
   annee int not null,
   dernier_numero int not null default 0,
@@ -96,12 +103,14 @@ begin
   return new;
 end;
 $$;
+drop trigger if exists factures_immutable_trg on public.factures;
 create trigger factures_immutable_trg
   before update on public.factures
   for each row execute function public.factures_immutable();
 
 -- ── RLS ─────────────────────────────────────────────────────────────────────
 alter table public.factures enable row level security;
+drop policy if exists "factures_owner_all" on public.factures;
 create policy "factures_owner_all" on public.factures
   for all using (auth.uid() = artisan_id) with check (auth.uid() = artisan_id);
 

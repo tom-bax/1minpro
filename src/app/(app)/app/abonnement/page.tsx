@@ -99,7 +99,7 @@ export default async function AbonnementPage({
             )}
           </div>
           {active ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-action-bright)]/25 bg-[var(--brand-action-bright)]/10 px-3 py-1 text-xs font-semibold text-[var(--brand-action-bright)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-action-bright)]/25 bg-[var(--brand-action-bright)]/10 px-3 py-1 text-xs font-semibold text-[var(--brand-action-bright-texte)]">
               <CheckCircle2 className="h-3.5 w-3.5" /> Actif
             </span>
           ) : (
@@ -124,7 +124,7 @@ export default async function AbonnementPage({
         </div>
 
         {!isBillingConfigured() && !active && (
-          <p className="mt-3 text-xs text-[var(--brand-signal)]">
+          <p className="mt-3 text-xs text-[var(--brand-signal-texte)]">
             Le paiement n’est pas encore disponible sur cet environnement.
           </p>
         )}
@@ -134,7 +134,7 @@ export default async function AbonnementPage({
       {!active && (
         <div className="rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] p-6">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-[var(--brand-signal)]" />
+            <Sparkles className="h-5 w-5 text-[var(--brand-signal-texte)]" />
             <h2 className="text-base font-semibold text-foreground">Plan Pro</h2>
           </div>
           {/* Le montant doit être visible AVANT le clic : l'artisan ne doit pas

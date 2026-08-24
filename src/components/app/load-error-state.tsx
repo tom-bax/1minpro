@@ -28,7 +28,7 @@ export function LoadErrorState({ quoi }: LoadErrorStateProps) {
   return (
     <section className="product-panel relative overflow-hidden rounded-sm border border-dashed border-white/25 px-5 py-12 text-center sm:px-10 sm:py-16">
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[var(--brand-signal)]" />
-      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-sm border border-[var(--brand-signal)]/50 bg-[var(--brand-signal)]/10 text-[var(--brand-signal)]">
+      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-sm border border-[var(--brand-signal)]/50 bg-[var(--brand-signal)]/10 text-[var(--brand-signal-texte)]">
         <CloudOff className="h-6 w-6" strokeWidth={2.2} />
       </div>
       <h2 className="font-display text-xl font-bold tracking-tight text-foreground">

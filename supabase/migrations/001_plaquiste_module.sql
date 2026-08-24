@@ -1,3 +1,10 @@
+-- ⚠️ REJOUABLE. Chaque objet est precede d'une garde (`if not exists` ou
+-- `drop ... if exists`). Raison : les migrations de ce depot sont appliquees A
+-- LA MAIN, en collant le SQL dans le SQL Editor de Supabase. Une migration qui
+-- echoue a mi-parcours parce qu'une policy existe deja laisse un etat partiel,
+-- et il n'y a pas de table de suivi pour dire ou l'on en etait.
+-- `node scripts/db-local.mjs --rejouer` verifie cette propriete.
+
 -- ============================================================
 -- Migration 001 — Module Plaquiste
 -- Ajoute les tables et colonnes nécessaires au module plaquisterie.
@@ -79,13 +86,16 @@ alter table public.prestations_catalogue enable row level security;
 alter table public.materiaux             enable row level security;
 alter table public.devis_versions        enable row level security;
 
+drop policy if exists "prestations own" on public.prestations_catalogue;
 create policy "prestations own" on public.prestations_catalogue for all
   using (auth.uid() = artisan_id);
 
+drop policy if exists "materiaux own" on public.materiaux;
 create policy "materiaux own" on public.materiaux for all
   using (auth.uid() = artisan_id);
 
 -- Les versions héritent des droits du devis parent
+drop policy if exists "devis_versions own" on public.devis_versions;
 create policy "devis_versions own" on public.devis_versions for all
   using (
     exists (
@@ -104,6 +114,7 @@ begin
 end;
 $$;
 
+drop trigger if exists prestations_catalogue_updated_at on public.prestations_catalogue;
 create trigger prestations_catalogue_updated_at
   before update on public.prestations_catalogue
   for each row execute function public.set_updated_at();

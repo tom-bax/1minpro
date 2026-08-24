@@ -133,3 +133,42 @@ Passer les quatre fichiers à une seule invocation en `--timeout 900` fait
 apparaître **sept** gates vertes comme non atteintes. Le symptôme : sept lignes
 `APPROVAL REQUIRED` dans la sortie, et `reran:` bien plus bas que le nombre de
 gates exécutables.
+
+### Et le corollaire, plus retors : `--approve` ne RÉÉCRIT pas un enregistrement
+
+L'approbation d'une gate est figée par sa **première** exécution. Relancer plus
+tard avec `--approve` et un `--timeout` différent **ne met pas à jour**
+l'enregistrement existant : le mode approbation exécute la gate, mais n'écrit un
+enregistrement que s'il n'y en avait aucun.
+
+Conséquence concrète, constatée ici : une gate approuvée un jour à
+`--timeout 600` reste épinglée à 600 000 ms. Rejouée sans `--approve` à
+`--timeout 900`, elle réclame une approbation — alors qu'elle vient de passer.
+Une gate ajoutée plus tard au même fichier, elle, porte le timeout du jour. Deux
+gates voisines du même ledger peuvent donc être liées à des timeouts différents,
+sans que rien ne le montre.
+
+Le diagnostic tient en une commande — les enregistrements sont lisibles :
+
+**Et ce remède ne suffit pas.** Testé ici : après suppression des
+enregistrements périmés, une exécution `--approve` a bien exécuté les quatre
+gates concernées — elles sont passées, `ALL MET` — mais **n'a écrit aucun
+enregistrement** pour elles. Le rejeu suivant les redemandait donc en
+approbation, à l'identique. Une cinquième gate, ajoutée plus tard au même
+fichier, gardait quant à elle son enregistrement et passait sans rien demander.
+
+Conséquence pratique pour ce dépôt : **la gate d'intégration ne rappelle pas
+`gate-check --reverify` sur les ledgers enfants.** Elle rejoue **les mêmes
+oracles, directement** (`.unlazy/finition-2/GATES.md`). La propriété prouvée est
+identique — c'est la commande qui décide, pas le ledger qui l'entoure — et elle
+ne dépend plus d'un magasin d'approbations dont le comportement nous échappe.
+
+> La règle de fond reste celle d'unlazy : **un écart d'environnement est une
+> vérification en échec à résoudre, jamais une preuve de succès.** Ce document
+> en est l'application — on écrit ce qui a été mesuré, pas ce qu'on espérait.
+
+Les enregistrements se lisent avec :
+
+```bash
+node -e "const fs=require('fs'),p=require('os').homedir()+'/.unlazy/approved';for(const f of fs.readdirSync(p)){const d=JSON.parse(fs.readFileSync(p+'/'+f));console.log(d.gate,d.oracle.timeoutMs,d.file)}"
+```
