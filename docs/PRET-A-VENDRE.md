@@ -94,14 +94,37 @@ professionnelle. `PRO_PRICE_BASIS` vaut déjà `"HT"` : **aucun code à changer*
 1. régler le tarif du plan Pro en `tax_behavior: exclusive` (« hors taxes ») ;
 2. activer **Stripe Tax** pour que la TVA soit calculée et ajoutée.
 
-L'artisan paiera alors **29 € HT (≈ 34,80 € TTC)**, exactement ce qui lui est
-annoncé. Tant que le tarif Stripe reste « taxes incluses » ou non réglé,
+L'artisan paiera alors **19,90 € HT (≈ 23,88 € TTC)**, exactement ce qui lui
+est annoncé. Tant que le tarif Stripe reste « taxes incluses » ou non réglé,
 `createCheckoutSession()` **refuse d'ouvrir le paiement** et écrit le détail
 exact dans les journaux : l'incohérence se voit au premier essai, elle ne coûte
 plus ~17 % pendant des mois.
 
+### Ce que le compte Stripe contient vraiment (mesuré le 2026-08-24)
+
+Lu via la CLI Stripe authentifiée, en mode **live** :
+
+| libellé | montant | période | `tax_behavior` |
+|---|---|---|---|
+| Pro mensuel | **19,90 €** | mois | `unspecified` |
+| Pro annuel | 199,00 € | an | `unspecified` |
+| Bailleur annuel | 99,00 € | an | `unspecified` |
+| *(sans nom)* | 9,90 € | mois | `unspecified` |
+
+Deux corrections de fait par rapport à ce qui était écrit ici :
+
+1. **Aucun tarif n'est « taxes incluses ».** Ils sont `unspecified` — la base de
+   taxation n'a jamais été réglée. `verifierOffreStripe()` refuse cette valeur
+   explicitement : ce n'est pas « probablement bon », c'est une ambiguïté.
+2. **Aucun tarif ne vaut 29 €.** Ce montant, hérité du codage en dur de
+   `tarifs.tsx`, n'a jamais existé côté Stripe. `plan.ts` désignant Stripe comme
+   faisant foi pour le montant, `PRO_PRICE_EUR` est passé à **19,90**.
+   Changer le prix de vente se fait donc dans Stripe d'abord, puis ici.
+
+Il ne reste qu'**une** divergence à lever : `tax_behavior` → `exclusive`.
+
 <details>
-<summary>Le raisonnement d'origine, pour mémoire</summary>
+<summary>Le raisonnement d'origine, pour mémoire — sa prémisse « taxes incluses » était fausse</summary>
 
 
 Le prix **affiché** (landing + page abonnement) annonce **29 € HT**

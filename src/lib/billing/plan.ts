@@ -11,8 +11,19 @@
  * partout. Si le prix Stripe change, mettre à jour `PRO_PRICE_EUR` ici.
  */
 
-/** Montant mensuel du plan Pro, en euros. */
-export const PRO_PRICE_EUR = 29;
+/**
+ * Montant mensuel du plan Pro, en euros.
+ *
+ * RÉCONCILIÉ AVEC STRIPE le 2026-08-24. Ce module portait `29`, hérité du
+ * codage en dur de `tarifs.tsx` — un montant qui n'a **jamais existé côté
+ * Stripe**. Les tarifs réels du compte (mode live comme mode test) sont :
+ * Pro mensuel **19,90 €**, Pro annuel 199 €, Bailleur annuel 99 €.
+ *
+ * L'en-tête de ce fichier désigne Stripe comme faisant foi pour le montant :
+ * c'est donc lui qui a tranché, pas une préférence. Changer le prix de vente
+ * se fait dans Stripe D'ABORD, puis ici.
+ */
+export const PRO_PRICE_EUR = 19.9;
 
 /**
  * Base de taxation du prix affiché.
@@ -31,16 +42,33 @@ export const PRO_PERIOD = "mois" as const;
 export { FREE_DEVIS_PER_MONTH, FREE_MODIFS_PER_DEVIS } from "./subscription";
 
 /**
- * Prix formaté pour l'affichage, en français.
- * @example formatProPrice() → "29 € / mois HT"
+ * Montant en écriture française.
+ *
+ * L'interpolation directe d'un nombre écrit « 19.9 € » : un point décimal et
+ * une seule décimale, ce qu'aucun prix français n'affiche. Un montant entier,
+ * lui, ne doit pas gagner « ,00 ».
+ *
+ * @example formaterEuros(19.9) → "19,90"   formaterEuros(29) → "29"
  */
-export function formatProPrice(): string {
-  return `${PRO_PRICE_EUR} € / ${PRO_PERIOD} ${PRO_PRICE_BASIS}`;
+function formaterEuros(montant: number): string {
+  const decimales = Number.isInteger(montant) ? 0 : 2;
+  return montant.toLocaleString("fr-FR", {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  });
 }
 
-/** Montant seul, formaté (sans périodicité) — ex. "29 €". */
+/**
+ * Prix formaté pour l'affichage, en français.
+ * @example formatProPrice() → "19,90 € / mois HT"
+ */
+export function formatProPrice(): string {
+  return `${formatProAmount()} ${formatProPeriod()}`;
+}
+
+/** Montant seul, formaté (sans périodicité) — ex. "19,90 €". */
 export function formatProAmount(): string {
-  return `${PRO_PRICE_EUR} €`;
+  return `${formaterEuros(PRO_PRICE_EUR)} €`;
 }
 
 /** Suffixe périodicité — ex. "/ mois HT". */
