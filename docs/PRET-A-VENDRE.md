@@ -130,6 +130,16 @@ ambiguïté, et c'est l'ambiguïté qui coûte la recette.
 > Ouvrir les ventes demande, dans cet ordre : créer le produit et le tarif en
 > **live** (29 €/mois, `tax_behavior: exclusive`), activer Stripe Tax, puis
 > pointer `STRIPE_PRICE_ID` et les clés live sur Vercel.
+>
+> **Procédure complète, étape par étape et vérifiable :
+> [`OUVRIR-LES-VENTES.md`](OUVRIR-LES-VENTES.md).** Chaque étape se prouve par
+> `npm run verify:stripe` — sept contrôles, dont le **nom du produit**, qui est
+> le garde-fou contre le compte partagé.
+>
+> La CLI ne peut pas le faire à ta place : sa clé live est restreinte en
+> **lecture seule** (`rk_live_…` sans `product_write`). C'est une bonne posture,
+> pas un obstacle — elle empêche un outil automatique d'écrire sur la
+> facturation par accident.
 
 <details>
 <summary>Le raisonnement d'origine, pour mémoire — sa prémisse « taxes incluses » était fausse</summary>

@@ -55,6 +55,9 @@ Optionnelles (skip gracieux si absentes) : `RESEND_API_KEY`, `RESEND_FROM`, `NEX
 > `RESEND_FROM` doit être un domaine **vérifié dans Resend** (SPF/DKIM). Contrat requis/optionnel : `src/lib/env.ts`.
 
 ## Stripe (manuel)
+
+> 📋 **Procédure complète et vérifiable pour ouvrir les ventes : [`OUVRIR-LES-VENTES.md`](OUVRIR-LES-VENTES.md).**
+> Contrôle en une commande : `npm run verify:stripe` (ajouter `-- --live` pour le mode live).
 Créer un produit + prix récurrent → `STRIPE_PRICE_ID` ; webhook vers `/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET` ; `STRIPE_SECRET_KEY`.
 Sans ces variables, le paiement est désactivé proprement (bouton off).
 

@@ -18,7 +18,8 @@
     "verify:statique": "node scripts/verify-statique.mjs",
     "verify:tout": "npm run verify:statique && npm run verify:suite && npm run verify:rls && npm run verify:ui",
     "verify:ui:app": "node scripts/verify-ui/run.mjs --exiger-session",
-    "db:local": "node scripts/db-local.mjs --reinitialiser"
+    "db:local": "node scripts/db-local.mjs --reinitialiser",
+    "verify:stripe": "node scripts/verify-stripe.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.95.2",
