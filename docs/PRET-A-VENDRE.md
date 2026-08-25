@@ -94,34 +94,42 @@ professionnelle. `PRO_PRICE_BASIS` vaut déjà `"HT"` : **aucun code à changer*
 1. régler le tarif du plan Pro en `tax_behavior: exclusive` (« hors taxes ») ;
 2. activer **Stripe Tax** pour que la TVA soit calculée et ajoutée.
 
-L'artisan paiera alors **19,90 € HT (≈ 23,88 € TTC)**, exactement ce qui lui
-est annoncé. Tant que le tarif Stripe reste « taxes incluses » ou non réglé,
+L'artisan paiera alors **29 € HT (≈ 34,80 € TTC)**, exactement ce qui lui est
+annoncé. Tant que le tarif Stripe reste « taxes incluses » ou non réglé,
 `createCheckoutSession()` **refuse d'ouvrir le paiement** et écrit le détail
 exact dans les journaux : l'incohérence se voit au premier essai, elle ne coûte
 plus ~17 % pendant des mois.
 
 ### Ce que le compte Stripe contient vraiment (mesuré le 2026-08-24)
 
-Lu via la CLI Stripe authentifiée, en mode **live** :
+**Le tarif de 1minpro est juste.** `price_1TvLdMIR0yAyIiowpRE63ra7`, sur le
+produit « 1minpro Pro » (`prod_UvC1d2nyDgMmwF`) : `unit_amount: 2900`, mensuel.
+Les 29 € affichés correspondent bien à ce qui serait débité.
 
-| libellé | montant | période | `tax_behavior` |
-|---|---|---|---|
-| Pro mensuel | **19,90 €** | mois | `unspecified` |
-| Pro annuel | 199,00 € | an | `unspecified` |
-| Bailleur annuel | 99,00 € | an | `unspecified` |
-| *(sans nom)* | 9,90 € | mois | `unspecified` |
+Une seule divergence, et elle est réelle : **`tax_behavior: unspecified`**. Ce
+n'est donc pas « taxes incluses » comme l'affirmait ce document — la base de
+taxation n'a simplement **jamais été réglée**. `verifierOffreStripe()` refuse
+cette valeur explicitement : ce n'est pas « probablement bon », c'est une
+ambiguïté, et c'est l'ambiguïté qui coûte la recette.
 
-Deux corrections de fait par rapport à ce qui était écrit ici :
+> #### ⚠️ Ce compte Stripe est PARTAGÉ avec d'autres projets
+>
+> On y trouve aussi « KazaLoc - Pro » (**19,90 €/mois**) et « KazaLoc - Bailleur ».
+> Lister les tarifs du compte sans filtrer par produit fait donc lire le prix
+> d'un **autre produit** — et les deux montants sont plausibles, donc l'erreur
+> est muette. Elle a été commise une fois pendant cette session : `PRO_PRICE_EUR`
+> a été « réconcilié » à 19,90 € avant que la vérification du produit ne rétablisse
+> 29 €. Toujours passer par `STRIPE_PRICE_ID`, jamais par la liste des tarifs.
 
-1. **Aucun tarif n'est « taxes incluses ».** Ils sont `unspecified` — la base de
-   taxation n'a jamais été réglée. `verifierOffreStripe()` refuse cette valeur
-   explicitement : ce n'est pas « probablement bon », c'est une ambiguïté.
-2. **Aucun tarif ne vaut 29 €.** Ce montant, hérité du codage en dur de
-   `tarifs.tsx`, n'a jamais existé côté Stripe. `plan.ts` désignant Stripe comme
-   faisant foi pour le montant, `PRO_PRICE_EUR` est passé à **19,90**.
-   Changer le prix de vente se fait donc dans Stripe d'abord, puis ici.
-
-Il ne reste qu'**une** divergence à lever : `tax_behavior` → `exclusive`.
+> #### 🔴 Aucun produit 1minpro n'existe en mode LIVE
+>
+> « 1minpro Pro » n'existe qu'en **mode test**. Les seuls produits live du compte
+> sont ceux de KazaLoc. **Aucun paiement réel ne peut donc être encaissé
+> aujourd'hui**, quel que soit le réglage de `tax_behavior`.
+>
+> Ouvrir les ventes demande, dans cet ordre : créer le produit et le tarif en
+> **live** (29 €/mois, `tax_behavior: exclusive`), activer Stripe Tax, puis
+> pointer `STRIPE_PRICE_ID` et les clés live sur Vercel.
 
 <details>
 <summary>Le raisonnement d'origine, pour mémoire — sa prémisse « taxes incluses » était fausse</summary>

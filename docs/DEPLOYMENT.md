@@ -58,29 +58,35 @@ Optionnelles (skip gracieux si absentes) : `RESEND_API_KEY`, `RESEND_FROM`, `NEX
 Créer un produit + prix récurrent → `STRIPE_PRICE_ID` ; webhook vers `/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET` ; `STRIPE_SECRET_KEY`.
 Sans ces variables, le paiement est désactivé proprement (bouton off).
 
-**Produit créé (mode test, 2026-07)** : « 1minpro Pro », **19,90 €/mois** récurrent →
+**Produit créé (mode test, 2026-07)** : « 1minpro Pro », 29 €/mois récurrent →
 `STRIPE_PRICE_ID = price_1TvLdMIR0yAyIiowpRE63ra7` (identifiant public, pas un secret).
 Webhook à faire pointer sur `https://1minpro.com/api/stripe/webhook` avec **exactement** les
 5 événements traités par le code (`api/stripe/webhook/route.ts`) : `checkout.session.completed`,
 `customer.subscription.created`, `customer.subscription.updated`,
 `customer.subscription.deleted`, `invoice.payment_failed`.
 
-> ⚠️ **Un seul réglage manquant avant d'ouvrir les ventes.** Mesuré le 2026-08-24 via la CLI
-> Stripe (mode live) : les quatre tarifs du compte ont `tax_behavior: unspecified` — la base
-> de taxation n'a **jamais** été réglée. Ce n'est donc pas « taxes incluses » comme écrit
-> précédemment ici : c'est *non réglé*, ce que `verifierOffreStripe()` refuse explicitement.
+> **État mesuré le 2026-08-24** (CLI Stripe). Le tarif de 1minpro
+> (`price_1TvLdMIR0yAyIiowpRE63ra7`, produit `prod_UvC1d2nyDgMmwF` « 1minpro Pro ») vaut bien
+> **2900 centimes**, mensuel : le montant affiché est juste. Sa seule divergence est
+> `tax_behavior: unspecified` — pas « taxes incluses » comme écrit précédemment ici, mais
+> *jamais réglé*, ce que `verifierOffreStripe()` refuse explicitement.
 >
-> Le montant, lui, est désormais réconcilié : `PRO_PRICE_EUR = 19.9` suit le tarif Stripe
-> réel (« Pro mensuel », 19,90 €). Le « 29 € » qui figurait dans `plan.ts` n'a jamais existé
-> côté Stripe — c'était un reliquat du codage en dur de `tarifs.tsx`.
+> #### ⚠️ Compte Stripe PARTAGÉ — piège vérifié
 >
-> Reste à faire, une fois : régler le tarif en `tax_behavior: exclusive` et activer
-> **Stripe Tax**. L'artisan paiera alors 19,90 € HT (≈ 23,88 € TTC), exactement ce qui lui est
-> annoncé. Tant que ce n'est pas fait, `createCheckoutSession()` refuse d'ouvrir le paiement
-> et nomme l'écart dans les journaux.
+> Le compte héberge aussi « KazaLoc - Pro » (19,90 €/mois) et « KazaLoc - Bailleur ». Lister
+> les tarifs sans filtrer par produit fait lire le prix d'un **autre produit**, et les deux
+> montants sont plausibles : l'erreur est muette. Elle a été commise une fois. Toujours passer
+> par `STRIPE_PRICE_ID`.
 >
-> ⚠️ `tax_behavior` ne se règle **qu'une fois** par tarif : préférer créer un tarif neuf
-> plutôt que muter celui en place, et faire pointer `STRIPE_PRICE_ID` dessus.
+> #### 🔴 Aucun produit 1minpro en mode LIVE
+>
+> « 1minpro Pro » n'existe qu'en test. Les seuls produits live sont ceux de KazaLoc : **aucun
+> paiement réel n'est encaissable aujourd'hui**. Pour ouvrir les ventes, dans cet ordre :
+> créer produit + tarif en live (29 €/mois, `tax_behavior: exclusive`), activer Stripe Tax,
+> puis pointer `STRIPE_PRICE_ID` et les clés live sur Vercel.
+>
+> ⚠️ `tax_behavior` ne se règle **qu'une fois** par tarif : créer un tarif neuf plutôt que
+> muter celui en place.
 
 **Prix affiché = source unique** : `src/lib/billing/plan.ts`. Ne jamais recoder un montant en
 dur dans un composant — la landing et `/app/abonnement` lisent tous deux ce module.

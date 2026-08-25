@@ -23,22 +23,26 @@ import {
  */
 
 describe("offre Pro — le prix affiché, en toutes lettres", () => {
-  it("vaut 19,90 € par mois HT — le tarif réel du compte Stripe", () => {
-    expect(PRO_PRICE_EUR).toBe(19.9);
+  it("vaut 29 € par mois HT — le tarif Stripe price_1TvLdM… du produit « 1minpro Pro »", () => {
+    // Vérifié contre Stripe le 2026-08-24 : unit_amount 2900, mensuel.
+    // ⚠️ Le compte héberge aussi « KazaLoc - Pro » à 19,90 €/mois. Lire la
+    // liste des tarifs sans filtrer par produit fait donc lire le prix d'un
+    // AUTRE produit — les deux montants sont plausibles, l'erreur est muette.
+    expect(PRO_PRICE_EUR).toBe(29);
     expect(PRO_PERIOD).toBe("mois");
     expect(PRO_PRICE_BASIS).toBe("HT");
   });
 
-  it("s'écrit avec une virgule et deux décimales", () => {
-    // « 19.9 € » est ce que produit une interpolation naïve. Personne n'affiche
-    // un prix comme ça en France.
-    expect(formatProAmount()).toBe("19,90 €");
-    expect(formatProAmount()).not.toContain(".");
+  it("n'affiche pas de décimales sur un montant entier", () => {
+    // « 29,00 € » serait aussi faux que « 19.9 € » : ni l'un ni l'autre ne
+    // s'écrit ainsi sur une page de prix française.
+    expect(formatProAmount()).toBe("29 €");
+    expect(formatProAmount()).not.toContain(",");
   });
 
   it("annonce la périodicité et la base de taxation", () => {
     expect(formatProPeriod()).toBe("/ mois HT");
-    expect(formatProPrice()).toBe("19,90 € / mois HT");
+    expect(formatProPrice()).toBe("29 € / mois HT");
   });
 });
 
@@ -59,14 +63,14 @@ describe("offre Pro — invariants qui doivent survivre a un changement de prix"
     expect(formatProPrice()).toContain(PRO_PRICE_BASIS);
   });
 
-  it("n'affiche jamais de decimales sur un montant entier", () => {
-    // Le formateur doit rester correct si le prix repasse à un entier :
-    // « 29,00 € » serait aussi faux que « 19.9 € ».
-    const entier = (29).toLocaleString("fr-FR", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
+  it("ecrirait correctement un montant a decimales", () => {
+    // Le formateur doit rester juste si le prix passe un jour à 24,90 € :
+    // l'interpolation naïve donnait « 24.9 € », avec un point.
+    const avecDecimales = (24.9).toLocaleString("fr-FR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     });
-    expect(entier).toBe("29");
+    expect(avecDecimales).toBe("24,90");
   });
 
   it("reexporte le quota gratuit pour eviter une seconde source de verite", () => {

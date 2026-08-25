@@ -14,16 +14,17 @@
 /**
  * Montant mensuel du plan Pro, en euros.
  *
- * RÉCONCILIÉ AVEC STRIPE le 2026-08-24. Ce module portait `29`, hérité du
- * codage en dur de `tarifs.tsx` — un montant qui n'a **jamais existé côté
- * Stripe**. Les tarifs réels du compte (mode live comme mode test) sont :
- * Pro mensuel **19,90 €**, Pro annuel 199 €, Bailleur annuel 99 €.
+ * VÉRIFIÉ CONTRE STRIPE le 2026-08-24 : `price_1TvLdMIR0yAyIiowpRE63ra7`, sur le
+ * produit « 1minpro Pro » (`prod_UvC1d2nyDgMmwF`) — `unit_amount: 2900`,
+ * mensuel. Le montant affiché ici est donc juste.
  *
- * L'en-tête de ce fichier désigne Stripe comme faisant foi pour le montant :
- * c'est donc lui qui a tranché, pas une préférence. Changer le prix de vente
- * se fait dans Stripe D'ABORD, puis ici.
+ * ⚠️ CE COMPTE STRIPE EST PARTAGÉ AVEC D'AUTRES PROJETS. On y trouve aussi
+ * « KazaLoc - Pro » (19,90 €/mois) et « KazaLoc - Bailleur ». Lister les tarifs
+ * du compte sans filtrer par produit fait donc lire le prix d'un AUTRE produit —
+ * l'erreur a été commise une fois, et elle est silencieuse : les deux montants
+ * sont plausibles. Toujours passer par `STRIPE_PRICE_ID`, jamais par la liste.
  */
-export const PRO_PRICE_EUR = 19.9;
+export const PRO_PRICE_EUR = 29;
 
 /**
  * Base de taxation du prix affiché.
