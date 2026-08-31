@@ -55,8 +55,13 @@ npm run dev          # dev local
 npm run build        # vérifier avant deploy
 npm run lint         # ESLint
 npm run test         # Vitest
-vercel --prod        # deploy production
+npm run verify:ui    # mesures dans un vrai navigateur (6 contrôles)
+npm run verify:deploy # après un merge : la prod sert-elle bien master ?
 ```
+
+> Le déploiement se fait **par merge sur `master`**, pas à la main. `vercel --prod`
+> depuis un poste envoie le répertoire local et n'a ni les métadonnées Git ni la
+> garantie d'être à jour — à réserver à un rattrapage, quand le hook a sauté.
 
 ## 🚨 Gotchas critiques
 
@@ -153,6 +158,19 @@ Les quatre vérifications, avant d'ouvrir la PR :
 3. `npx next lint` — 0 erreur
 4. `npm run verify:ui` — mesures dans un vrai navigateur (mise en page 375/390 px,
    accessibilité axe-core, parcours `/demo` de bout en bout)
+
+**Après le merge, une cinquième :**
+
+```bash
+npm run verify:deploy
+```
+
+Elle attend que la production serve **exactement** le commit de `master`, et
+échoue sinon. Ce contrôle existe parce qu'un merge peut ne déclencher **aucun
+déploiement** sans produire la moindre erreur : PR fermée, branche supprimée,
+`master` à jour — et le correctif nulle part. C'est arrivé le 2 août 2026, et
+seule une absence le signalait. Un déploiement d'un ANCÊTRE de `master` n'est
+pas un demi-succès : c'est ce bug.
 
 ⚠️ **Ne jamais lancer un build pendant que `npm run dev` tourne** : ils partagent `.next`, le
 serveur se met à servir des pages **sans CSS**, et toute mesure prise dans cet état invente
