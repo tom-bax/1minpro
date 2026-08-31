@@ -55,8 +55,13 @@ npm run dev          # dev local
 npm run build        # vérifier avant deploy
 npm run lint         # ESLint
 npm run test         # Vitest
-vercel --prod        # deploy production
+npm run verify:ui    # mesures dans un vrai navigateur (6 contrôles)
+npm run verify:deploy # après un merge : la prod sert-elle bien master ?
 ```
+
+> Le déploiement se fait **par merge sur `master`**, pas à la main. `vercel --prod`
+> depuis un poste envoie le répertoire local et n'a ni les métadonnées Git ni la
+> garantie d'être à jour — à réserver à un rattrapage, quand le hook a sauté.
 
 ## 🚨 Gotchas critiques
 
@@ -183,7 +188,7 @@ rien ne dit où l'on en était. Les 001 et 005 étaient dans ce cas.
 **Jamais de push direct sur `master`.** Branche `feat/*` ou `fix/*` → PR → squash merge.
 Vercel déploie `master` en production automatiquement à chaque merge.
 
-Les quatre vérifications, avant d'ouvrir la PR :
+Les cinq vérifications, avant d'ouvrir la PR :
 
 1. `npx vitest run` — tous les tests au vert
 2. `npx tsc --noEmit` — aucune erreur de type
@@ -207,6 +212,19 @@ Sans ce socle, `npm run verify:ui` mesure les pages publiques et **écrit** que
 les écrans authentifiés ne sont pas couverts — il ne les saute jamais en silence.
 Préférer `npm run verify:suite` à `npx vitest run` : il échoue aussi quand la
 suite **saute des fichiers**, panne qui rend un vert sans rien garantir.
+
+**Après le merge, une sixième :**
+
+```bash
+npm run verify:deploy
+```
+
+Elle attend que la production serve **exactement** le commit de `master`, et
+échoue sinon. Ce contrôle existe parce qu'un merge peut ne déclencher **aucun
+déploiement** sans produire la moindre erreur : PR fermée, branche supprimée,
+`master` à jour — et le correctif nulle part. C'est arrivé le 2 août 2026, et
+seule une absence le signalait. Un déploiement d'un ANCÊTRE de `master` n'est
+pas un demi-succès : c'est ce bug.
 
 ⚠️ **Ne jamais lancer un build pendant que `npm run dev` tourne** : ils partagent `.next`, le
 serveur se met à servir des pages **sans CSS**, et toute mesure prise dans cet état invente
