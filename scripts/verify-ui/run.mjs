@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,7 @@ import {
   ko,
 } from "./navigateur.mjs";
 import { ouvrirSession, socleLocalConfigure } from "./session-artisan.mjs";
+import { decideEnvironnementMesure } from "./environnement.mjs";
 import { auditMiseEnPage } from "./audit-mise-en-page.mjs";
 import { auditAccessibilite } from "./audit-accessibilite.mjs";
 import { parcoursDemo } from "./parcours-demo.mjs";
@@ -123,6 +124,55 @@ async function serveurPret(base, delaiMs = 120_000) {
   return false;
 }
 
+/** `--exiger-session` : l'absence de session devient un ÉCHEC, pas une note. */
+const EXIGER_SESSION = process.argv.includes("--exiger-session");
+
+/**
+ * Identifiants du socle local, lus AUTOMATIQUEMENT quand une session est exigée.
+ *
+ * POURQUOI CE N'EST PAS À L'APPELANT DE LES EXPORTER. Sans eux, l'application
+ * mesurée lit `.env.local` — qui contient des valeurs de remplacement — et la
+ * connexion échoue. Le message d'erreur accusait alors le socle local et
+ * proposait de le réinitialiser : la suite désignait la mauvaise cause, sur un
+ * socle parfaitement posé. Deux exécutions complètes ont été perdues dessus,
+ * chacune précédée d'un build.
+ *
+ * `null` quand le socle ne répond pas — l'appelant tranche entre l'expliquer et
+ * poursuivre sans les écrans authentifiés.
+ */
+function identifiantsSocleLocal() {
+  try {
+    const brut = execFileSync("node", ["scripts/db-local.mjs", "--identifiants"], {
+      encoding: "utf8",
+      cwd: RACINE,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const lu = Object.fromEntries(
+      brut
+        .split(String.fromCharCode(10))
+        .map((l) => l.trim())
+        .filter((l) => /^[A-Z_]+=/.test(l))
+        .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)])
+    );
+    return lu.NEXT_PUBLIC_SUPABASE_URL ? lu : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ce que verra le serveur mesuré — la règle vit dans `environnement.mjs`, testée. */
+function environnementMesure() {
+  return decideEnvironnementMesure({
+    exigerSession: EXIGER_SESSION,
+    heritees: {
+      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://placeholder.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "placeholder-anon-key",
+      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "placeholder-service-key",
+    },
+    locaux: identifiantsSocleLocal(),
+  });
+}
+
 /**
  * Environnement du serveur de vérification.
  *
@@ -139,9 +189,7 @@ async function serveurPret(base, delaiMs = 120_000) {
 const ENV_VERIF = {
   ...process.env,
   NEXT_DIST_DIR: ".next-verify",
-  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://placeholder.supabase.co",
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "placeholder-anon-key",
-  SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "placeholder-service-key",
+  ...environnementMesure(),
 };
 
 function lancer(args, etiquette) {
@@ -267,8 +315,6 @@ async function verifierQueCEstNotreBuild(base, proc) {
   }
 }
 
-/** `--exiger-session` : l'absence de session devient un ÉCHEC, pas une note. */
-const EXIGER_SESSION = process.argv.includes("--exiger-session");
 let ecransAppCouverts = false;
 
 /**
@@ -280,7 +326,7 @@ let ecransAppCouverts = false;
  *    qu'on saute sans le dire finit par passer pour un contrôle qui passe.
  */
 async function mesurerEcransApp(browser, base, ajouterEchecs) {
-  if (!socleLocalConfigure() && !EXIGER_SESSION) {
+  if (!socleLocalConfigure(ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL) && !EXIGER_SESSION) {
     titre("Écrans authentifiés (/app) — NON MESURÉS");
     info("aucun socle local détecté : ces écrans ne sont pas couverts par cette exécution");
     console.log("      Pour les mesurer :  npx supabase start");

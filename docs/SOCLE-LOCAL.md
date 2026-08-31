@@ -12,6 +12,18 @@ node scripts/db-local.mjs --reinitialiser   # schema.sql + 001→008 + jeu d'ess
 npm run verify:ui:app                       # mesure les écrans /app/** avec une vraie session
 ```
 
+Rien à exporter : `verify:ui:app` lit lui-même les identifiants du socle et les
+passe au serveur qu'il mesure. C'est un correctif, pas un confort — sans eux,
+l'application lisait `.env.local` (des valeurs de remplacement), la connexion
+échouait, et le message accusait le socle en proposant de le réinitialiser. La
+suite désignait la mauvaise cause sur un socle parfaitement posé, et chaque
+diagnostic coûtait un build complet.
+
+Le socle **écrase** toute base distante configurée dans l'environnement, y
+compris correctement : ouvrir une session sur une base réelle ferait des mesures
+sur de vraies données d'artisans. Si le socle ne répond pas, la suite refuse de
+mesurer plutôt que de mesurer à côté.
+
 Pour arrêter : `npx supabase stop`. Pour tout effacer : `npx supabase stop --no-backup`.
 
 ## Ports — bloc 546xx, volontairement décalé
