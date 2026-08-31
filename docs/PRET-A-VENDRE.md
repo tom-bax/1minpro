@@ -457,6 +457,36 @@ par la plateforme au déploiement, absents en local).
 
 ---
 
+## `npm run verify:deploy` — la production sert-elle bien `master` ?
+
+```bash
+npm run verify:deploy          # attend jusqu'à 5 min que le déploiement aboutisse
+npm run verify:deploy -- --vite   # une seule vérification, sans attendre
+```
+
+À lancer **après un merge**. Le contrôle compare le SHA servi en production au
+HEAD de `master` et lit l'état du déploiement (`success`, `failure`, en cours).
+
+Il existe parce qu'un merge peut ne déclencher **aucun déploiement** sans
+produire la moindre erreur. Le 2 août 2026, une PR a été mergée, la branche
+supprimée, `master` mis à jour — et le correctif n'est jamais arrivé en
+production. Aucun build rouge, aucune alerte : **le seul signe était une
+absence**, et personne ne regarde une absence.
+
+Deux pièges que la logique évite, tous deux vérifiés par des tests :
+
+- une **préversion** du bon commit ne compte pas pour un déploiement de
+  production — c'est précisément ce qui rendait la panne crédible ;
+- la comparaison porte sur le **SHA complet** : deux commits peuvent partager
+  leurs sept premiers caractères, et se tromper là ferait passer une production
+  périmée pour à jour.
+
+En cas d'échec, le script affiche le geste : relancer depuis Vercel, ou pousser
+un commit sur `master`. Le chemin d'échec a été vérifié sur le commit réel qui
+n'avait pas été déployé (`--ref 7b0eaab`).
+
+---
+
 ## Vérifier le rendu mobile — la méthode qui marche
 
 Le rendu mobile est **réellement mesuré**, pas supposé : Chrome piloté en

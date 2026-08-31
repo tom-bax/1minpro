@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "verify:ui": "node scripts/verify-ui/run.mjs",
     "preflight": "bash scripts/preflight.sh",
-    "wrap": "bash scripts/session-wrap.sh"
+    "wrap": "bash scripts/session-wrap.sh",
+    "verify:deploy": "node scripts/verifier-deploiement.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.95.2",
