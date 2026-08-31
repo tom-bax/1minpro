@@ -8,7 +8,10 @@ import { DataTableShell } from "@/components/app/data-table-shell";
 import { EmptyState } from "@/components/app/empty-state";
 import { LoadErrorState } from "@/components/app/load-error-state";
 import { PageHeader } from "@/components/app/page-header";
-import { listState, reportLoadError } from "@/lib/list-state";
+import { reportLoadError } from "@/lib/list-state";
+import { resumerListe } from "@/lib/liste-totaux";
+import { lirePage, paginer } from "@/lib/pagination";
+import { PaginationListe } from "@/components/app/pagination-liste";
 
 const TYPE_LABELS: Record<string, string> = {
   acompte: "Acompte",
@@ -32,19 +35,59 @@ function formatDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export default async function FacturesPage() {
+export default async function FacturesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const pageDemandee = lirePage((await searchParams).page);
   const { supabase, user } = await requireUser();
 
-  const { data: factures, error } = await supabase
+  // Le TOTAL vient d'un comptage exact fait par Postgres : le plafond de 1000
+  // lignes de PostgREST porte sur les lignes rendues, jamais sur `count`.
+  // Auparavant le total affiché était la LONGUEUR de la liste ramenée — donc
+  // plafonné à 1000 sans le dire, et faux dès la 1001ᵉ ligne.
+  //
+  // Le comptage précède la fenêtre et ne peut pas être parallélisé : la tranche
+  // à demander dépend du nombre de pages. Une page hors intervalle (`?page=99`)
+  // doit ramener la DERNIÈRE page, jamais un écran vide qui laisserait croire
+  // que tout a disparu. Deux allers-retours plutôt qu'un, pour une lecture qui
+  // ne ment pas sur ce qu'elle montre.
+  //
+  // `created_at` seul n'est pas un ordre total : deux lignes créées dans la
+  // même milliseconde pourraient se recouvrir d'une tranche à l'autre, ou en
+  // manquer. `id` tranche les ex æquo.
+  //
+  // Sur un registre comptable, un compte faux est pire qu'ailleurs :
+  // c'est un chiffre erroné sur une pièce qui fait foi.
+  const { count: total, error: erreurTotal } = await supabase
+    .from("factures")
+    .select("id", { count: "exact", head: true })
+    .eq("artisan_id", user.id);
+
+  const pagination = paginer({ total: total ?? 0, page: pageDemandee });
+
+  const { data: factures, error: erreurLignes } = await supabase
     .from("factures")
     .select("id, numero, type, statut, total_ttc, net_a_payer_ttc, emise_le, created_at")
     .eq("artisan_id", user.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(pagination.premier, pagination.dernier);
 
   // Une lecture qui échoue ne doit jamais s'afficher comme « aucune facture » :
   // sur un registre comptable, l'inquiétude serait immédiate — et infondée.
-  const etat = listState(error, factures);
-  if (etat === "error") reportLoadError("liste_factures", error);
+  const erreur = erreurTotal ?? erreurLignes;
+  const resume = resumerListe({
+    erreur,
+    total,
+    lignes: factures,
+    nom: { singulier: "facture", pluriel: "factures" },
+    navigable: true,
+  });
+  if (resume.etat === "erreur") {
+    reportLoadError("liste_factures", erreur ?? new Error("total de factures illisible"));
+  }
 
   return (
     <div className="space-y-6">
@@ -52,15 +95,15 @@ export default async function FacturesPage() {
         eyebrow="ENCAISSEMENTS"
         title="Mes factures"
         description={
-          etat === "error"
-            ? "Créées depuis tes devis acceptés."
-            : `${factures?.length ?? 0} facture${(factures?.length ?? 0) > 1 ? "s" : ""} · créées depuis tes devis acceptés.`
+          resume.etat === "pret"
+            ? `${resume.libelle} · créées depuis tes devis acceptés.`
+            : "Créées depuis tes devis acceptés."
         }
       />
 
-      {etat === "error" ? (
+      {resume.etat === "erreur" ? (
         <LoadErrorState quoi="tes factures" />
-      ) : etat === "empty" ? (
+      ) : resume.etat === "vide" ? (
         <EmptyState
           icon={ReceiptText}
           title="Aucune facture pour l’instant"
@@ -116,6 +159,10 @@ export default async function FacturesPage() {
           </table>
         </DataTableShell>
       )}
+
+      {resume.etat === "pret" ? (
+        <PaginationListe pagination={pagination} chemin="/app/factures" nom="factures" />
+      ) : null}
     </div>
   );
 }

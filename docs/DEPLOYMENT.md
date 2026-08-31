@@ -55,6 +55,9 @@ Optionnelles (skip gracieux si absentes) : `RESEND_API_KEY`, `RESEND_FROM`, `NEX
 > `RESEND_FROM` doit être un domaine **vérifié dans Resend** (SPF/DKIM). Contrat requis/optionnel : `src/lib/env.ts`.
 
 ## Stripe (manuel)
+
+> 📋 **Procédure complète et vérifiable pour ouvrir les ventes : [`OUVRIR-LES-VENTES.md`](OUVRIR-LES-VENTES.md).**
+> Contrôle en une commande : `npm run verify:stripe` (ajouter `-- --live` pour le mode live).
 Créer un produit + prix récurrent → `STRIPE_PRICE_ID` ; webhook vers `/api/stripe/webhook` → `STRIPE_WEBHOOK_SECRET` ; `STRIPE_SECRET_KEY`.
 Sans ces variables, le paiement est désactivé proprement (bouton off).
 
@@ -65,14 +68,28 @@ Webhook à faire pointer sur `https://1minpro.com/api/stripe/webhook` avec **exa
 `customer.subscription.created`, `customer.subscription.updated`,
 `customer.subscription.deleted`, `invoice.payment_failed`.
 
-> ⚠️ **À trancher avant d'ouvrir les ventes — HT vs TTC.** Le prix affiché (landing + page
-> abonnement) annonce **29 € HT** (`lib/billing/plan.ts`, `PRO_PRICE_BASIS`), usage B2B
-> standard. Le prix Stripe créé en test est réglé **taxes incluses** (« Ce tarif sera exprimé
-> TTC »). En l'état, l'artisan est débité de 29 € TTC (≈ 24,17 € HT) alors qu'on lui annonce
-> 29 € HT (≈ 34,80 € TTC) : ~17 % de recette en moins que le prix affiché. Deux issues
-> cohérentes — **soit** régler le prix Stripe en HT + TVA automatique, **soit** passer
-> `PRO_PRICE_BASIS` à `"TTC"` dans `lib/billing/plan.ts` (l'affichage suit partout).
-> Décision produit : elle appartient à Tom.
+> **État mesuré le 2026-08-24** (CLI Stripe). Le tarif de 1minpro
+> (`price_1TvLdMIR0yAyIiowpRE63ra7`, produit `prod_UvC1d2nyDgMmwF` « 1minpro Pro ») vaut bien
+> **2900 centimes**, mensuel : le montant affiché est juste. Sa seule divergence est
+> `tax_behavior: unspecified` — pas « taxes incluses » comme écrit précédemment ici, mais
+> *jamais réglé*, ce que `verifierOffreStripe()` refuse explicitement.
+>
+> #### ⚠️ Compte Stripe PARTAGÉ — piège vérifié
+>
+> Le compte héberge aussi « KazaLoc - Pro » (19,90 €/mois) et « KazaLoc - Bailleur ». Lister
+> les tarifs sans filtrer par produit fait lire le prix d'un **autre produit**, et les deux
+> montants sont plausibles : l'erreur est muette. Elle a été commise une fois. Toujours passer
+> par `STRIPE_PRICE_ID`.
+>
+> #### 🔴 Aucun produit 1minpro en mode LIVE
+>
+> « 1minpro Pro » n'existe qu'en test. Les seuls produits live sont ceux de KazaLoc : **aucun
+> paiement réel n'est encaissable aujourd'hui**. Pour ouvrir les ventes, dans cet ordre :
+> créer produit + tarif en live (29 €/mois, `tax_behavior: exclusive`), activer Stripe Tax,
+> puis pointer `STRIPE_PRICE_ID` et les clés live sur Vercel.
+>
+> ⚠️ `tax_behavior` ne se règle **qu'une fois** par tarif : créer un tarif neuf plutôt que
+> muter celui en place.
 
 **Prix affiché = source unique** : `src/lib/billing/plan.ts`. Ne jamais recoder un montant en
 dur dans un composant — la landing et `/app/abonnement` lisent tous deux ce module.

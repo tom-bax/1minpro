@@ -24,6 +24,8 @@ const AUDIT = () => {
     horsEcran: [],
     rognes: [],
     cibles: [],
+    /** Cibles ecartees et POURQUOI — affichees, jamais tues. */
+    exemptes: [],
   };
 
   const label = (el) => {
@@ -75,6 +77,22 @@ const AUDIT = () => {
 
     // 3. Cibles tactiles.
     if (el.matches(SELECTEUR_INTERACTIF) && r.width > 0 && r.height > 0) {
+      // EXEMPTION — champ d'integration de formulaire, pas une cible.
+      //
+      // Les bibliotheques de composants (ici base-ui) doublent chaque
+      // interrupteur, case et select d'un `<input>` natif de 1x1 px
+      // (`clip-path: inset(50%)`), pour que la valeur parte avec le formulaire.
+      // Il porte `aria-hidden="true"` ET `tabindex="-1"` : retire de l'arbre
+      // d'accessibilite ET du parcours clavier. Personne ne peut le viser — la
+      // vraie cible est le controle visible juste a cote.
+      //
+      // Sans cette exemption, /app/prestations rapportait six « cibles de 1x1 px »
+      // parfaitement conformes. Une suite qui crie au loup sur du non-defaut
+      // finit par etre ignoree le jour ou elle a raison.
+      if (el.getAttribute("aria-hidden") === "true" && el.tabIndex === -1) {
+        out.exemptes.push(label(el));
+        continue;
+      }
       out.cibles.push({
         el: label(el),
         w: Math.round(r.width),
@@ -108,12 +126,12 @@ function ciblesNonConformes(cibles) {
   );
 }
 
-export async function auditMiseEnPage(browser, base, chemins, viewports) {
-  titre("Mise en page sur téléphone");
+export async function auditMiseEnPage(browser, base, chemins, viewports, options = {}) {
+  titre(options.titre ?? "Mise en page sur téléphone");
   let echecs = 0;
 
   for (const vp of viewports) {
-    const ctx = await contexteMobile(browser, vp);
+    const ctx = await contexteMobile(browser, vp, options.session ? { storageState: options.session } : {});
     for (const chemin of chemins) {
       const page = await ctx.newPage();
       try {
@@ -144,12 +162,14 @@ export async function auditMiseEnPage(browser, base, chemins, viewports) {
             detail(`cible ${c.w}×${c.h}px, trop petite ET trop proche d'une autre : ${c.el}`)
           );
         } else {
-          ok(
-            `${vp.nom} ${vp.largeur}px — ${chemin}` +
-              (petitesTolerees.length
-                ? `  (${petitesTolerees.length} cible${petitesTolerees.length > 1 ? "s" : ""} sous 44px, conformes)`
-                : "")
-          );
+          const notes = [];
+          if (petitesTolerees.length) {
+            notes.push(`${petitesTolerees.length} cible${petitesTolerees.length > 1 ? "s" : ""} sous 44px, conformes`);
+          }
+          if (r.exemptes.length) {
+            notes.push(`${r.exemptes.length} champ${r.exemptes.length > 1 ? "s" : ""} d'intégration exempté${r.exemptes.length > 1 ? "s" : ""}`);
+          }
+          ok(`${vp.nom} ${vp.largeur}px — ${chemin}` + (notes.length ? `  (${notes.join(" · ")})` : ""));
         }
       } catch (e) {
         echecs++;

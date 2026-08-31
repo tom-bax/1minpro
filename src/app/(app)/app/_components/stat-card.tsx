@@ -35,7 +35,7 @@ export function StatCard({
         )}
       />
       <div className="flex items-center gap-2 pl-1 text-muted-foreground">
-        <Icon className={cn("h-4 w-4", accent && "text-[var(--brand-signal)]")} />
+        <Icon className={cn("h-4 w-4", accent && "text-[var(--brand-signal-texte)]")} />
         <span className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em]">{label}</span>
       </div>
       <p className="mt-5 font-display text-3xl font-extrabold tracking-tight text-foreground tabular-nums">

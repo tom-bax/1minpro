@@ -9,6 +9,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { TRADES, type Trade } from "@/lib/demo/trades";
+import { formatProPrice } from "@/lib/billing/plan";
 import { buildDemoDevis } from "@/lib/demo/generator";
 import { DevisDocument } from "./devis-document";
 
@@ -352,7 +353,11 @@ export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
             { q: "Les prix sont-ils justes ?", a: "La démo part d’estimations indicatives par métier. Tu peux les remplacer par tes propres tarifs : ce sont eux qui doivent faire foi avant l’envoi." },
             { q: "C’est compliqué à utiliser ?", a: "Non : tu choisis ton métier, tu décris (ou photographies), tu obtiens ton devis. Tu modifies en parlant." },
             { q: "Je peux l’envoyer à mon client ?", a: "Oui : impression / PDF prêt à envoyer, avec tes mentions légales et ton acompte." },
-            { q: "Ça coûte combien ?", a: "La démo et le plan de démarrage sont gratuits. Le plan Pro est affiché à 29 € HT par mois, sans engagement." },
+            // Le prix vient de `plan.ts`, jamais d'une saisie ici : cette FAQ
+            // annoncait « 29 € HT » en dur — un montant qui n'a jamais existe
+            // cote Stripe. C'est exactement le defaut que la source unique de
+            // verite devait fermer, et il avait survecu dans ce coin de page.
+            { q: "Ça coûte combien ?", a: `La démo et le plan de démarrage sont gratuits. Le plan Pro est affiché à ${formatProPrice()}, sans engagement.` },
           ].map((item, i) => (
             <Reveal key={i} delay={i * 60}>
               {/* Padding sur le <summary>, jamais sur le <details> : seul le

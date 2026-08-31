@@ -33,8 +33,13 @@ export async function ouvrirNavigateur() {
   return chromium.launch({ channel: "chrome" });
 }
 
-export async function contexteMobile(browser, { largeur, hauteur }) {
+/**
+ * @param options  passé tel quel à `newContext` — notamment `storageState`
+ *                 pour rejouer une session déjà ouverte (écrans `/app/**`).
+ */
+export async function contexteMobile(browser, { largeur, hauteur }, options = {}) {
   return browser.newContext({
+    ...options,
     viewport: { width: largeur, height: hauteur },
     deviceScaleFactor: 3,
     isMobile: true,
@@ -58,6 +63,54 @@ export async function preparerPage(page, url) {
     window.scrollTo(0, 0);
   });
   await page.waitForTimeout(600);
+  await verifierCssVivant(page, url);
+}
+
+/**
+ * Refuse de mesurer une page dont la FEUILLE DE STYLE n'agit pas.
+ *
+ * Le contrôle existant vérifie que le serveur sert bien NOTRE build. Il ne
+ * vérifie pas que les utilitaires sont réellement appliqués à la page mesurée —
+ * et c'est cet écart qui produit les faux diagnostics les plus convaincants :
+ * sans CSS, un `aside` masqué redevient visible, un `inline-flex` retombe en
+ * `inline`, et des dizaines d'éléments se retrouvent à 1×1 px. L'audit rapporte
+ * alors des cibles tactiles minuscules qui n'existent pas.
+ *
+ * La sonde est directe : on pose un élément portant `hidden` et on demande au
+ * navigateur ce qu'il en calcule. Si ce n'est pas `none`, aucune mesure prise
+ * sur cette page ne veut rien dire — on s'arrête plutôt que de rapporter.
+ */
+async function verifierCssVivant(page, url) {
+  const { applique, feuilles } = await page.evaluate(() => {
+    const sonde = document.createElement("div");
+    sonde.className = "hidden";
+    document.body.appendChild(sonde);
+    const resultat = getComputedStyle(sonde).display;
+    sonde.remove();
+    return {
+      applique: resultat,
+      feuilles: document.querySelectorAll('link[rel="stylesheet"][href*="/_next/static/css/"]').length,
+    };
+  });
+
+  // Certaines pages mesurees sont AUTONOMES par conception : les ecrans
+  // d'echec des routes PDF portent leur propre `<style>` en ligne et ne
+  // referencent aucune feuille du site (cf. lib/devis/pdf-blocked-page.ts).
+  // Leur absence d'utilitaires n'est pas une panne — c'est leur definition.
+  if (feuilles === 0) return;
+
+  if (applique !== "none") {
+    throw new Error(
+      [
+        "feuille de style INACTIVE sur " + url,
+        "      La classe `hidden` calcule `display: " + applique + "` au lieu de `none`.",
+        "      Toute mesure prise ici inventerait des defauts : sans CSS, les",
+        "      elements masques redeviennent visibles et s'effondrent a 1x1 px.",
+        "      Cause la plus frequente : un serveur d'un essai precedent squatte",
+        "      le port et sert un build perime.",
+      ].join(String.fromCharCode(10))
+    );
+  }
 }
 
 // ── Affichage ────────────────────────────────────────────────────────────────

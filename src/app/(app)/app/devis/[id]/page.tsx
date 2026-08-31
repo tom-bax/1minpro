@@ -137,7 +137,7 @@ export default async function DevisDetailPage({
 
       {siretManquant && (
         <section className="rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] px-5 py-4">
-          <p className="text-sm font-semibold text-[var(--brand-signal)]">
+          <p className="text-sm font-semibold text-[var(--brand-signal-texte)]">
             Ajoute ton SIRET pour générer le PDF
           </p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">

@@ -69,7 +69,13 @@
   --secondary: var(--brand-graphite);
   --secondary-foreground: var(--brand-paper);
   --muted: var(--brand-graphite);
-  --muted-foreground: #94a3b8;                    /* Cloud atténué (texte secondaire) */
+  /* Cloud atténué (texte secondaire).
+     #94a3b8 donnait 4,32:1 sur les cartes (--brand-graphite #213f52) : sous le
+     seuil WCAG AA de 4,5:1, et ce texte porte TOUTES les listes de l'app —
+     1 005 occurrences mesurées sur la seule page /app/devis. Éclairci de 4 %,
+     il passe à 4,52:1 sans changement perceptible. La landing a son propre
+     jeton (thème clair), elle n'est pas concernée. */
+  --muted-foreground: #98a7bb;
   --accent: #262c3a;                              /* Graphite éclairci — surfaces de survol */
   --accent-foreground: var(--brand-paper);
   --destructive: #f43f5e;                         /* rouge d'erreur (hors palette, lisibilité) */

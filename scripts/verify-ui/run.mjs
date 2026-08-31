@@ -12,7 +12,11 @@ import {
   vert,
   rouge,
   jaune,
+  titre,
+  info,
+  ko,
 } from "./navigateur.mjs";
+import { ouvrirSession, socleLocalConfigure } from "./session-artisan.mjs";
 import { auditMiseEnPage } from "./audit-mise-en-page.mjs";
 import { auditAccessibilite } from "./audit-accessibilite.mjs";
 import { parcoursDemo } from "./parcours-demo.mjs";
@@ -71,6 +75,34 @@ const PAGES_ETAT = [
 ];
 
 const PAGES_MESUREES = [...PAGES_PUBLIQUES, ...PAGES_ETAT];
+
+/**
+ * Écrans AUTHENTIFIÉS — ceux où l'artisan passe sa journée.
+ *
+ * Ils n'avaient jamais été mesurés dans un navigateur : ils sont derrière une
+ * session, et la suite n'en avait pas. Or tous les défauts d'interface corrigés
+ * dans ce dépôt ont été trouvés en MESURANT — ces écrans échappaient donc au
+ * seul procédé qui ait jamais rien trouvé ici.
+ *
+ * La fiche de devis est celle du jeu d'essai (`seed-verification.sql`), dont
+ * les identifiants sont déterministes : c'est l'écran le plus dense du produit
+ * (tableau de lignes, totaux, chat, actions de partage).
+ */
+const PAGES_APP = [
+  "/app",
+  "/app/devis",
+  // La SECONDE page : le defaut d'origine (total plafonne a 1000, lignes
+  // au-dela inatteignables) ne se voit qu'au-dela du millier. Le jeu d'essai
+  // en volume (`db-local --volume`) porte la liste a 1 262 devis.
+  "/app/devis?page=2",
+  "/app/devis/33333333-3333-4333-8333-000000000002",
+  "/app/devis/nouveau",
+  "/app/factures",
+  "/app/prestations",
+  "/app/profil",
+  "/app/abonnement",
+  "/app/demarrer",
+];
 
 function lireArgument(nom) {
   const i = process.argv.indexOf(`--${nom}`);
@@ -235,8 +267,93 @@ async function verifierQueCEstNotreBuild(base, proc) {
   }
 }
 
+/** `--exiger-session` : l'absence de session devient un ÉCHEC, pas une note. */
+const EXIGER_SESSION = process.argv.includes("--exiger-session");
+let ecransAppCouverts = false;
+
+/**
+ * Mesure les écrans `/app/**` avec une vraie session, quand c'est possible.
+ *
+ * Deux comportements, et aucun n'est silencieux :
+ *  • socle local présent → on ouvre une session et on mesure ;
+ *  • sinon → on l'ÉCRIT, avec la commande exacte pour l'activer. Un contrôle
+ *    qu'on saute sans le dire finit par passer pour un contrôle qui passe.
+ */
+async function mesurerEcransApp(browser, base, ajouterEchecs) {
+  if (!socleLocalConfigure() && !EXIGER_SESSION) {
+    titre("Écrans authentifiés (/app) — NON MESURÉS");
+    info("aucun socle local détecté : ces écrans ne sont pas couverts par cette exécution");
+    console.log("      Pour les mesurer :  npx supabase start");
+    console.log("                          node scripts/db-local.mjs --reinitialiser");
+    console.log("                          npm run verify:ui:app");
+    return false;
+  }
+
+  let session;
+  try {
+    session = await ouvrirSession(browser, base);
+  } catch (e) {
+    titre("Écrans authentifiés (/app)");
+    ko("session impossible à ouvrir — ces écrans restent non mesurés");
+    console.log(`      ${e.message}`);
+    if (EXIGER_SESSION) ajouterEchecs(1);
+    return false;
+  }
+
+  ajouterEchecs(
+    await auditMiseEnPage(browser, base, PAGES_APP, VIEWPORTS_MOBILES, {
+      session,
+      titre: "Mise en page des écrans authentifiés (/app)",
+    })
+  );
+  ajouterEchecs(
+    await auditAccessibilite(browser, base, PAGES_APP, {
+      session,
+      titre: "Accessibilité des écrans authentifiés (/app)",
+    })
+  );
+  return true;
+}
+
+/**
+ * Refuse de mesurer un environnement incoherent — quatrieme auto-protection.
+ *
+ * Constate a ses depens : avec une URL Supabase REELLE mais une cle
+ * `SUPABASE_SERVICE_ROLE_KEY` vide, les routes PDF levent une erreur de
+ * validation d'environnement AVANT d'atteindre leur gestionnaire, et repondent
+ * `500` avec un corps VIDE. La suite a alors rendu huit echecs qui decrivaient
+ * un defaut du produit inexistant.
+ *
+ * Avec des valeurs de remplacement partout, ces routes empruntent au contraire
+ * un chemin gere et rendent bien leur page de marque. Les deux situations
+ * coherentes se mesurent ; c'est le MELANGE des deux qui ment.
+ */
+function verifierEnvironnement() {
+  const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+  const service = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+  const anon = ENV_VERIF.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const factice = (v) => !v || v.includes("placeholder");
+
+  if (!factice(url) && (factice(service) || factice(anon))) {
+    const manquante = factice(service)
+      ? "SUPABASE_SERVICE_ROLE_KEY"
+      : "NEXT_PUBLIC_SUPABASE_ANON_KEY";
+    throw new Error(
+      [
+        "environnement incoherent : NEXT_PUBLIC_SUPABASE_URL designe une vraie base,",
+        "      mais " + manquante + " est absente.",
+        "      Les routes PDF repondraient 500 avec un corps vide, et la mesure",
+        "      decrirait un defaut du produit qui n'existe pas.",
+        "      Pour le socle local :  node scripts/db-local.mjs --identifiants",
+      ].join(String.fromCharCode(10))
+    );
+  }
+}
+
 async function main() {
   console.log(gras("\nVérification d'interface — mesures dans un navigateur réel"));
+
+  verifierEnvironnement();
 
   const baseFournie = lireArgument("base");
   const serveur = baseFournie ? { base: baseFournie, arreter: () => {} } : await demarrerServeur();
@@ -251,6 +368,7 @@ async function main() {
     echecs += await auditEtatsPdf(serveur.base);
     echecs += await auditPoids(browser, serveur.base);
     echecs += await parcoursDemo(browser, serveur.base);
+    ecransAppCouverts = await mesurerEcransApp(browser, serveur.base, (n) => (echecs += n));
   } finally {
     await browser.close();
     serveur.arreter();
@@ -258,7 +376,11 @@ async function main() {
 
   console.log("");
   if (echecs === 0) {
-    console.log(gras(vert("✓ Interface vérifiée — aucun défaut mesuré.")));
+    // Le bilan ne doit JAMAIS laisser croire à une couverture qu'on n'a pas.
+    const portee = ecransAppCouverts
+      ? "pages publiques ET écrans authentifiés"
+      : "pages publiques SEULEMENT — écrans authentifiés non couverts";
+    console.log(gras(vert(`✓ Interface vérifiée — aucun défaut mesuré (${portee}).`)));
     process.exit(0);
   }
   console.log(gras(rouge(`✗ ${echecs} contrôle(s) en échec.`)));

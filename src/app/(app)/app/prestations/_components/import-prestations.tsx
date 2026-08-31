@@ -156,7 +156,7 @@ export function ImportPrestations({ emphasize = false }: { emphasize?: boolean }
           <>
             {pertes && (
               <div className="mb-4 rounded-sm border border-[var(--brand-signal)]/45 bg-[var(--brand-signal)]/[0.06] px-4 py-3">
-                <p className="text-sm font-semibold text-[var(--brand-signal)]">
+                <p className="text-sm font-semibold text-[var(--brand-signal-texte)]">
                   Ta grille n’a pas été reprise en entier
                 </p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{pertes}</p>

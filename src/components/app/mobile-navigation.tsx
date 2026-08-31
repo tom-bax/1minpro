@@ -28,7 +28,13 @@ export function MobileNavigation() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-w-0 flex-col items-center justify-center gap-1 border-t-2 px-1 text-[10px] font-semibold transition-colors",
-                active ? "border-[#b9562f] text-[#b9562f]" : "border-transparent text-white/55 hover:text-white"
+                // Le trait garde le signal de marque ; le LIBELLE prend sa variante
+                // lisible. #b9562f sur le fond sombre donne 3,05:1 — conforme pour du
+                // grand texte, pas pour ce libelle de 11 px. Cette barre est presente
+                // sur chaque ecran de l'app : le defaut y etait donc partout.
+                active
+                  ? "border-[#b9562f] text-[var(--brand-signal-texte)]"
+                  : "border-transparent text-white/55 hover:text-white"
               )}
             >
               <item.icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />

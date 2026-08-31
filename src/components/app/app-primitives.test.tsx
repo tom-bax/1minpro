@@ -23,6 +23,27 @@ describe("authenticated product primitives", () => {
     expect(html).toContain("/app/devis/nouveau");
   });
 
+  it("laisse respirer un total long au lieu de le rogner", () => {
+    // Depuis que le total est exact, le libelle de /app/devis peut AVOUER une
+    // troncature : « 1 240 devis au total · les 1 000 plus recents sont listes
+    // ci-dessous ». Un `truncate` ou un `whitespace-nowrap` sur ce paragraphe
+    // couperait justement la partie qui l'avoue — et on retomberait sur un
+    // total qui a l'air complet. C'est le defaut qu'on vient de corriger.
+    const libelle =
+      "1\u202f240 devis au total · les 1\u202f000 plus récents sont listés ci-dessous · retrouve chaque chantier et son avancement.";
+    const html = renderToStaticMarkup(
+      <PageHeader eyebrow="CHIFFRAGE" title="Mes devis" description={libelle} />,
+    );
+
+    expect(html).toContain("les 1\u202f000 plus récents sont listés ci-dessous");
+
+    const paragraphe = html.match(/<p class="mt-2[^"]*"/)?.[0] ?? "";
+    expect(paragraphe).not.toBe("");
+    for (const rognage of ["truncate", "whitespace-nowrap", "text-ellipsis", "line-clamp"]) {
+      expect(paragraphe).not.toContain(rognage);
+    }
+  });
+
   it("turns an empty collection into a guided next step", () => {
     const html = renderToStaticMarkup(
       <EmptyState

@@ -87,7 +87,7 @@ export default async function DemarrerPage() {
                     {step.done ? (
                       <CheckCircle2 className="h-6 w-6 text-[var(--brand-action-bright)]" />
                     ) : (
-                      <Circle className={cn("h-6 w-6", isNext ? "text-[var(--brand-signal)]" : "text-muted-foreground")} />
+                      <Circle className={cn("h-6 w-6", isNext ? "text-[var(--brand-signal-texte)]" : "text-muted-foreground")} />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

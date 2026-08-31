@@ -8,7 +8,10 @@ import { DataTableShell } from "@/components/app/data-table-shell";
 import { EmptyState } from "@/components/app/empty-state";
 import { LoadErrorState } from "@/components/app/load-error-state";
 import { PageHeader } from "@/components/app/page-header";
-import { listState, reportLoadError } from "@/lib/list-state";
+import { reportLoadError } from "@/lib/list-state";
+import { resumerListe } from "@/lib/liste-totaux";
+import { lirePage, paginer } from "@/lib/pagination";
+import { PaginationListe } from "@/components/app/pagination-liste";
 
 const primaryActionClass =
   "bg-[var(--brand-signal)] text-white shadow-[0_10px_30px_rgba(244,122,42,0.22)] hover:bg-[#dc641c]";
@@ -20,19 +23,56 @@ const STATUT_LABELS: Record<string, { label: string; variant: "default" | "secon
   refusé: { label: "Refusé", variant: "destructive" },
 };
 
-export default async function DevisPage() {
+export default async function DevisPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const pageDemandee = lirePage((await searchParams).page);
   const { supabase, user } = await requireUser();
 
-  const { data: devisList, error } = await supabase
+  // Le TOTAL vient d'un comptage exact fait par Postgres : le plafond de 1000
+  // lignes de PostgREST porte sur les lignes rendues, jamais sur `count`.
+  // Auparavant le total affiché était la LONGUEUR de la liste ramenée — donc
+  // plafonné à 1000 sans le dire, et faux dès la 1001ᵉ ligne.
+  //
+  // Le comptage précède la fenêtre et ne peut pas être parallélisé : la tranche
+  // à demander dépend du nombre de pages. Une page hors intervalle (`?page=99`)
+  // doit ramener la DERNIÈRE page, jamais un écran vide qui laisserait croire
+  // que tout a disparu. Deux allers-retours plutôt qu'un, pour une lecture qui
+  // ne ment pas sur ce qu'elle montre.
+  //
+  // `created_at` seul n'est pas un ordre total : deux lignes créées dans la
+  // même milliseconde pourraient se recouvrir d'une tranche à l'autre, ou en
+  // manquer. `id` tranche les ex æquo.
+  const { count: total, error: erreurTotal } = await supabase
+    .from("devis")
+    .select("id", { count: "exact", head: true })
+    .eq("artisan_id", user.id);
+
+  const pagination = paginer({ total: total ?? 0, page: pageDemandee });
+
+  const { data: devisList, error: erreurLignes } = await supabase
     .from("devis")
     .select("id, numero, statut, total_ttc, total_ht, created_at, contenu")
     .eq("artisan_id", user.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(pagination.premier, pagination.dernier);
 
   // Un échec de chargement n'est pas un catalogue vide : ne jamais annoncer
   // « 0 devis » à un artisan dont on n'a simplement pas pu lire les données.
-  const etat = listState(error, devisList);
-  if (etat === "error") reportLoadError("liste_devis", error);
+  const erreur = erreurTotal ?? erreurLignes;
+  const resume = resumerListe({
+    erreur,
+    total,
+    lignes: devisList,
+    nom: { singulier: "devis", pluriel: "devis" },
+    navigable: true,
+  });
+  if (resume.etat === "erreur") {
+    reportLoadError("liste_devis", erreur ?? new Error("total de devis illisible"));
+  }
 
   return (
     <div className="space-y-6">
@@ -40,9 +80,9 @@ export default async function DevisPage() {
         eyebrow="CHIFFRAGE"
         title="Mes devis"
         description={
-          etat === "error"
-            ? "Retrouve chaque chantier et son avancement."
-            : `${devisList?.length ?? 0} devis au total · retrouve chaque chantier et son avancement.`
+          resume.etat === "pret"
+            ? `${resume.libelle} · retrouve chaque chantier et son avancement.`
+            : "Retrouve chaque chantier et son avancement."
         }
         action={(
           <Link href="/app/devis/nouveau" className={cn(buttonVariants(), primaryActionClass, "gap-2")}>
@@ -52,9 +92,9 @@ export default async function DevisPage() {
         )}
       />
 
-      {etat === "error" ? (
+      {resume.etat === "erreur" ? (
         <LoadErrorState quoi="tes devis" />
-      ) : etat === "empty" ? (
+      ) : resume.etat === "vide" ? (
         <EmptyState
           icon={FileText}
           title="Aucun devis pour l’instant"
@@ -109,6 +149,10 @@ export default async function DevisPage() {
           </table>
         </DataTableShell>
       )}
+
+      {resume.etat === "pret" ? (
+        <PaginationListe pagination={pagination} chemin="/app/devis" nom="devis" />
+      ) : null}
     </div>
   );
 }
