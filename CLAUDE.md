@@ -57,6 +57,7 @@ npm run lint         # ESLint
 npm run test         # Vitest
 npm run verify:ui    # mesures dans un vrai navigateur (6 contrôles)
 npm run verify:deploy # après un merge : la prod sert-elle bien master ?
+npm run verify:prod  # la prod est-elle UTILISABLE ? (base joignable, pas de fuite)
 ```
 
 > Le déploiement se fait **par merge sur `master`**, pas à la main. `vercel --prod`
