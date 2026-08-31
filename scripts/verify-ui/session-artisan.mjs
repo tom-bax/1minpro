@@ -25,8 +25,10 @@ export const COMPTE_VERIFICATION = {
 };
 
 /** Le socle local est-il celui que sert l'application mesurée ? */
-export function socleLocalConfigure() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export function socleLocalConfigure(url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "") {
+  // L'URL à juger est celle que verra l'APPLICATION mesurée, pas celle du shell
+  // qui lance la suite : les deux ont divergé, et la suite concluait « pas de
+  // socle » alors que le socle tournait.
   return url.includes("127.0.0.1:54621") || url.includes("localhost:54621");
 }
 
