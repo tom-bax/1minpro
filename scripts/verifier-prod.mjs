@@ -1,0 +1,163 @@
+import { lookup } from "node:dns/promises";
+import { verdictDependance, verdictFuiteAnon, SANTE } from "./prod/verdict-sante.mjs";
+
+/**
+ * La production est-elle réellement utilisable ?
+ *
+ *   Usage : npm run verify:prod
+ *           npm run verify:prod -- --site https://…   (autre déploiement)
+ *
+ *   Sortie : exit 0 si le produit est utilisable, 1 sinon.
+ *
+ * POURQUOI CE CONTRÔLE EXISTE. Le 2026-08-25, le site répondait 200 sur toutes
+ * ses pages, le déploiement était READY et les erreurs runtime à zéro — et le
+ * produit était **inutilisable** : la base servie par le bundle n'existait plus.
+ * Aucune connexion possible, aucun devis lisible.
+ *
+ * Rien ne l'aurait dit. Les pages se rendent, et les pannes de lecture sont
+ * traduites en messages rassurants (« Devis momentanément indisponible ») : ce
+ * soin, ailleurs une qualité, rend ici la panne invisible. Le produit a l'air
+ * poli plutôt que cassé.
+ *
+ * On interroge donc ce que le NAVIGATEUR utilise — l'URL est extraite du bundle
+ * public — et non ce que la configuration prétend.
+ */
+
+const SITE_DEFAUT = "https://1minpro.com";
+
+const gras = (s) => `\x1b[1m${s}\x1b[0m`;
+const vert = (s) => `\x1b[32m${s}\x1b[0m`;
+const rouge = (s) => `\x1b[31m${s}\x1b[0m`;
+const jaune = (s) => `\x1b[33m${s}\x1b[0m`;
+
+async function texte(url) {
+  const res = await fetch(url, { redirect: "follow" });
+  return res.ok ? res.text() : "";
+}
+
+/** Extrait l'URL Supabase du bundle SERVI, seule source qui dise la vérité. */
+async function urlSupabaseServie(site) {
+  const html = await texte(site + "/login");
+  const chunks = [...html.matchAll(/\/_next\/static\/chunks\/[^"']+\.js/g)].map((m) => m[0]);
+  for (const chemin of [...new Set(chunks)]) {
+    const corps = await texte(site + chemin);
+    const trouve = corps.match(/https:\/\/[a-z0-9]{15,}\.supabase\.co/);
+    if (trouve) return trouve[0];
+  }
+  return null;
+}
+
+/** La clé `anon` est PUBLIQUE par conception : elle voyage dans ce même bundle. */
+async function cleAnonServie(site) {
+  const html = await texte(site + "/login");
+  const chunks = [...html.matchAll(/\/_next\/static\/chunks\/[^"']+\.js/g)].map((m) => m[0]);
+  for (const chemin of [...new Set(chunks)]) {
+    const corps = await texte(site + chemin);
+    const trouve = corps.match(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/);
+    if (trouve) return trouve[0];
+  }
+  return null;
+}
+
+async function resout(hote) {
+  try {
+    await lookup(hote);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function codeDe(url, entetes = {}) {
+  try {
+    const res = await fetch(url, { headers: entetes, signal: AbortSignal.timeout(15_000) });
+    return res.status;
+  } catch {
+    return 0;
+  }
+}
+
+async function main() {
+  const i = process.argv.indexOf("--site");
+  const site = (i > -1 ? process.argv[i + 1] : SITE_DEFAUT).replace(/\/+$/, "");
+  console.log(gras(`\nSanté de la production — ${site}`));
+
+  const url = await urlSupabaseServie(site);
+  const hote = url ? url.replace("https://", "") : null;
+  const dep = verdictDependance({
+    url,
+    resout: hote ? await resout(hote) : false,
+    code: url ? await codeDe(url + "/rest/v1/") : 0,
+  });
+
+  if (dep.sante === SANTE.OK) {
+    console.log(`  ${vert("✓")} base de données — ${dep.detail}`);
+  } else {
+    console.log(`  ${rouge("✗")} base de données — ${dep.detail}`);
+    console.log(
+      jaune(
+        [
+          "",
+          "  Le site répond, mais le produit est INUTILISABLE : ni connexion, ni",
+          "  devis, ni catalogue. Les pages s'affichent et les erreurs sont",
+          "  traduites en messages rassurants — c'est ce qui rend la panne",
+          "  invisible.",
+          "",
+          "  Vérifier NEXT_PUBLIC_SUPABASE_URL dans Vercel, et que le projet",
+          "  Supabase correspondant existe toujours.",
+          "",
+        ].join(String.fromCharCode(10))
+      )
+    );
+    process.exit(1);
+  }
+
+  // La base répond : on peut enfin poser la question de sécurité.
+  const cle = await cleAnonServie(site);
+  if (!cle) {
+    console.log(`  ${jaune("●")} clé publique introuvable dans le bundle — fuite non vérifiable`);
+    process.exit(0);
+  }
+  const cible = `${url}/rest/v1/devis?select=id&limit=1`;
+  let lignes = 0;
+  let code = 0;
+  try {
+    const res = await fetch(cible, { headers: { apikey: cle }, signal: AbortSignal.timeout(15_000) });
+    code = res.status;
+    if (res.status === 200) {
+      const json = await res.json();
+      lignes = Array.isArray(json) ? json.length : 0;
+    }
+  } catch {
+    code = 0;
+  }
+
+  const fuite = verdictFuiteAnon({ code, lignes });
+  if (fuite.fuite === "ferme") {
+    console.log(`  ${vert("✓")} lecture publique des devis — ${fuite.detail}`);
+    console.log("");
+    process.exit(0);
+  }
+  if (fuite.fuite === "ouverte") {
+    console.log(`  ${rouge("✗")} FUITE — ${fuite.detail}`);
+    console.log(
+      jaune(
+        [
+          "",
+          "  La clé anon est publique (elle est dans le bundle) : ces devis sont",
+          "  lisibles par n'importe qui. Appliquer",
+          "  supabase/migrations/008_rls_partage_public.sql dans le SQL Editor.",
+          "",
+        ].join(String.fromCharCode(10))
+      )
+    );
+    process.exit(1);
+  }
+  console.log(`  ${jaune("●")} lecture publique — ${fuite.detail}`);
+  process.exit(1);
+}
+
+main().catch((e) => {
+  console.error(rouge(`\n✗ Vérification impossible : ${e.message.split("\n")[0]}\n`));
+  process.exit(1);
+});

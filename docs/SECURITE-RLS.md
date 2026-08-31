@@ -132,7 +132,31 @@ appliquée : copier `supabase/migrations/008_rls_partage_public.sql` dans le SQL
 Editor et l'exécuter. Elle est idempotente, et elle **lève une exception** si la
 policy survit — elle ne peut donc pas mentir sur son résultat.
 
-### Preuve de bout en bout, si tu veux la voir de tes yeux
+### Preuve de bout en bout — automatisée
+
+```bash
+npm run verify:prod
+```
+
+Elle n'a besoin d'**aucun secret** : l'URL du projet et la clé `anon` sont
+extraites du **bundle servi en production**, c'est-à-dire de ce que le
+navigateur de n'importe quel visiteur reçoit déjà. Le contrôle vérifie d'abord
+que la base est joignable, puis seulement ensuite si `devis` est lisible sans
+authentification.
+
+L'ordre compte : **une base morte ne prouve pas que la policy est saine**, elle
+prouve qu'on ne sait pas. Le verdict reste alors `indéterminé` — jamais
+« fermé ». C'est la règle du dépôt appliquée à sa propre vérification.
+
+> **Constaté le 2026-08-25** : `irzihylsnarurafaqrwx.supabase.co` — le projet
+> servi par la production — **ne résout plus** (NXDOMAIN sur trois résolveurs
+> indépendants). Le site répondait 200 partout, le déploiement était `READY`,
+> les erreurs runtime à zéro : le produit était pourtant inutilisable, et la
+> fuite invérifiable.
+
+### La même chose à la main, si tu préfères
+
+
 
 Depuis n'importe quel terminal, avec l'URL et la clé **anon** du projet (celles
 du bundle navigateur, `Project Settings → API`) :
