@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Garde structurelle : toute colonne demandée existe dans le schéma.
+ * Garde structurelle : toute colonne nommée à Supabase existe dans le schéma.
  *
  * POURQUOI. `/api/factures/[id]/pdf` demandait `tva_intra` sur `profiles`. La
  * colonne n'a jamais existé : PostgREST renvoyait une erreur, et **aucune
@@ -16,7 +16,16 @@ import { join } from "node:path";
  * trait pour trait à un incident passager.
  *
  * Le défaut n'a été trouvé qu'en générant une facture pour de vrai, le
- * 2026-09-05. Ce test le rend impossible à réintroduire.
+ * 2026-09-05. Ce test le rend impossible à réintroduire — et couvre les TROIS
+ * familles où le même défaut peut se cacher, pas seulement celle où il s'est
+ * manifesté :
+ *
+ *   1. la LECTURE   — `.select("a, b, c")`
+ *   2. le FILTRE    — `.eq("col", …)`, `.order("col")`, `.in("col", …)`…
+ *   3. l'ÉCRITURE   — `.insert({ col: … })`, `.update({ … })`, `.upsert({ … })`
+ *
+ * Une colonne fantôme casse identiquement dans les trois cas ; n'en couvrir
+ * qu'une reviendrait à condamner une porte en laissant les deux autres ouvertes.
  */
 
 const RACINE = process.cwd();
@@ -80,52 +89,212 @@ function sources(dir: string): string[] {
   });
 }
 
+type Usage = { table: string; colonne: string; ou: string };
+
+/**
+ * Le bloc de code qui appartient à UNE requête, à partir de `.from("t")`.
+ *
+ * Deux bornes, et il faut les DEUX. Mesuré sur ce dépôt :
+ *  • une fenêtre de N caractères seule → 30 filtres attribués sur 108 : les
+ *    chaînes sont longues, la plupart des filtres tombaient hors de portée ;
+ *  • la fin d'instruction seule → 133 attributions pour 108 filtres, donc du
+ *    double comptage, et 15 fausses accusations (`.eq("artisan_id")` d'une
+ *    requête sur `prestations_catalogue` imputé à `profiles`).
+ *
+ * En s'arrêtant à la fin de l'instruction ET au prochain `.from(` : 108 sur
+ * 108, chaque filtre attribué à une table et une seule.
+ */
+function blocRequete(src: string, depart: number): string {
+  let profondeur = 0;
+  let fin = src.length;
+  for (let i = depart; i < src.length; i++) {
+    const c = src[i];
+    if (c === "(" || c === "[" || c === "{") profondeur++;
+    else if (c === ")" || c === "]" || c === "}") {
+      profondeur--;
+      // Sorti de l'expression qui contenait `.from(` : la chaîne est finie.
+      if (profondeur < 0) {
+        fin = i;
+        break;
+      }
+    } else if (c === ";" && profondeur === 0) {
+      fin = i;
+      break;
+    }
+  }
+  const bloc = src.slice(depart, fin);
+  const suivante = bloc.indexOf('.from("');
+  return suivante === -1 ? bloc : bloc.slice(0, suivante);
+}
+
 /** `.from("table")…select("a, b, c")` — la forme littérale, la seule vérifiable. */
-function selectionsLitterales(src: string): Array<{ table: string; colonnes: string[] }> {
-  const trouvees = [];
-  for (const m of src.matchAll(/\.from\("(\w+)"\)([\s\S]{0,400}?)\.select\(\s*(?:\n\s*)?"([^"]+)"/g)) {
-    const [, table, entreDeux, liste] = m;
-    // Une autre requête entre les deux : on ne saurait pas à quelle table
-    // appartient la sélection. On préfère ne rien dire que dire faux.
-    if (entreDeux.includes(".from(")) continue;
+function lectures(src: string): Usage[] {
+  const trouvees: Usage[] = [];
+  for (const m of src.matchAll(/\.from\("(\w+)"\)/g)) {
+    const table = m[1];
+    const bloc = blocRequete(src, (m.index ?? 0) + m[0].length);
+    const select = bloc.match(/\.select\(\s*(?:\n\s*)?"([^"]+)"/);
+    if (!select) continue;
+    const liste = select[1];
     if (liste.includes("*")) continue;
-    const colonnes = liste
-      .split(",")
-      .map((c) => c.trim())
-      .filter(Boolean)
+    for (const brute of liste.split(",")) {
+      const colonne = brute.trim();
+      if (!colonne) continue;
       // Les jointures imbriquées (`client:clients(nom)`) ne sont pas des
       // colonnes de la table interrogée.
-      .filter((c) => !c.includes("(") && !c.includes(":"));
-    if (colonnes.length) trouvees.push({ table, colonnes });
+      if (colonne.includes("(") || colonne.includes(":")) continue;
+      trouvees.push({ table, colonne, ou: "select" });
+    }
+  }
+  return trouvees;
+}
+
+/** Opérateurs PostgREST dont le PREMIER argument est un nom de colonne. */
+const OPERATEURS = "eq|neq|gt|gte|lt|lte|is|in|like|ilike|order|contains";
+
+/** `.eq("statut", …)`, `.order("created_at")` — le filtre casse comme la lecture. */
+function filtres(src: string): Usage[] {
+  const trouvees: Usage[] = [];
+  for (const m of src.matchAll(/\.from\("(\w+)"\)/g)) {
+    const table = m[1];
+    const bloc = blocRequete(src, (m.index ?? 0) + m[0].length);
+    const re = new RegExp(`\\.(${OPERATEURS})\\(\\s*"(\\w+)"`, "g");
+    for (const c of bloc.matchAll(re)) {
+      trouvees.push({ table, colonne: c[2], ou: `.${c[1]}()` });
+    }
+  }
+  return trouvees;
+}
+
+/** Corps de l'objet littéral ouvert juste après `depart`, accolades équilibrées. */
+function objetLitteral(src: string, depart: number): string | null {
+  const i = src.indexOf("{", depart);
+  // Trop loin : l'argument n'est pas un littéral (une variable, un appel). On
+  // ne conclut rien plutôt que de deviner.
+  if (i === -1 || i - depart > 20) return null;
+  let profondeur = 0;
+  for (let j = i; j < src.length; j++) {
+    if (src[j] === "{") profondeur++;
+    else if (src[j] === "}") {
+      profondeur--;
+      if (profondeur === 0) return src.slice(i + 1, j);
+    }
+  }
+  return null;
+}
+
+/** Clés de PREMIER niveau : celles qui deviendront des colonnes. */
+function clesNiveau1(corps: string): string[] {
+  const cles: string[] = [];
+  let profondeur = 0;
+  let debutElement = true;
+  for (let i = 0; i < corps.length; i++) {
+    const c = corps[i];
+    if (c === "{" || c === "[" || c === "(") profondeur++;
+    else if (c === "}" || c === "]" || c === ")") profondeur--;
+    if (profondeur !== 0) continue;
+    if (c === ",") {
+      debutElement = true;
+      continue;
+    }
+    if (!debutElement) continue;
+    const reste = corps.slice(i);
+    const paire = reste.match(/^\s*(\w+)\s*:/);
+    if (paire) {
+      cles.push(paire[1]);
+      i += paire[0].length - 1;
+      debutElement = false;
+      continue;
+    }
+    // `...payload` : le contenu est inconnu ici, on ne prétend pas le juger.
+    if (/^\s*\.\.\./.test(reste)) {
+      debutElement = false;
+      continue;
+    }
+    if (!/\s/.test(c)) debutElement = false;
+  }
+  return cles;
+}
+
+/** `.insert({ … })`, `.update({ … })`, `.upsert({ … })` — l'écriture aussi. */
+function ecritures(src: string): Usage[] {
+  const trouvees: Usage[] = [];
+  for (const m of src.matchAll(/\.from\("(\w+)"\)/g)) {
+    const table = m[1];
+    const debutBloc = (m.index ?? 0) + m[0].length;
+    const bloc = blocRequete(src, debutBloc);
+    const ecriture = bloc.match(/\.(insert|update|upsert)\(/);
+    if (!ecriture) continue;
+    const corps = objetLitteral(src, debutBloc + (ecriture.index ?? 0) + ecriture[0].length - 1);
+    if (corps === null) continue;
+    for (const colonne of clesNiveau1(corps)) {
+      trouvees.push({ table, colonne, ou: `.${ecriture[1]}()` });
+    }
   }
   return trouvees;
 }
 
 const SCHEMA = colonnesParTable();
-const FICHIERS = sources(join(RACINE, "src"));
+const FICHIERS = sources(join(RACINE, "src")).map((chemin) => ({
+  chemin,
+  src: readFileSync(chemin, "utf8"),
+}));
 
-describe("colonnes demandées à Supabase", () => {
+function releverToutes(extraire: (src: string) => Usage[]): string[] {
+  const fautes: string[] = [];
+  for (const { chemin, src } of FICHIERS) {
+    for (const { table, colonne, ou } of extraire(src)) {
+      const connues = SCHEMA.get(table);
+      if (!connues) continue; // table non extraite : on ne conclut pas
+      if (!connues.has(colonne)) {
+        fautes.push(`${chemin.replace(RACINE, "")} → ${ou} ${table}.${colonne}`);
+      }
+    }
+  }
+  return fautes;
+}
+
+function compter(extraire: (src: string) => Usage[]): number {
+  return FICHIERS.reduce((n, f) => n + extraire(f.src).length, 0);
+}
+
+describe("colonnes nommées à Supabase", () => {
+  // ── Anti-vacuité ──────────────────────────────────────────────────────────
+  // Un extracteur qui cesse de trouver quoi que ce soit rendrait les trois
+  // tests suivants verts pour toujours, en ne mesurant plus rien. Les seuils
+  // sont volontairement bas : ils dénoncent l'effondrement, pas la variation.
+
   it("connaît le schéma des tables principales", () => {
-    // Si l'extraction cesse de trouver les tables, le test passerait à vide.
     for (const table of ["profiles", "devis", "factures", "prestations_catalogue"]) {
       expect(SCHEMA.get(table)?.size ?? 0, table).toBeGreaterThan(3);
     }
   });
 
-  it("ne demande aucune colonne absente du schéma", () => {
-    const fautes: string[] = [];
-    for (const fichier of FICHIERS) {
-      const src = readFileSync(fichier, "utf8");
-      for (const { table, colonnes } of selectionsLitterales(src)) {
-        const connues = SCHEMA.get(table);
-        if (!connues) continue; // table non extraite : on ne conclut pas
-        for (const colonne of colonnes) {
-          if (!connues.has(colonne)) {
-            fautes.push(`${fichier.replace(RACINE, "")} → ${table}.${colonne}`);
-          }
-        }
-      }
-    }
-    expect(fautes).toEqual([]);
+  // Trois assertions séparées : groupées, la première qui tombe masque les
+  // deux autres, et on croit à un seul extracteur cassé quand il y en a trois.
+  it("voit encore les colonnes LUES (232 mesurées)", () => {
+    expect(compter(lectures)).toBeGreaterThan(150);
+  });
+
+  it("voit encore les colonnes FILTRÉES (108 mesurées)", () => {
+    expect(compter(filtres)).toBeGreaterThan(80);
+  });
+
+  it("voit encore les colonnes ÉCRITES (121 mesurées)", () => {
+    expect(compter(ecritures)).toBeGreaterThan(80);
+  });
+
+  // ── Le contrôle lui-même ──────────────────────────────────────────────────
+
+  it("ne LIT aucune colonne absente du schéma", () => {
+    expect(releverToutes(lectures)).toEqual([]);
+  });
+
+  it("ne FILTRE sur aucune colonne absente du schéma", () => {
+    expect(releverToutes(filtres)).toEqual([]);
+  });
+
+  it("n'ÉCRIT dans aucune colonne absente du schéma", () => {
+    expect(releverToutes(ecritures)).toEqual([]);
   });
 });
