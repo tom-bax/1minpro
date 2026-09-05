@@ -40,6 +40,11 @@ changement il vivait à côté des migrations et `db push` ne l'appliquait jamai
 sur un projet neuf, 001 partait sur une base sans tables et échouait en cascade.
 Le piège n'attendait qu'une remise en service pour se manifester.
 
+> **Vérifié le 2026-09-05**, pas supposé : les neuf migrations s'appliquent sur
+> une base vierge, se rejouent sans erreur (empreinte des policies identique
+> avant/après), et une sonde en rôle `anon` — avec contrôle positif — ne lit
+> **aucune ligne** sur les neuf tables sensibles, base peuplée de 12 devis.
+
 ```bash
 # 2. Vercel → Settings → Environment Variables (tous les environnements) :
 #    NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
