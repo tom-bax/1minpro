@@ -1,5 +1,11 @@
 import { lookup } from "node:dns/promises";
-import { verdictDependance, verdictFuiteAnon, SANTE } from "./prod/verdict-sante.mjs";
+import {
+  verdictDependance,
+  verdictFuiteAnon,
+  agregerFuites,
+  TABLES_SENSIBLES,
+  SANTE,
+} from "./prod/verdict-sante.mjs";
 
 /**
  * La production est-elle réellement utilisable ?
@@ -118,23 +124,32 @@ async function main() {
     console.log(`  ${jaune("●")} clé publique introuvable dans le bundle — fuite non vérifiable`);
     process.exit(0);
   }
-  const cible = `${url}/rest/v1/devis?select=id&limit=1`;
-  let lignes = 0;
-  let code = 0;
-  try {
-    const res = await fetch(cible, { headers: { apikey: cle }, signal: AbortSignal.timeout(15_000) });
-    code = res.status;
-    if (res.status === 200) {
-      const json = await res.json();
-      lignes = Array.isArray(json) ? json.length : 0;
+  // Toutes les tables sensibles, pas seulement `devis` : `clients` porte les
+  // coordonnées du client final, `profiles` celles de l'artisan. La question
+  // « est-ce étanche ? » ne se pose pas table par table.
+  const parTable = {};
+  for (const table of TABLES_SENSIBLES) {
+    let lignes = 0;
+    let code = 0;
+    try {
+      const res = await fetch(`${url}/rest/v1/${table}?select=*&limit=1`, {
+        headers: { apikey: cle },
+        signal: AbortSignal.timeout(15_000),
+      });
+      code = res.status;
+      if (code === 200) {
+        const json = await res.json();
+        lignes = Array.isArray(json) ? json.length : 0;
+      }
+    } catch {
+      code = 0;
     }
-  } catch {
-    code = 0;
+    parTable[table] = verdictFuiteAnon({ code, lignes });
   }
 
-  const fuite = verdictFuiteAnon({ code, lignes });
+  const fuite = agregerFuites(parTable);
   if (fuite.fuite === "ferme") {
-    console.log(`  ${vert("✓")} lecture publique des devis — ${fuite.detail}`);
+    console.log(`  ${vert("✓")} étanchéité — ${fuite.detail}`);
     console.log("");
     process.exit(0);
   }

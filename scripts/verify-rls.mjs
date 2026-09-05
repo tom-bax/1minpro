@@ -23,13 +23,17 @@ const rouge = (s) => `\u001b[31m${s}\u001b[0m`;
 const vert = (s) => `\u001b[32m${s}\u001b[0m`;
 const jaune = (s) => `\u001b[33m${s}\u001b[0m`;
 
-/** schema.sql d'abord, puis les migrations par numéro croissant. */
+/**
+ * Les migrations par numéro croissant — 000 (schéma initial) en tête.
+ *
+ * L'ordre est ce qui rend l'audit juste : une policy créée en 000 puis
+ * supprimée en 008 ne doit pas compter comme présente.
+ */
 function fichiersOrdonnes() {
-  const migrations = readdirSync(join(DOSSIER, "migrations"))
+  return readdirSync(join(DOSSIER, "migrations"))
     .filter((f) => f.endsWith(".sql"))
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
     .map((f) => ({ nom: `migrations/${f}`, sql: readFileSync(join(DOSSIER, "migrations", f), "utf8") }));
-  return [{ nom: "schema.sql", sql: readFileSync(join(DOSSIER, "schema.sql"), "utf8") }, ...migrations];
 }
 
 const fichiers = fichiersOrdonnes();

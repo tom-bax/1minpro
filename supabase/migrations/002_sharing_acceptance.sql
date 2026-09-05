@@ -24,27 +24,28 @@ create unique index if not exists devis_share_token_unique
 create index if not exists devis_artisan_statut_idx
   on public.devis (artisan_id, statut);
 
--- ── RLS : lecture publique d'un devis valide par token ────────────────────────
--- La consultation/réponse publique passe côté serveur par le client service_role
--- (cf. lib/supabase/admin.ts), mais on garantit malgré tout une policy de lecture
--- restreinte au token non expiré pour tout accès anon éventuel.
-do $$
-begin
-  if exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'devis'
-      and policyname = 'devis public read by token'
-  ) then
-    drop policy "devis public read by token" on public.devis;
-  end if;
-
-  create policy "devis public read by token" on public.devis
-    for select
-    using (
-      share_token is not null
-      and (share_expires_at is null or share_expires_at > now())
-    );
-end $$;
+-- ── RLS : AUCUNE policy de lecture publique — création retirée ────────────────
+--
+-- Cette migration créait ici « devis public read by token », avec ce prédicat :
+--
+--   using (share_token is not null
+--          and (share_expires_at is null or share_expires_at > now()))
+--
+-- Le commentaire d'origine la disait « restreinte au token non expiré ». Elle ne
+-- comparait AUCUN token. Un `using` RLS filtre des LIGNES : il n'exige rien de
+-- l'appelant. Toute ligne portant un token valide devenait donc lisible par
+-- quiconque présente la clé `anon` — publique par conception — et, les policies
+-- permissives se cumulant par OU, par tout artisan sur les devis des autres.
+--
+-- `008_rls_partage_public.sql` la supprime. La création est retirée d'ICI parce
+-- qu'une migration s'applique aussi sur des bases NEUVES : la laisser rouvrait
+-- la faille entre 002 et 008, c'est-à-dire pendant toute une remise en service.
+-- 008 reste en place — sans effet sur une base qui n'a jamais eu la policy, il
+-- protège celles où elle avait déjà été créée.
+--
+-- La consultation publique passe par le client service_role
+-- (src/lib/supabase/admin.ts), qui contourne RLS et vérifie lui-même la
+-- correspondance EXACTE du token, l'expiration et le statut. NE PAS LA RECRÉER.
 
 -- ── Statuts autorisés (contrainte douce documentée) ───────────────────────────
 -- brouillon → envoye → accepte | refuse

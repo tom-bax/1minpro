@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { verdictDependance, verdictFuiteAnon, SANTE } from "./verdict-sante.mjs";
+import {
+  verdictDependance,
+  verdictFuiteAnon,
+  agregerFuites,
+  TABLES_SENSIBLES,
+  SANTE,
+} from "./verdict-sante.mjs";
 
 const URL_PROD = "https://irzihylsnarurafaqrwx.supabase.co";
 
@@ -65,5 +71,50 @@ describe("verdictFuiteAnon", () => {
 
   it("reste indéterminé sur une réponse inattendue plutôt que d'inventer", () => {
     expect(verdictFuiteAnon({ code: 418, lignes: 0 }).fuite).toBe("indetermine");
+  });
+});
+
+describe("agregerFuites", () => {
+  const ferme = { fuite: "ferme", detail: "" };
+  const ouverte = { fuite: "ouverte", detail: "" };
+  const inconnu = { fuite: "indetermine", detail: "" };
+
+  it("conclut « fermé » quand aucune table sensible n'est lisible", () => {
+    const v = agregerFuites({ devis: ferme, clients: ferme, profiles: ferme });
+    expect(v.fuite).toBe("ferme");
+    expect(v.detail).toContain("3 tables");
+  });
+
+  it("suffit d'UNE table qui fuit, et la nomme", () => {
+    // Sonder la seule table `devis` laisserait passer une policy trop
+    // permissive sur `clients`, qui porte les coordonnées du client final.
+    const v = agregerFuites({ devis: ferme, clients: ouverte, profiles: ferme });
+    expect(v.fuite).toBe("ouverte");
+    expect(v.detail).toContain("clients");
+    expect(v.detail).not.toContain("devis");
+  });
+
+  it("ne compense JAMAIS une mesure manquante par des mesures réussies", () => {
+    // Neuf silences valent zéro preuve : c'est la règle du dépôt appliquée à
+    // l'agrégation elle-même.
+    const v = agregerFuites({ devis: ferme, clients: ferme, factures: inconnu });
+    expect(v.fuite).toBe("indetermine");
+    expect(v.detail).toContain("factures");
+  });
+
+  it("donne la priorité à une fuite avérée sur une mesure manquante", () => {
+    // Une fuite constatée est un fait ; l'indétermination ne l'annule pas.
+    expect(agregerFuites({ a: ouverte, b: inconnu }).fuite).toBe("ouverte");
+  });
+
+  it("refuse de conclure sur zéro table sondée", () => {
+    expect(agregerFuites({}).fuite).toBe("indetermine");
+    expect(agregerFuites(undefined).fuite).toBe("indetermine");
+  });
+
+  it("couvre les tables qui portent des données d'artisan ou de client", () => {
+    for (const t of ["devis", "clients", "profiles", "factures"]) {
+      expect(TABLES_SENSIBLES, t).toContain(t);
+    }
   });
 });
