@@ -113,7 +113,12 @@ export default async function DevisDetailPage({
           <p className="text-sm text-muted-foreground">{devis.numero}</p>
           <h1 className="text-2xl font-bold text-foreground">{contenu.titre}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        {/* `flex-wrap` : sur un devis ACCEPTÉ, cette barre porte quatre actions
+            (statut, PDF, envoyer, facturer). Sans retour à la ligne, la
+            dernière commençait à 386 px dans un écran de 390 — « Facturer »
+            était donc hors de l'écran au téléphone, c'est-à-dire que l'artisan
+            ne pouvait pas encaisser depuis son chantier. Mesuré, pas supposé. */}
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={statut.variant}>{statut.label}</Badge>
           {/* Pas de `download` : il forcerait l'enregistrement de TOUTE réponse,
               y compris la page qui explique qu'il manque le SIRET. Le
