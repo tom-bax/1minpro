@@ -106,7 +106,7 @@ est invisible.
 passation à tenir après chaque session, puis « fait la PR sur respondToDevis
 et continue en autonomie ».
 
-**Livré — 8 PR fusionnées et déployées (`e999ac0` → `bc44e30`).**
+**Livré — 11 PR fusionnées et déployées (`e999ac0` → `cfd2d03`).**
 
 | PR | Fait mesuré |
 |---|---|
@@ -118,6 +118,9 @@ et continue en autonomie ».
 | [#133](https://github.com/PapySalace/1minpro/pull/133) | Ce fichier. Gabarit + cinq règles pour qu'il ne pourrisse pas ; référencé en tête de `CLAUDE.md` et de `docs/README.md`. |
 | [#134](https://github.com/PapySalace/1minpro/pull/134) | `respondToDevis` **jetait** le résultat de la notification à l'artisan. Trois défauts superposés : `sendDevisDecisionEmail` ne lève pas (le `catch` ne servait à rien), `agent_runs` écrivait `success` avec `error_message` vide quoi qu'il arrive, et `.single()` confondait profil illisible et profil absent. Avant : `(null)`. Après : `notification artisan : service d'envoi non configuré`. |
 | [#135](https://github.com/PapySalace/1minpro/pull/135) | **Le geste qui allume le wedge** n'était exercé nulle part : ajouter un prix à son catalogue. Le parcours vérifie en base que le prix est repris à l'identique et que la prestation est active — puis nettoie derrière lui (0 ligne restante). Le bilan de la suite ne fait plus passer une panne de serveur pour vingt défauts. |
+| [#136](https://github.com/PapySalace/1minpro/pull/136) | Cette entrée, tenue à jour. |
+| [#137](https://github.com/PapySalace/1minpro/pull/137) | **Le tout premier geste** — créer son compte — n'était exercé par rien. Le contrôle ne porte pas sur l'écran mais sur le **déclencheur `on_auth_user_created`** : sans lui, l'artisan a un compte et rien derrière. Contrôle négatif éloquent : l'écran d'accueil reste **parfaitement normal** (« 0 / 4 étapes ») pendant qu'aucune étape ne peut rien enregistrer. |
+| [#138](https://github.com/PapySalace/1minpro/pull/138) | Généralise le défaut de #132 : **aucune action serveur ne peut plus rester sans appelant**. Balayage complet — une seule autre orpheline, `getDemoUsage()`, qui était du vrai code mort (le compteur est déjà affiché depuis le résultat de génération) : retirée. |
 
 **Le fil rouge de la session** — et ce qu'il faut retenir pour la suite :
 
@@ -186,39 +189,52 @@ facturation vérifie la **base**, pas l'écran.
 `npm run verify:deploy`, puis refaire une facture **pour de vrai** — c'est le
 seul geste que le socle local ne peut pas prouver.
 
-Sinon, par ordre de valeur :
-1. **Trancher avec Tom** le chiffrage de bout en bout (`/app/devis/nouveau`) :
-   c'est le wedge, et c'est le dernier grand geste non exercé. Il faut son
-   accord sur la dépense d'API.
-2. **`/app/demarrer` et l'inscription** ne sont mesurés qu'en mise en page ;
-   la connexion, elle, est exercée pour de vrai par `ouvrirSession`.
-3. Le **cron de relance** (`/api/cron/relances`) : sa logique est testée, son
-   déclenchement réel ne l'est pas.
+Sinon — et c'est le point le plus important de cette passation : **il ne reste
+plus de geste exerçable sans une décision de Tom.** Tout ce qui pouvait être
+mesuré gratuitement l'est. Ce qui reste :
+
+1. **Le chiffrage de bout en bout** (`/app/devis/nouveau`) — le wedge, et le
+   dernier grand geste non exercé. Il appelle l'API Anthropic : **il faut
+   l'accord de Tom sur la dépense.** C'est une question à lui poser, pas une
+   tâche à prendre.
+2. Le **cron de relance** (`/api/cron/relances`) : sa logique est testée, son
+   déclenchement réel ne l'est pas. Sans clé Resend, un parcours ne prouverait
+   presque rien — à faire *après* le point 3 des blocages.
+3. `/app/demarrer` n'est mesuré qu'en mise en page. Son intérêt est faible
+   tant que les quatre étapes pointent vers des écrans déjà couverts.
 
 **État vérifié à la sortie** (codes de sortie relevés sans pipe) :
 
 ```
 statique = 0
-suite    = 0    82 fichiers, 768 assertions
+suite    = 0    83 fichiers, 770 assertions
 rls      = 0    11/11 tables protégées
 ui       = 0    socle neuf, pages publiques ET écrans authentifiés
-deploy   = 0    production à jour sur bc44e30
+deploy   = 0    production à jour sur cfd2d03
 prod     ✗      base de données morte — tâche de Tom
 ```
 
-Arbre de travail propre, aucune branche en attente.
-
 **Ce que la suite couvre désormais, de bout en bout** — utile pour savoir ce
-qu'il reste à écrire :
+qu'il reste à écrire. Chaque flèche est vérifiée EN BASE, pas à l'écran :
 
 ```
+un artisan s'inscrit           → compte créé ET ligne profiles (déclencheur SQL)
+                               → email_pro pré-rempli, donc notifiable
+        se connecte            → session réelle, à chaque exécution
+        pose un prix           → écrit, repris à l'identique, actif  ← allume le wedge
 le client ouvre un devis partagé → signe → sa décision est en base
                                         → la notification à l'artisan est TRACÉE
 l'artisan facture le devis accepté     → FAC-…-0001 en base, montant repris
         corrige par un avoir           → FAC-…-0002, l'originale passe « annulée »
-        pose un prix au catalogue      → écrit, repris à l'identique, actif
 les trois PDF (devis, copie client, facture) sortent vraiment — octets vérifiés
+et leurs mentions légales sont IMPRIMÉES, pas seulement calculées
+
+NON couvert : le chiffrage IA lui-même (/app/devis/nouveau) — budget API.
 ```
+
+Les parcours qui écrivent **nettoient derrière eux** (prestation, compte) ou
+disent honnêtement qu'ils ont déjà été consommés (devis signé, devis facturé) :
+la suite se rejoue sans rougir et sans salir le socle.
 
 Arbre de travail propre, aucune branche en attente.
 
