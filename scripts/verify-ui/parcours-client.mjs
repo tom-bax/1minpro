@@ -23,7 +23,7 @@ const JETON = "jeton-de-verification-1";
 /** Ce que le client saisit en guise de signature. */
 const SIGNATURE = "Camille Vérification";
 
-export async function parcoursClient(browser, base, lireDevis) {
+export async function parcoursClient(browser, base, lireDevis, lireTraceDecision, envoiConfigure) {
   titre("Parcours du client final — accepter un devis partagé (375px)");
 
   const avant = await lireDevis(JETON);
@@ -122,6 +122,37 @@ export async function parcoursClient(browser, base, lireDevis) {
       if (!apres.signature) throw new Error("signature non enregistrée");
       if (!apres.accepte_le) throw new Error("date d'acceptation non enregistrée");
       detail(`base : statut « ${apres.statut} », signé « ${apres.signature} »`);
+    });
+
+    // L'artisan a-t-il été prévenu — et si non, le sait-on ?
+    //
+    // Ce message est celui qui déclenche la facturation. Il partait « au
+    // mieux », et son résultat était JETÉ : `agent_runs` enregistrait
+    // `success` avec un `error_message` vide, que la notification soit partie
+    // ou non. Un artisan jamais prévenu était donc indiagnostiquable.
+    await etape("le sort de la notification à l'artisan est TRACÉ", async () => {
+      const trace = await lireTraceDecision(JETON);
+      if (!trace) throw new Error("aucune trace de la décision dans agent_runs");
+      if (trace.status !== "success") {
+        throw new Error(
+          `la décision du client est tracée « ${trace.status} » : le registre laisse croire qu'il n'a pas répondu`
+        );
+      }
+      if (envoiConfigure) {
+        // Service configuré : la trace doit être vide (envoyé) ou nommer
+        // précisément l'échec. Elle ne peut pas être vide ET fausse.
+        detail(`base : ${trace.error_message ?? "notification partie, aucune trace — attendu"}`);
+        return;
+      }
+      // Service NON configuré : l'artisan n'est PAS prévenu. Une trace vide
+      // rendrait ce silence indiscernable d'un envoi réussi — c'est
+      // exactement le défaut corrigé ici.
+      if (!trace.error_message) {
+        throw new Error(
+          "aucun service d'envoi configuré, et pourtant aucune trace : l'absence de notification passerait pour un succès"
+        );
+      }
+      detail(`base : « ${trace.error_message} »`);
     });
 
     await etape("le devis accepté ne peut plus être re-signé", async () => {
