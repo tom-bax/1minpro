@@ -12,6 +12,8 @@ import { reportLoadError } from "@/lib/list-state";
 import { resumerListe } from "@/lib/liste-totaux";
 import { lirePage, paginer } from "@/lib/pagination";
 import { PaginationListe } from "@/components/app/pagination-liste";
+import { peutEtreCorrigee } from "@/lib/facturation/correction";
+import { AvoirDialog } from "./_components/avoir-dialog";
 
 const TYPE_LABELS: Record<string, string> = {
   acompte: "Acompte",
@@ -124,7 +126,7 @@ export default async function FacturesPage({
                 <th className="px-4 py-3 font-medium text-muted-foreground">Date</th>
                 <th className="px-4 py-3 font-medium text-muted-foreground text-right">Montant TTC</th>
                 <th className="px-4 py-3 font-medium text-muted-foreground">Statut</th>
-                <th className="px-4 py-3 font-medium text-muted-foreground text-right">PDF</th>
+                <th className="px-4 py-3 font-medium text-muted-foreground text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -141,16 +143,27 @@ export default async function FacturesPage({
                     <td className="px-4 py-3">
                       <Badge variant={st.variant}>{st.label}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      {/* Sans `download` : voir /app/devis/[id] — il ferait
-                          enregistrer la page d'erreur au lieu de l'afficher. */}
-                      <a
-                        href={`/api/factures/${f.id}/pdf`}
-                        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        PDF
-                      </a>
+                    <td className="px-4 py-3">
+                      {/* `justify-end` + `flex-wrap` : deux actions ici, et la
+                          seconde ne doit pas sortir de l'écran au téléphone —
+                          c'est déjà arrivé sur la fiche de devis. */}
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {/* Sans `download` : voir /app/devis/[id] — il ferait
+                            enregistrer la page d'erreur au lieu de l'afficher. */}
+                        <a
+                          href={`/api/factures/${f.id}/pdf`}
+                          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          PDF
+                        </a>
+                        {/* Une facture émise ne se supprime pas : on la corrige
+                            par un avoir. Un brouillon n'a rien à annuler, et on
+                            n'annule pas un avoir par un autre avoir. */}
+                        {peutEtreCorrigee(f.type, f.statut) ? (
+                          <AvoirDialog factureId={f.id} numero={f.numero ?? "sans numéro"} />
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 );

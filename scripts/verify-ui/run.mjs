@@ -476,7 +476,7 @@ async function lireSocle(chemin) {
 
 /** Les factures d'un devis. `null` si la lecture échoue — pas un tableau vide. */
 async function lireFacturesDuDevis(devisId) {
-  return lireSocle(`factures?devis_id=eq.${devisId}&select=id,numero,type,total_ttc`);
+  return lireSocle(`factures?devis_id=eq.${devisId}&select=id,numero,type,statut,total_ttc`);
 }
 
 /**
