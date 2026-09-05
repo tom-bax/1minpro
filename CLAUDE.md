@@ -2,6 +2,16 @@
 
 # 1minpro — Instructions Claude Code
 
+> ## 🤝 Commencer ici : `docs/PASSATION.md`
+>
+> **Lire l'entrée la plus récente AVANT toute action.** Elle dit où en est
+> réellement le produit, ce qui est bloqué et chez qui, et par quoi reprendre.
+> Elle évite de re-diagnostiquer une panne déjà comprise ou de rouvrir une
+> impasse déjà explorée.
+>
+> **Y ajouter son entrée en fin de session** — le gabarit est en tête du fichier.
+> Ce que git montre déjà n'y va pas ; ce qui reste faux, si.
+
 ## 📋 Projet
 
 SaaS de génération de devis IA pour artisans. Live : https://1minpro.com  

@@ -1,0 +1,201 @@
+# 🤝 Passation de session — 1minpro
+
+**À lire en PREMIER, avant toute action.** Une entrée par session, la plus récente
+en haut. Ce fichier répond à trois questions, et à rien d'autre :
+
+1. **Où en est-on vraiment ?** (état mesuré, pas supposé)
+2. **Qu'est-ce qui bloque, et chez qui ?** (moi, Tom, un tiers)
+3. **Par quoi reprendre ?** (la prochaine action, pas une liste de vœux)
+
+---
+
+## Comment écrire son entrée — protocole
+
+À la fin de chaque session, ajouter une entrée **en haut** de la section
+« Journal », en suivant le gabarit ci-dessous. Cinq règles :
+
+- **Ne pas recopier ce que git montre déjà.** Les commits et les PR racontent le
+  *quoi*. La passation raconte le *pourquoi*, le *ce qui reste faux*, et les
+  *impasses*. Citer les numéros de PR suffit à faire le lien.
+- **Ne pas dupliquer `lessons.md`.** Une leçon durable (« ne jamais X ») va dans
+  `lessons.md`. Ici on note l'état et la suite. Un renvoi suffit.
+- **Chiffres mesurés, jamais estimés.** « 81 fichiers / 760 assertions »,
+  « 200 application/pdf, 5 ko » — pas « les tests passent ».
+- **Dire ce qu'on n'a PAS fait**, et pourquoi. Un contrôle sauté qu'on tait
+  finit par se lire comme un contrôle qui passe.
+- **Écrire ses propres erreurs.** Elles coûtent plus cher à la session suivante
+  qu'à celle qui les commet.
+
+### Gabarit
+
+```markdown
+## AAAA-MM-JJ — <titre en une ligne>
+
+**État à l'arrivée** — ce que la session précédente avait laissé.
+**Demandes de Tom** — ses mots, pas ma reformulation.
+**Livré** — PR fusionnées, une ligne chacune, avec le fait mesuré.
+**Trouvé / non résolu** — défauts vus et non corrigés, avec la raison.
+**Mes erreurs** — ce que j'ai raté, et le réflexe qui en découle.
+**Bloqué chez Tom** — ce qui n'avance pas sans lui.
+**Reprendre par** — la prochaine action concrète.
+**État vérifié à la sortie** — commandes lancées, codes de sortie relevés.
+```
+
+---
+
+## Contexte permanent (ne change presque jamais)
+
+| Quoi | Où |
+|---|---|
+| Le produit | `PapySalace/1minpro`, Next.js 15, branche **`master`**, déployé sur Vercel |
+| Autre dépôt | `1minpro-mvp` (HTML statique) — **archivé**, ne pas y toucher |
+| Instructions | `CLAUDE.md` + `AGENTS.md` |
+| Leçons durables | `lessons.md` |
+| Architecture | `docs/ARCHITECTURE.md` |
+| Socle local | `docs/SOCLE-LOCAL.md` |
+| Fin de session mécanique | `docs/SESSION-WORKFLOW.md` (`npm run preflight`, `npm run wrap`) |
+
+### Contraintes posées par Tom, toujours en vigueur
+
+- **Secrets** — ne JAMAIS saisir, lire ou manipuler une clé API (Stripe `sk_`/`whsec_`,
+  Resend, Supabase `service_role`). Les poser dans Vercel est la tâche de Tom.
+- **Direction visuelle = source de vérité, NE PAS la recréer.** Interdits : dégradés
+  décoratifs de startup IA, cartes SaaS interchangeables, quadrillage omniprésent,
+  bordures épaisses partout, illustrations abstraites, formulations marketing vagues.
+- **Workflow git** — branche `feat/*` ou `fix/*` → PR → **squash merge**. Jamais de
+  push direct sur `master`. Jamais de reset brutal.
+- **Architecture** — PAS de `middleware.ts` (supprimé volontairement : casse l'Edge Runtime).
+- **Skip-gracieux** — l'absence d'un service optionnel ne doit jamais casser une page.
+  **Exception : jamais sur un endpoint sortant.**
+- **Zéro jargon technique visible par l'artisan.**
+- **Autonomie** — « merge à chaque PR en auto et continue en autonomie ».
+- **Standard de complétion** — « The marginal cost of completeness is near zero with AI.
+  Do the whole thing. Do it right. […] Never present a workaround when the real fix
+  exists. The standard isn't "good enough" — it's "holy shit, that's done." »
+
+### Portes de vérification
+
+```bash
+npm run verify:statique   # types + lint
+npm run verify:suite      # Vitest, avec compte de fichiers et d'assertions
+npm run verify:rls        # 11/11 tables protégées
+npm run verify:ui:app     # navigateur réel, pages publiques ET écrans authentifiés
+npm run verify:deploy     # la prod sert-elle bien le SHA de master ?
+npm run verify:prod       # santé réelle de https://1minpro.com
+npm run db:local          # réinitialise le socle Supabase local + jeu d'essai
+```
+
+> ⚠️ **Relever les codes de sortie SANS pipe.** `npm run verify:statique | tail -3`
+> renvoie le statut de `tail`, donc `0` : un `&&` derrière ne garde plus rien.
+> Faire `npm run verify:statique > /tmp/x.txt 2>&1; echo $?`.
+
+---
+
+# Journal
+
+## 2026-09-05 — La facture n'avait jamais pu être imprimée
+
+**État à l'arrivée.** Session précédente terminée sur #127 (« Facturer » hors de
+l'écran au téléphone). Travail non committé en cours sur `tva_intra`.
+Production **morte** depuis plusieurs jours : le projet Supabase
+`irzihylsnarurafaqrwx.supabase.co` n'existe plus (NXDOMAIN), mais **toutes les
+pages répondent 200** — les messages d'erreur sont si bien rédigés que la panne
+est invisible.
+
+**Demandes de Tom.** « continue en autonomie » (×4), puis en fin de session :
+un fichier de passation à tenir après chaque session.
+
+**Livré — 5 PR fusionnées et déployées (`e999ac0` → `ad15712`).**
+
+| PR | Fait mesuré |
+|---|---|
+| [#128](https://github.com/PapySalace/1minpro/pull/128) | `/api/factures/[id]/pdf` demandait `profiles.tva_intra`, **colonne jamais créée** → PostgREST en erreur → **aucune facture jamais imprimable**. Avant : `422 text/html`. Après : `200 application/pdf, 5 ko, %PDF`. Migration `009`, champ TVA dans le profil, garde-fou `colonnes-existantes.test.ts`. |
+| [#129](https://github.com/PapySalace/1minpro/pull/129) | Garde-fou étendu aux **filtres** et aux **écritures** (`.eq`, `.order`, `.insert`, `.update`). Balayage : 108 filtres + 121 clés d'écriture, **zéro autre victime**. |
+| [#130](https://github.com/PapySalace/1minpro/pull/130) | Les mentions légales sont-elles **imprimées** ? `texte-pdf.ts` lit le texte réellement dessiné dans le PDF ; test sur facture ET devis (SIRET, TVA, pénalités, décennale, médiateur). Le PDF client (`/api/public/devis/[token]/pdf`) entre aussi dans les mesures. |
+| [#131](https://github.com/PapySalace/1minpro/pull/131) | Le parcours de facturation **revient** (il avait été retiré parce qu'il gelait la suite). Cause trouvée : `router.push()` **puis** `router.refresh()` — `networkidle` n'aboutit jamais derrière. On attend l'URL d'arrivée. |
+| [#132](https://github.com/PapySalace/1minpro/pull/132) | `creerAvoir` était écrit, testé, complet — **et aucune interface ne l'appelait**. Une facture émise ne se supprime pas : l'artisan n'avait aucune issue. Bouton « Corriger » + `peutEtreCorrigee()` pure et testée. |
+
+**Le fil rouge de la session** — et ce qu'il faut retenir pour la suite :
+
+> **Un échec poli est plus difficile à voir qu'un plantage.**
+> Le garde-fou « profil illisible » de #108 transformait un plantage en message
+> rassurant. Et `audit-etats-pdf.mjs` ne mesurait que les pages d'**échec** :
+> pas de JSON brut, un titre lisible, un bouton pour continuer — toutes ces
+> conditions étaient remplies. **Le défaut passait les contrôles parce qu'il
+> échouait proprement.** Une page d'échec bien faite n'est une bonne nouvelle
+> que si le chemin nominal fonctionne.
+
+Conséquence durable : `scripts/verify-ui/parcours-documents.mjs` produit
+**réellement** les trois documents et vérifie les octets ; le parcours de
+facturation vérifie la **base**, pas l'écran.
+
+**Trouvé / non résolu.**
+- **`respondToDevis` jette le résultat de `sendDevisDecisionEmail`.** L'action
+  renvoie `{sent:false, error}` sans lever : le `catch` ne se déclenche jamais,
+  et `agent_runs` enregistre `success` quoi qu'il arrive. Un artisan jamais
+  prévenu que son client a accepté est **indiagnostiquable**. Les deux autres
+  appelants (partage, cron de relance) traitent les trois branches correctement.
+  Non corrigé faute de temps ; c'est une PR courte et nette.
+- **Le wedge lui-même n'est pas exercé de bout en bout.** `/app/devis/nouveau`
+  appelle l'API Anthropic ; je n'ai pas dépensé le budget de Tom pour cela.
+  `/demo` est couvert (chemin sans clé). À trancher avec lui.
+- **`/_vercel/insights/script.js` 404 en local** — c'est normal, cet endpoint
+  n'existe que servi par Vercel. Ne pas re-chercher.
+
+**Mes erreurs.**
+1. **#130 a été fusionnée avec une erreur de types** pendant que j'annonçais
+   « statique ✓ ». Cause : `npm run verify:statique | tail -3` — dans un pipeline,
+   le code de sortie est celui de `tail`. Corrigé dans #132.
+2. **J'ai filtré la sortie d'une suite avant de la lire**, et perdu la trace d'un
+   échec réel. Écrire la sortie complète dans un fichier, *puis* filtrer.
+3. **J'ai laissé deux `next start` orphelins**, dont un sur le port 4311 du
+   harnais → une exécution a échoué avec un code 127 incompréhensible.
+4. **Les heredocs Bash mangent les backslashes** — cassé une regex deux fois de
+   plus aujourd'hui. Utiliser l'outil `Write` pour tout fichier contenant une
+   regex. (Déjà dans `lessons.md`, et je suis quand même retombé dedans.)
+
+**Bloqué chez Tom — rien d'autre ne compte tant que le premier point n'est pas fait.**
+1. **Recréer le projet Supabase de production.** Le produit est en ligne et
+   totalement inutilisable : ni connexion, ni devis, ni catalogue. `npm run verify:prod`
+   le dit en une ligne. Penser à `supabase db push` : la migration `009` en dépend.
+2. Produit Stripe live + `tax_behavior: exclusive` + Stripe Tax.
+3. Clé Resend.
+4. Facturation GitHub Actions — la CI ne démarre plus depuis le 2026-07-28,
+   d'où le merge sur vérification locale.
+
+**Reprendre par.** Si la prod est revenue : `npm run verify:prod` puis
+`npm run verify:deploy`, et refaire une facture pour de vrai. Sinon : la PR
+courte sur `respondToDevis` décrite plus haut.
+
+**État vérifié à la sortie** (codes de sortie relevés sans pipe) :
+
+```
+statique = 0
+suite    = 0    81 fichiers, 760 assertions
+rls      = 0    11/11 tables protégées
+ui       = 0    socle neuf, pages publiques ET écrans authentifiés
+deploy   = 0    production à jour sur ad15712
+prod     ✗      base de données morte — tâche de Tom
+```
+
+Arbre de travail propre, aucune branche en attente.
+
+---
+
+## Avant le 2026-09-05
+
+Les sessions antérieures n'ont pas de passation écrite. Leur trace est dans
+l'historique git (PR #49 → #127), dans `lessons.md` et dans `docs/PRET-A-VENDRE.md`.
+Repères utiles :
+
+- **#119 → #127** — outillage de vérification : `verify:deploy` (la prod sert-elle
+  le bon SHA ?), `verify:prod` (santé réelle, lue depuis le bundle servi, sans
+  aucun secret), mesure d'environnement du harnais, parcours du client final,
+  et « Facturer » qui commençait à 386 px dans un écran de 390.
+- **#72 → #84** — le mobile enfin mesuré : devis illisible au téléphone côté
+  artisan, catalogue illisible → prix génériques.
+- **#59 → #71** — double facturation, webhooks hors séquence, faille cron,
+  timeouts IA, relances mortes.
+- **Le wedge est mécaniquement prouvé** : les prix du catalogue sortent tels quels
+  dans le devis. **Le R2 business ne l'est pas** — Tom n'a pas encore de vraie
+  grille tarifaire, et c'est sa tâche la plus rentable.
