@@ -27,6 +27,7 @@ import { auditEntetes } from "./audit-entetes.mjs";
 import { parcoursClient } from "./parcours-client.mjs";
 import { parcoursDocuments } from "./parcours-documents.mjs";
 import { parcoursFacturation } from "./parcours-facturation.mjs";
+import { parcoursCatalogue } from "./parcours-catalogue.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -368,6 +369,9 @@ async function mesurerEcransApp(browser, base, ajouterEchecs) {
   ajouterEchecs(
     await parcoursFacturation(browser, base, session, lireDevisFacturable, lireFacturesDuDevis)
   );
+  ajouterEchecs(
+    await parcoursCatalogue(browser, base, session, lirePrestationParNom, supprimerPrestationParNom)
+  );
   return true;
 }
 
@@ -492,6 +496,29 @@ async function lireTraceDecision(jeton) {
   return runs?.[0] ?? null;
 }
 
+/** Retire la prestation écrite par le parcours. `false` si le nettoyage échoue. */
+async function supprimerPrestationParNom(nom) {
+  const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/prestations_catalogue?nom=eq.${encodeURIComponent(nom)}`,
+      { method: "DELETE", headers: { apikey: cle, Authorization: `Bearer ${cle}` } }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Une prestation du catalogue, par son nom exact. `null` si absente ou illisible. */
+async function lirePrestationParNom(nom) {
+  const lignes = await lireSocle(
+    `prestations_catalogue?nom=eq.${encodeURIComponent(nom)}&select=id,nom,prix_mo_unitaire_ht,actif`
+  );
+  return lignes?.[0] ?? null;
+}
+
 /** Les factures d'un devis. `null` si la lecture échoue — pas un tableau vide. */
 async function lireFacturesDuDevis(devisId) {
   return lireSocle(`factures?devis_id=eq.${devisId}&select=id,numero,type,statut,total_ttc`);
@@ -515,6 +542,16 @@ async function lireDevisFacturable() {
   return null;
 }
 
+/** Le serveur mesuré répond-il encore ? Une panne réseau vaut « non ». */
+async function repondEncore(base) {
+  try {
+    const res = await fetch(base + "/", { method: "HEAD" });
+    return res.status < 500;
+  } catch {
+    return false;
+  }
+}
+
 async function main() {
   console.log(gras("\nVérification d'interface — mesures dans un navigateur réel"));
 
@@ -525,6 +562,7 @@ async function main() {
 
   const browser = await ouvrirNavigateur();
   let echecs = 0;
+  let serveurVivant = true;
 
   try {
     echecs += await auditMiseEnPage(browser, serveur.base, PAGES_MESUREES, VIEWPORTS_MOBILES);
@@ -547,12 +585,35 @@ async function main() {
       );
     }
     ecransAppCouverts = await mesurerEcransApp(browser, serveur.base, (n) => (echecs += n));
+
+    // Le serveur mesuré a-t-il tenu jusqu'au bout ?
+    //
+    // Constaté : il s'est arrêté en pleine mesure, et la suite a rendu VINGT
+    // échecs — tous `ERR_CONNECTION_REFUSED`, tous indiscernables d'un défaut
+    // du produit pour qui lit le bilan. On a cherché du côté des pages, et il
+    // n'y avait rien à y trouver.
+    //
+    // Le contrôle coûte une requête et change ce que le bilan raconte. Il est
+    // fait AVANT l'arrêt volontaire du serveur, sinon il conclurait toujours
+    // à sa mort.
+    if (echecs > 0) serveurVivant = await repondEncore(serveur.base);
   } finally {
     await browser.close();
     serveur.arreter();
   }
 
   console.log("");
+  if (echecs > 0 && !serveurVivant) {
+    console.log(
+      gras(rouge("✗ Le serveur de vérification s'est arrêté en cours de route."))
+    );
+    console.log(
+      `      Les ${echecs} échec(s) ci-dessus n'en sont pas : ils décrivent tous la même`
+    );
+    console.log("      absence de serveur. Relancer la vérification avant de conclure quoi");
+    console.log("      que ce soit sur le produit.");
+    process.exit(1);
+  }
   if (echecs === 0) {
     // Le bilan ne doit JAMAIS laisser croire à une couverture qu'on n'a pas.
     const portee = ecransAppCouverts
