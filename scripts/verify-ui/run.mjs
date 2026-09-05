@@ -24,6 +24,7 @@ import { parcoursDemo } from "./parcours-demo.mjs";
 import { auditEtatsPdf } from "./audit-etats-pdf.mjs";
 import { auditPoids } from "./audit-poids.mjs";
 import { auditEntetes } from "./audit-entetes.mjs";
+import { parcoursClient } from "./parcours-client.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -396,6 +397,36 @@ function verifierEnvironnement() {
   }
 }
 
+/**
+ * Lit un devis par son jeton de partage, avec la clé `service_role` du socle.
+ *
+ * Sert de témoin au parcours client : l'écran peut annoncer « accepté » sans
+ * que rien n'ait été écrit — c'est exactement le défaut que ce dépôt corrige
+ * partout ailleurs. On regarde donc la base, pas l'écran.
+ */
+async function lireDevisParJeton(jeton) {
+  const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+  const champs = "numero,statut,signature_client,accepte_le";
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/devis?share_token=eq.${encodeURIComponent(jeton)}&select=${champs}`,
+      { headers: { apikey: cle, Authorization: `Bearer ${cle}` } }
+    );
+    if (!res.ok) return null;
+    const [ligne] = await res.json();
+    if (!ligne) return null;
+    return {
+      numero: ligne.numero,
+      statut: ligne.statut,
+      signature: ligne.signature_client,
+      accepte_le: ligne.accepte_le,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   console.log(gras("\nVérification d'interface — mesures dans un navigateur réel"));
 
@@ -414,6 +445,11 @@ async function main() {
     echecs += await auditEtatsPdf(serveur.base);
     echecs += await auditPoids(browser, serveur.base);
     echecs += await parcoursDemo(browser, serveur.base);
+    // Le parcours du client final ÉCRIT en base : il n'a de sens que sur le
+    // socle local. Sur une base réelle, il signerait un vrai devis.
+    if (socleLocalConfigure(ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL)) {
+      echecs += await parcoursClient(browser, serveur.base, lireDevisParJeton);
+    }
     ecransAppCouverts = await mesurerEcransApp(browser, serveur.base, (n) => (echecs += n));
   } finally {
     await browser.close();
