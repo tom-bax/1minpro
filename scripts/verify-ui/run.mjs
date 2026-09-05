@@ -26,6 +26,7 @@ import { auditPoids } from "./audit-poids.mjs";
 import { auditEntetes } from "./audit-entetes.mjs";
 import { parcoursClient } from "./parcours-client.mjs";
 import { parcoursDocuments } from "./parcours-documents.mjs";
+import { parcoursFacturation } from "./parcours-facturation.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -364,6 +365,9 @@ async function mesurerEcransApp(browser, base, ajouterEchecs) {
   // l'accessibilité ne savent regarder QUE des écrans. Le PDF de facture, lui,
   // ne sortait pas du tout — et aucun de ces deux contrôles ne pouvait le voir.
   ajouterEchecs(await parcoursDocuments(browser, base, session, lireUneFacture));
+  ajouterEchecs(
+    await parcoursFacturation(browser, base, session, lireDevisFacturable, lireFacturesDuDevis)
+  );
   return true;
 }
 
@@ -453,6 +457,44 @@ async function lireUneFacture() {
   } catch {
     return null;
   }
+}
+
+/** Requête au socle avec la clé `service_role`. `null` = illisible, jamais « vide ». */
+async function lireSocle(chemin) {
+  const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const res = await fetch(`${url}/rest/v1/${chemin}`, {
+      headers: { apikey: cle, Authorization: `Bearer ${cle}` },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+/** Les factures d'un devis. `null` si la lecture échoue — pas un tableau vide. */
+async function lireFacturesDuDevis(devisId) {
+  return lireSocle(`factures?devis_id=eq.${devisId}&select=id,numero,type,total_ttc`);
+}
+
+/**
+ * Un devis accepté sur lequel une facture peut encore être émise.
+ *
+ * Choisi À L'EXÉCUTION plutôt que codé en dur : le parcours ÉCRIT une facture,
+ * donc le devis qui convenait au premier passage ne convient plus au second.
+ * Un identifiant figé aurait rendu le contrôle rouge dès la deuxième fois — et
+ * un contrôle rouge sans défaut finit par être ignoré.
+ */
+async function lireDevisFacturable() {
+  const devis = await lireSocle("devis?statut=eq.accepte&select=id,numero&order=numero");
+  if (!devis) return null;
+  for (const d of devis) {
+    const factures = await lireFacturesDuDevis(d.id);
+    if (factures && factures.length === 0) return d;
+  }
+  return null;
 }
 
 async function main() {
