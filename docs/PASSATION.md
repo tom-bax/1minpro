@@ -102,10 +102,11 @@ Production **morte** depuis plusieurs jours : le projet Supabase
 pages répondent 200** — les messages d'erreur sont si bien rédigés que la panne
 est invisible.
 
-**Demandes de Tom.** « continue en autonomie » (×4), puis en fin de session :
-un fichier de passation à tenir après chaque session.
+**Demandes de Tom.** « continue en autonomie » (×5), puis : un fichier de
+passation à tenir après chaque session, puis « fait la PR sur respondToDevis
+et continue en autonomie ».
 
-**Livré — 5 PR fusionnées et déployées (`e999ac0` → `ad15712`).**
+**Livré — 8 PR fusionnées et déployées (`e999ac0` → `bc44e30`).**
 
 | PR | Fait mesuré |
 |---|---|
@@ -114,6 +115,9 @@ un fichier de passation à tenir après chaque session.
 | [#130](https://github.com/PapySalace/1minpro/pull/130) | Les mentions légales sont-elles **imprimées** ? `texte-pdf.ts` lit le texte réellement dessiné dans le PDF ; test sur facture ET devis (SIRET, TVA, pénalités, décennale, médiateur). Le PDF client (`/api/public/devis/[token]/pdf`) entre aussi dans les mesures. |
 | [#131](https://github.com/PapySalace/1minpro/pull/131) | Le parcours de facturation **revient** (il avait été retiré parce qu'il gelait la suite). Cause trouvée : `router.push()` **puis** `router.refresh()` — `networkidle` n'aboutit jamais derrière. On attend l'URL d'arrivée. |
 | [#132](https://github.com/PapySalace/1minpro/pull/132) | `creerAvoir` était écrit, testé, complet — **et aucune interface ne l'appelait**. Une facture émise ne se supprime pas : l'artisan n'avait aucune issue. Bouton « Corriger » + `peutEtreCorrigee()` pure et testée. |
+| [#133](https://github.com/PapySalace/1minpro/pull/133) | Ce fichier. Gabarit + cinq règles pour qu'il ne pourrisse pas ; référencé en tête de `CLAUDE.md` et de `docs/README.md`. |
+| [#134](https://github.com/PapySalace/1minpro/pull/134) | `respondToDevis` **jetait** le résultat de la notification à l'artisan. Trois défauts superposés : `sendDevisDecisionEmail` ne lève pas (le `catch` ne servait à rien), `agent_runs` écrivait `success` avec `error_message` vide quoi qu'il arrive, et `.single()` confondait profil illisible et profil absent. Avant : `(null)`. Après : `notification artisan : service d'envoi non configuré`. |
+| [#135](https://github.com/PapySalace/1minpro/pull/135) | **Le geste qui allume le wedge** n'était exercé nulle part : ajouter un prix à son catalogue. Le parcours vérifie en base que le prix est repris à l'identique et que la prestation est active — puis nettoie derrière lui (0 ligne restante). Le bilan de la suite ne fait plus passer une panne de serveur pour vingt défauts. |
 
 **Le fil rouge de la session** — et ce qu'il faut retenir pour la suite :
 
@@ -130,15 +134,23 @@ Conséquence durable : `scripts/verify-ui/parcours-documents.mjs` produit
 facturation vérifie la **base**, pas l'écran.
 
 **Trouvé / non résolu.**
-- **`respondToDevis` jette le résultat de `sendDevisDecisionEmail`.** L'action
-  renvoie `{sent:false, error}` sans lever : le `catch` ne se déclenche jamais,
-  et `agent_runs` enregistre `success` quoi qu'il arrive. Un artisan jamais
-  prévenu que son client a accepté est **indiagnostiquable**. Les deux autres
-  appelants (partage, cron de relance) traitent les trois branches correctement.
-  Non corrigé faute de temps ; c'est une PR courte et nette.
+- **`email_pro` peut être vidé depuis le profil**, et l'artisan cesse alors de
+  recevoir toute notification. Le déclencheur SQL le pré-remplit à l'inscription,
+  donc le trou est étroit — et depuis #134 le cas est au moins **tracé**
+  (`sans_destinataire`). Se rabattre sur l'e-mail du compte est une **décision
+  produit** (quelle adresse est légitime ?), pas une correction de bug : à
+  trancher avec Tom.
 - **Le wedge lui-même n'est pas exercé de bout en bout.** `/app/devis/nouveau`
   appelle l'API Anthropic ; je n'ai pas dépensé le budget de Tom pour cela.
-  `/demo` est couvert (chemin sans clé). À trancher avec lui.
+  `/demo` est couvert (chemin sans clé), et depuis #135 la **saisie du catalogue**
+  l'est aussi — c'est-à-dire la condition qui déclenche le wedge, mais pas le
+  chiffrage lui-même. À trancher avec lui.
+- **L'import collé de la grille tarifaire** (`parsePrestations`) passe par l'IA :
+  même limite.
+- **Le serveur de vérification s'est arrêté deux fois en pleine mesure**, sans
+  cause trouvée et sans reproduction. Depuis #135 la suite le **dit** au lieu de
+  rendre vingt faux défauts. Si ça se reproduit souvent, chercher du côté de la
+  mémoire (Chrome + `next start` + Docker sur la même machine).
 - **`/_vercel/insights/script.js` 404 en local** — c'est normal, cet endpoint
   n'existe que servi par Vercel. Ne pas re-chercher.
 
@@ -153,6 +165,13 @@ facturation vérifie la **base**, pas l'écran.
 4. **Les heredocs Bash mangent les backslashes** — cassé une regex deux fois de
    plus aujourd'hui. Utiliser l'outil `Write` pour tout fichier contenant une
    regex. (Déjà dans `lessons.md`, et je suis quand même retombé dedans.)
+5. **Première injection de contrôle négatif refusée par le build** (code
+   inatteignable). Le compilateur avait raison. Pour simuler un défaut, écrire
+   une condition qu'il ne peut pas trancher (`if (x.length > 0) return …`),
+   pas un `if (true)`.
+6. **J'ai conclu deux fois trop vite sur un échec isolé** avant de comprendre
+   qu'il venait du serveur mort, pas du produit. D'où le diagnostic ajouté
+   en #135 : la suite le dit maintenant à ma place.
 
 **Bloqué chez Tom — rien d'autre ne compte tant que le premier point n'est pas fait.**
 1. **Recréer le projet Supabase de production.** Le produit est en ligne et
@@ -163,19 +182,42 @@ facturation vérifie la **base**, pas l'écran.
 4. Facturation GitHub Actions — la CI ne démarre plus depuis le 2026-07-28,
    d'où le merge sur vérification locale.
 
-**Reprendre par.** Si la prod est revenue : `npm run verify:prod` puis
-`npm run verify:deploy`, et refaire une facture pour de vrai. Sinon : la PR
-courte sur `respondToDevis` décrite plus haut.
+**Reprendre par.** Si la prod est revenue : `npm run verify:prod`, puis
+`npm run verify:deploy`, puis refaire une facture **pour de vrai** — c'est le
+seul geste que le socle local ne peut pas prouver.
+
+Sinon, par ordre de valeur :
+1. **Trancher avec Tom** le chiffrage de bout en bout (`/app/devis/nouveau`) :
+   c'est le wedge, et c'est le dernier grand geste non exercé. Il faut son
+   accord sur la dépense d'API.
+2. **`/app/demarrer` et l'inscription** ne sont mesurés qu'en mise en page ;
+   la connexion, elle, est exercée pour de vrai par `ouvrirSession`.
+3. Le **cron de relance** (`/api/cron/relances`) : sa logique est testée, son
+   déclenchement réel ne l'est pas.
 
 **État vérifié à la sortie** (codes de sortie relevés sans pipe) :
 
 ```
 statique = 0
-suite    = 0    81 fichiers, 760 assertions
+suite    = 0    82 fichiers, 768 assertions
 rls      = 0    11/11 tables protégées
 ui       = 0    socle neuf, pages publiques ET écrans authentifiés
-deploy   = 0    production à jour sur ad15712
+deploy   = 0    production à jour sur bc44e30
 prod     ✗      base de données morte — tâche de Tom
+```
+
+Arbre de travail propre, aucune branche en attente.
+
+**Ce que la suite couvre désormais, de bout en bout** — utile pour savoir ce
+qu'il reste à écrire :
+
+```
+le client ouvre un devis partagé → signe → sa décision est en base
+                                        → la notification à l'artisan est TRACÉE
+l'artisan facture le devis accepté     → FAC-…-0001 en base, montant repris
+        corrige par un avoir           → FAC-…-0002, l'originale passe « annulée »
+        pose un prix au catalogue      → écrit, repris à l'identique, actif
+les trois PDF (devis, copie client, facture) sortent vraiment — octets vérifiés
 ```
 
 Arbre de travail propre, aucune branche en attente.
