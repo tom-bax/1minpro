@@ -474,6 +474,24 @@ async function lireSocle(chemin) {
   }
 }
 
+/**
+ * La trace laissée dans `agent_runs` par la décision du client.
+ *
+ * Sert à vérifier que le sort de la notification envoyée à l'artisan est
+ * ÉCRIT. Avant, `error_message` restait vide que le message soit parti ou non :
+ * un artisan jamais prévenu que son client venait d'accepter était
+ * indiagnostiquable — or c'est ce message qui déclenche la facturation.
+ */
+async function lireTraceDecision(jeton) {
+  const devis = await lireSocle(`devis?share_token=eq.${encodeURIComponent(jeton)}&select=id`);
+  const id = devis?.[0]?.id;
+  if (!id) return null;
+  const runs = await lireSocle(
+    `agent_runs?devis_id=eq.${id}&mode=like.client_*&select=mode,status,error_message&order=created_at.desc&limit=1`
+  );
+  return runs?.[0] ?? null;
+}
+
 /** Les factures d'un devis. `null` si la lecture échoue — pas un tableau vide. */
 async function lireFacturesDuDevis(devisId) {
   return lireSocle(`factures?devis_id=eq.${devisId}&select=id,numero,type,statut,total_ttc`);
@@ -518,7 +536,15 @@ async function main() {
     // Le parcours du client final ÉCRIT en base : il n'a de sens que sur le
     // socle local. Sur une base réelle, il signerait un vrai devis.
     if (socleLocalConfigure(ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL)) {
-      echecs += await parcoursClient(browser, serveur.base, lireDevisParJeton);
+      // `envoiConfigure` : ce que voit le SERVEUR mesuré, pas le shell. Sans
+      // clé Resend, l'artisan n'est pas prévenu — et la trace doit le dire.
+      echecs += await parcoursClient(
+        browser,
+        serveur.base,
+        lireDevisParJeton,
+        lireTraceDecision,
+        Boolean(ENV_VERIF.RESEND_API_KEY)
+      );
     }
     ecransAppCouverts = await mesurerEcransApp(browser, serveur.base, (n) => (echecs += n));
   } finally {

@@ -8,6 +8,7 @@ import { STATUT } from "@/lib/devis/statuts";
 import { reportLoadError } from "@/lib/list-state";
 import { getSiteOrigin } from "@/lib/url";
 import { sendDevisDecisionEmail } from "@/lib/email";
+import { decrireNotification, type ResultatEnvoi } from "@/lib/devis/notification-artisan";
 import type { DevisContenu } from "@/types/devis";
 
 const RespondSchema = z.object({
@@ -107,20 +108,37 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
     };
   }
 
-  // Notifie l'artisan (best-effort)
+  // ── Notifie l'artisan ───────────────────────────────────────────────────
+  //
+  // Reste « au mieux » : la décision du client EST enregistrée, et il ne doit
+  // pas voir d'erreur parce que l'e-mail de l'artisan n'est pas parti.
+  //
+  // Mais le résultat de l'envoi était JETÉ. `sendDevisDecisionEmail` renvoie
+  // `{ sent: false, error }` sans lever : le `catch` ne se déclenchait jamais
+  // pour une erreur du fournisseur, et l'échec ne laissait aucune trace, nulle
+  // part. Un artisan jamais prévenu que son client vient d'accepter était donc
+  // indiagnostiquable — or c'est ce message qui déclenche la facturation.
+  let profilLu = false;
+  let destinataire: string | null = null;
+  let envoi: ResultatEnvoi | null = null;
   try {
-    const { data: profile } = await admin
+    // `maybeSingle()` : `single()` lève quand il n'y a AUCUNE ligne, ce qui
+    // faisait passer un profil absent pour une panne. On sépare les deux.
+    const { data: profile, error: profilErr } = await admin
       .from("profiles")
       .select("email_pro, raison_sociale")
       .eq("id", devis.artisan_id)
-      .single();
+      .maybeSingle();
+
+    profilLu = !profilErr;
+    destinataire = profile?.email_pro ?? null;
 
     const contenu = devis.contenu as unknown as DevisContenu;
-    if (profile?.email_pro) {
+    if (destinataire) {
       const origin = await getSiteOrigin();
-      await sendDevisDecisionEmail({
-        to: profile.email_pro,
-        artisanNom: profile.raison_sociale ?? "Artisan",
+      envoi = await sendDevisDecisionEmail({
+        to: destinataire,
+        artisanNom: profile?.raison_sociale ?? "Artisan",
         clientNom: decision.signature ?? "Le client",
         numero: devis.numero,
         totalTtc: contenu.total_ttc,
@@ -129,10 +147,21 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
       });
     }
   } catch (err) {
-    console.warn("[respondToDevis] notification artisan échouée:", err);
+    // Il reste des façons de lever : origine du site illisible, panne réseau.
+    profilLu = true;
+    envoi = { sent: false, error: err instanceof Error ? err.message : String(err) };
   }
 
-  // Log
+  const notification = decrireNotification({ profilLu, destinataire, envoi });
+  if (notification.trace) console.warn(`[respondToDevis] ${notification.trace}`);
+
+  // ── Trace ───────────────────────────────────────────────────────────────
+  //
+  // `status` décrit la DÉCISION DU CLIENT, qui a bien abouti — la marquer
+  // « skipped » parce qu'un e-mail n'est pas parti ferait croire que le client
+  // n'a pas répondu, ce qui est bien pire que le défaut qu'on corrige.
+  // Le sort de la notification va donc dans `error_message`, et `null` quand
+  // elle est partie : une trace posée sur un succès rend les vraies illisibles.
   await admin
     .from("agent_runs")
     .insert({
@@ -140,6 +169,7 @@ export async function respondToDevis(rawInput: RespondInput): Promise<RespondRes
       devis_id: devis.id,
       mode: action === "accept" ? "client_accept" : "client_refuse",
       status: "success",
+      error_message: notification.trace,
     })
     .then(() => {}, () => {});
 
