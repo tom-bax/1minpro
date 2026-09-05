@@ -65,12 +65,6 @@ export async function resetDemoLimit(): Promise<{ ok: true }> {
   return { ok: true };
 }
 
-/** Compteur courant (pour afficher « il te reste X devis » sans en consommer). */
-export async function getDemoUsage(): Promise<{ used: number; remaining: number; limit: number }> {
-  const used = await readCount();
-  return { used, remaining: Math.max(0, DEMO_DEVIS_LIMIT - used), limit: DEMO_DEVIS_LIMIT };
-}
-
 export interface DemoImagePayload {
   base64: string;
   mediaType: string;
