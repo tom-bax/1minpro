@@ -94,6 +94,51 @@ export async function parcoursFacturation(browser, base, session, lireDevisFactu
       throw new Error(`facture écrite avec un total TTC de ${nouvelle.total_ttc}`);
     }
     ok(`montant repris du devis — ${Number(nouvelle.total_ttc).toFixed(2)} € TTC`);
+
+    // ── Corriger la facture par un avoir ────────────────────────────────────
+    //
+    // La suite naturelle du geste : une facture émise ne se supprime pas et ne
+    // se modifie pas ; la seule correction admise est un avoir. `creerAvoir`
+    // était écrit, testé et complet — mais AUCUNE interface ne l'appelait.
+    // L'artisan qui s'était trompé de montant n'avait aucune issue.
+    const corriger = page.getByRole("button", { name: /corriger/i }).first();
+    await corriger.waitFor({ state: "visible", timeout: 20_000 });
+    await corriger.click();
+    ok("« Corriger » est proposé sur la facture émise");
+
+    const dialogueAvoir = page.getByRole("dialog");
+    await dialogueAvoir.waitFor({ state: "visible", timeout: 20_000 });
+    await dialogueAvoir.locator("#motif").fill("Erreur de quantité — vérification automatique");
+    await dialogueAvoir.locator('button[type="submit"]').click();
+
+    // L'avoir ne change pas d'URL : on attend que la BASE l'ait enregistré.
+    // Attendre un élément d'écran ferait dépendre le contrôle du rendu, alors
+    // que ce qui compte est l'écriture comptable.
+    const fin = Date.now() + 45_000;
+    let avecAvoir = null;
+    while (Date.now() < fin) {
+      const lu = await lireFactures(devis.id);
+      if (lu && lu.some((f) => f.type === "avoir")) {
+        avecAvoir = lu;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    if (!avecAvoir) throw new Error("aucun avoir enregistré après la correction");
+
+    const avoir = avecAvoir.find((f) => f.type === "avoir");
+    if (!avoir.numero) throw new Error("avoir écrit SANS numéro de séquence légale");
+    ok(`l'avoir est ENREGISTRÉ — ${avoir.numero}`);
+
+    // Le point qui compte vraiment : sans ce changement de statut, l'avoir
+    // existe MAIS la facture annulée figure toujours comme due au registre.
+    const origine = avecAvoir.find((f) => f.id === nouvelle.id);
+    if (origine?.statut !== "annulee") {
+      throw new Error(
+        `la facture d'origine est restée « ${origine?.statut} » : le registre la montre encore due`
+      );
+    }
+    ok(`la facture ${nouvelle.numero} est passée « annulée »`);
   } catch (e) {
     echecs++;
     ko(`facturation impossible : ${e.message.split("\n")[0]}`);
@@ -109,6 +154,8 @@ export async function parcoursFacturation(browser, base, session, lireDevisFactu
     await ctx.close();
   }
 
-  if (echecs === 0) info("l'artisan peut facturer depuis son chantier, et la facture existe vraiment");
+  if (echecs === 0) {
+    info("l'artisan peut facturer depuis son chantier, et corriger sa facture par un avoir");
+  }
   return echecs;
 }

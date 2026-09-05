@@ -3,8 +3,25 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import { FacturePDF } from "./FacturePDF";
 import { DevisPDF } from "./DevisPDF";
-import { buildMentionsLegales, MENTION_PENALITES } from "@/lib/facturation/mentions";
+import {
+  buildMentionsLegales,
+  MENTION_PENALITES,
+} from "@/lib/facturation/mentions";
 import { extraireTexte, normaliser, contientTexte } from "./texte-pdf";
+
+/**
+ * Rend un composant PDF en tampon d octets.
+ *
+ * Le cast porte sur l ELEMENT, pas sur les props : `renderToBuffer` attend un
+ * `ReactElement<DocumentProps>` et refuse tout composant applicatif. Les routes
+ * PDF font exactement le meme cast au meme endroit. Un `as never` pose sur les
+ * props ne corrige rien — il deplace l erreur sans la lever, et `tsc` la
+ * signale toujours.
+ */
+async function rendre(composant: unknown, props: unknown): Promise<Buffer> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return renderToBuffer(createElement(composant as any, props as any) as any);
+}
 
 /**
  * Les mentions obligatoires sont-elles IMPRIMÉES, et pas seulement calculées ?
@@ -65,21 +82,19 @@ describe("mentions obligatoires imprimées dans la facture", () => {
       mediateurUrl: "https://cm2c.net",
       delaiPaiementJours: 30,
     });
-    pdf = await renderToBuffer(
-      createElement(FacturePDF, {
-        facture: {
-          numero: "FAC-2026-001",
-          type: "solde",
-          contenu: CONTENU,
-          emise_le: "2026-09-05",
-          net_a_payer_ttc: 935,
-          reference_devis: "DEV-2026-001",
-        },
-        artisan: ARTISAN,
-        client: { nom: "Madame Dupont", adresse: "3 allée des Flamboyants" },
-        mentions,
-      } as never)
-    );
+    pdf = await rendre(FacturePDF, {
+      facture: {
+        numero: "FAC-2026-001",
+        type: "solde",
+        contenu: CONTENU,
+        emise_le: "2026-09-05",
+        net_a_payer_ttc: 935,
+        reference_devis: "DEV-2026-001",
+      },
+      artisan: ARTISAN,
+      client: { nom: "Madame Dupont", adresse: "3 allée des Flamboyants" },
+      mentions,
+    });
   });
 
   // Anti-vacuité : si l'extraction rendait une chaîne vide, TOUS les `expect`
@@ -100,8 +115,13 @@ describe("mentions obligatoires imprimées dans la facture", () => {
     // Nommées une à une : si `buildMentionsLegales` cessait un jour d'en
     // produire une, le test précédent resterait vert en ne vérifiant plus rien.
     expect(contientTexte(pdf, ARTISAN.siret), "SIRET").toBe(true);
-    expect(contientTexte(pdf, ARTISAN.tva_intra), "TVA intracommunautaire").toBe(true);
-    expect(contientTexte(pdf, MENTION_PENALITES), "pénalités de retard").toBe(true);
+    expect(
+      contientTexte(pdf, ARTISAN.tva_intra),
+      "TVA intracommunautaire",
+    ).toBe(true);
+    expect(contientTexte(pdf, MENTION_PENALITES), "pénalités de retard").toBe(
+      true,
+    );
   });
 
   it("imprime le numéro, le client et le net à payer", () => {
@@ -117,22 +137,20 @@ describe("mentions obligatoires imprimées dans le devis", () => {
   let pdf: Buffer;
 
   beforeAll(async () => {
-    pdf = await renderToBuffer(
-      createElement(DevisPDF, {
-        devis: {
-          numero: "DEV-2026-001",
-          contenu: CONTENU,
-          created_at: "2026-09-05T08:00:00.000Z",
-        },
-        artisan: {
-          ...ARTISAN,
-          assurance_decennale: { assureur: "AXA", numero_contrat: "123456" },
-          mediateur_nom: "CM2C",
-          mediateur_url: "https://cm2c.net",
-        },
-        client: { nom: "Madame Dupont", adresse: "3 allée des Flamboyants" },
-      } as never)
-    );
+    pdf = await rendre(DevisPDF, {
+      devis: {
+        numero: "DEV-2026-001",
+        contenu: CONTENU,
+        created_at: "2026-09-05T08:00:00.000Z",
+      },
+      artisan: {
+        ...ARTISAN,
+        assurance_decennale: { assureur: "AXA", numero_contrat: "123456" },
+        mediateur_nom: "CM2C",
+        mediateur_url: "https://cm2c.net",
+      },
+      client: { nom: "Madame Dupont", adresse: "3 allée des Flamboyants" },
+    });
   });
 
   it("le texte du PDF est réellement extractible", () => {
@@ -144,7 +162,9 @@ describe("mentions obligatoires imprimées dans le devis", () => {
     // bâtiment : identité, garantie décennale (art. 1792 Code civil), recours.
     expect(contientTexte(pdf, ARTISAN.siret), "SIRET").toBe(true);
     expect(contientTexte(pdf, "decennale"), "assurance décennale").toBe(true);
-    expect(contientTexte(pdf, "CM2C"), "médiateur de la consommation").toBe(true);
+    expect(contientTexte(pdf, "CM2C"), "médiateur de la consommation").toBe(
+      true,
+    );
   });
 
   it("imprime le total TTC", () => {
