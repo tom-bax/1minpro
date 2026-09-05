@@ -73,12 +73,22 @@ export async function ouvrirSession(browser, base) {
       .locator("body")
       .innerText()
       .catch(() => "");
+    // Deux causes très différentes, et le remède ne peut pas être le même.
+    // Renvoyer vers le socle quand c'est le SERVEUR qui est tombé fait
+    // réinitialiser une base parfaitement saine, et chercher longtemps du
+    // mauvais côté — au prix d'un build par tentative.
+    const serveurMort = /ERR_CONNECTION_REFUSED|ECONNREFUSED|ERR_EMPTY_RESPONSE/i.test(
+      `${e.message} ${visible}`
+    );
+    const remede = serveurMort
+      ? "      Le serveur de vérification ne répond plus (arrêté, ou jamais démarré)."
+      : "      Le socle local est-il posé ? -> node scripts/db-local.mjs --reinitialiser";
     throw new Error(
       `connexion impossible (${e.message.split("\n")[0]})\n` +
         `      URL atteinte : ${url}\n` +
         `      Écran : ${visible.replace(/\s+/g, " ").slice(0, 200)}\n` +
         (erreursConsole.length ? `      Console : ${erreursConsole[0].slice(0, 200)}\n` : "") +
-        "      Le socle local est-il posé ? -> node scripts/db-local.mjs --reinitialiser"
+        remede
     );
   } finally {
     await page.close();
