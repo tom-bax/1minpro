@@ -26,6 +26,42 @@ mesurer plutôt que de mesurer à côté.
 
 Pour arrêter : `npx supabase stop`. Pour tout effacer : `npx supabase stop --no-backup`.
 
+## Exécuter le cron de relance pour de vrai
+
+Cette tâche planifiée écrit **aux clients de l'artisan**. Elle n'avait jamais
+été exécutée : ses correctifs (tri par ancienneté, compte exact, budget de
+temps, lectures groupées) n'existaient que sur le papier. Le socle local permet
+de la lancer sans qu'aucun email ne parte — sans `RESEND_API_KEY`, l'envoi est
+simulé et le compteur de relances n'est **pas** incrémenté.
+
+```bash
+export $(node scripts/db-local.mjs --identifiants | grep SUPABASE)
+export NEXT_DIST_DIR=.next-verify CRON_SECRET=secret-de-test-local
+npx next start --port 4312 &
+curl -H "Authorization: Bearer secret-de-test-local"   http://localhost:4312/api/cron/relances
+```
+
+Attendu avec le jeu d'essai (3 devis envoyés il y a plus de 4 jours) :
+
+```json
+{"enAttente":3,"scanned":3,"horsFenetre":0,"candidates":3,
+ "relaunched":0,"skipped":3,"restants":0,"errors":[]}
+```
+
+Trois choses valent d'être vérifiées à cette occasion, et l'ont été le
+2026-09-05 :
+
+- **sans en-tête `Authorization`, la route répond 401.** C'est un endpoint
+  sortant : le skip gracieux des services optionnels ne s'y applique pas ;
+- **aucune écriture** n'a lieu quand l'email ne part pas — `relances_count`
+  reste à 0. Un compteur incrémenté sur un envoi simulé ferait perdre des
+  relances en silence ;
+- **deux passages consécutifs rendent le même résultat.** Le cron est stable.
+
+Penser à arrêter le serveur ensuite : sur Windows, `taskkill /PID <pid> /T /F`
+en trouvant le PID par `netstat -ano | findstr :4312`. Un `next start` qui
+survit squatte le port et sert un build périmé à l'exécution suivante.
+
 ## Ports — bloc 546xx, volontairement décalé
 
 | service | port |
