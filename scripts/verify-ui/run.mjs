@@ -28,6 +28,7 @@ import { parcoursClient } from "./parcours-client.mjs";
 import { parcoursDocuments } from "./parcours-documents.mjs";
 import { parcoursFacturation } from "./parcours-facturation.mjs";
 import { parcoursCatalogue } from "./parcours-catalogue.mjs";
+import { parcoursInscription } from "./parcours-inscription.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -496,6 +497,39 @@ async function lireTraceDecision(jeton) {
   return runs?.[0] ?? null;
 }
 
+/** Le profil d'un artisan, par l'adresse de son compte. `null` si absent. */
+async function lireProfilParCourriel(courriel) {
+  const lignes = await lireSocle(
+    `profiles?email_pro=eq.${encodeURIComponent(courriel)}&select=id,email_pro`
+  );
+  return lignes?.[0] ?? null;
+}
+
+/**
+ * Retire le compte créé par le parcours d'inscription.
+ *
+ * On supprime l'utilisateur `auth`, pas la ligne `profiles` : celle-ci part en
+ * cascade (`references auth.users(id) on delete cascade`). Supprimer le profil
+ * seul laisserait un compte orphelin, et l'adresse resterait prise — le
+ * parcours ne pourrait plus se rejouer sur la même adresse.
+ */
+async function supprimerCompteParCourriel(courriel) {
+  const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+  const entetes = { apikey: cle, Authorization: `Bearer ${cle}` };
+  try {
+    const profil = await lireProfilParCourriel(courriel);
+    if (!profil) return true; // rien à nettoyer
+    const res = await fetch(`${url}/auth/v1/admin/users/${profil.id}`, {
+      method: "DELETE",
+      headers: entetes,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Retire la prestation écrite par le parcours. `false` si le nettoyage échoue. */
 async function supprimerPrestationParNom(nom) {
   const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
@@ -576,6 +610,14 @@ async function main() {
     if (socleLocalConfigure(ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL)) {
       // `envoiConfigure` : ce que voit le SERVEUR mesuré, pas le shell. Sans
       // clé Resend, l'artisan n'est pas prévenu — et la trace doit le dire.
+      // Ne demande aucune session : il en CRÉE une. Mais il écrit en base,
+      // donc il n a de sens que sur le socle local.
+      echecs += await parcoursInscription(
+        browser,
+        serveur.base,
+        lireProfilParCourriel,
+        supprimerCompteParCourriel
+      );
       echecs += await parcoursClient(
         browser,
         serveur.base,
