@@ -67,9 +67,16 @@ export async function parcoursDocuments(browser, base, session, lireUneFacture) 
   const facture = await lireUneFacture();
   const cibles = [
     {
-      quoi: "PDF de devis",
+      quoi: "PDF de devis (artisan)",
       // Devis déterministe du socle, au statut « accepté » (seed i = 2).
       chemin: "/api/pdf/33333333-3333-4333-8333-000000000002",
+    },
+    {
+      // Le MÊME devis, vu par le client de l'artisan. C'est le document qui
+      // sort de l'entreprise : celui qu'on ne peut pas se permettre de rater.
+      // Jeton du seed i = 2 ; on évite `-1`, que le parcours client consomme.
+      quoi: "PDF de devis partagé (client)",
+      chemin: "/api/public/devis/jeton-de-verification-2/pdf",
     },
   ];
   if (facture) {
@@ -107,6 +114,8 @@ export async function parcoursDocuments(browser, base, session, lireUneFacture) 
     await ctx.close();
   }
 
-  if (echecs === 0) info("l'artisan peut imprimer son devis et sa facture");
+  if (echecs === 0) {
+    info("devis, copie client et facture : les trois documents sortent réellement");
+  }
   return echecs;
 }
