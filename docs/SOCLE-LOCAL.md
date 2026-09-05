@@ -8,7 +8,7 @@
 
 ```bash
 npx supabase start                          # démarre Postgres + Auth + PostgREST (Docker)
-node scripts/db-local.mjs --reinitialiser   # schema.sql + 001→008 + jeu d'essai
+node scripts/db-local.mjs --reinitialiser   # migrations 000→008 + jeu d'essai
 npm run verify:ui:app                       # mesure les écrans /app/** avec une vraie session
 ```
 
@@ -43,7 +43,7 @@ le stack d'un autre projet** en croyant arrêter le sien.
 
 | commande | ce qu'elle prouve |
 |---|---|
-| `--reinitialiser` | `schema.sql` puis les 8 migrations s'appliquent **dans l'ordre de production** sur une base neuve, et le jeu d'essai se pose |
+| `--reinitialiser` | les 9 migrations (`000` → `008`) s'appliquent **dans l'ordre de production** sur une base neuve, et le jeu d'essai se pose |
 | `--volume` | porte la liste à **1 262 devis** — le seul régime où le défaut de plafond était visible |
 | `--rejouer` | rejoue les 8 migrations et compare **l'empreinte des policies avant/après** : l'idempotence est mesurée, pas commentée |
 | `--auditer-rls` | lit `pg_policies` sur la **vraie base** — ce que Postgres applique, pas ce que le dépôt écrit |

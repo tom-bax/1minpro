@@ -23,7 +23,7 @@ Deux conséquences à ne jamais perdre de vue :
 
 ## Le défaut corrigé par la migration 008
 
-`schema.sql`, puis `002_sharing_acceptance.sql`, portaient :
+`schema.sql` (aujourd'hui `migrations/000_schema_initial.sql`), puis `002_sharing_acceptance.sql`, portaient :
 
 ```sql
 create policy "devis public read by token" on public.devis for select
@@ -53,7 +53,7 @@ les quatre lectures publiques par token passent par `service_role`.
 node scripts/verify-rls.mjs --tableau
 ```
 
-Rejoue `schema.sql` puis les migrations **dans l'ordre**, calcule l'état
+Rejoue les migrations `000` → `008` **dans l'ordre**, calcule l'état
 **final** des policies et échoue si une seule ouvre des lignes sans rattacher la
 ligne à l'appelant (`auth.uid()`, `auth.jwt()`). Sort en `1` au moindre défaut.
 
@@ -90,7 +90,7 @@ C'est ainsi que la 008 a été éprouvée **avant** d'être proposée en product
 ### 2. La base de production — la seule qui compte vraiment
 
 ```bash
-node scripts/verify-rls-prod.mjs
+npm run verify:prod
 ```
 
 Il ne demande **aucun secret** : seulement `NEXT_PUBLIC_SUPABASE_URL` et

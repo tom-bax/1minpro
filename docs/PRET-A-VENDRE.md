@@ -3,11 +3,64 @@
 État du **code** : prêt. Ce document liste **uniquement** ce qui ne peut pas être
 fait sans tes accès (secrets, DNS, décisions commerciales).
 
-Ordre recommandé : **1 → 2 → 3**. Les points 4-5 sont du confort.
+---
+
+## 0. 🔴 LA BASE DE DONNÉES N'EXISTE PLUS — rien d'autre ne compte
+
+Le projet Supabase servi par la production, `irzihylsnarurafaqrwx.supabase.co`,
+**ne résout plus** : NXDOMAIN sur trois résolveurs indépendants. Constaté le
+2026-08-25, toujours vrai le 2026-09-05.
+
+Conséquence : **ni connexion, ni devis, ni catalogue, ni PDF.** Le produit est
+inutilisable, et aucun point ci-dessous n'a de sens tant que ce n'est pas réglé —
+poser des clés Stripe sur une application sans base ne sert à rien.
+
+**Rien ne le signalait** : le site répond 200 partout, le dernier déploiement est
+`READY`, les erreurs runtime sont à zéro. C'est le soin apporté aux messages
+d'erreur qui rend la panne invisible — une base morte produit des pages polies.
+Un produit qui s'excuse a l'air en meilleur état qu'un produit qui plante.
+
+Vérifier en une commande, à tout moment :
+
+```bash
+npm run verify:prod
+```
+
+### La remise en service
+
+```bash
+# 1. Créer un projet sur supabase.com, puis :
+npx supabase link --project-ref <ref-du-nouveau-projet>
+npx supabase db push        # applique 000 → 008 dans l'ordre
+```
+
+`db push` applique **tout** le schéma : depuis le 2026-09-05, le fichier
+`schema.sql` est devenu `migrations/000_schema_initial.sql`. Avant ce
+changement il vivait à côté des migrations et `db push` ne l'appliquait jamais —
+sur un projet neuf, 001 partait sur une base sans tables et échouait en cascade.
+Le piège n'attendait qu'une remise en service pour se manifester.
+
+```bash
+# 2. Vercel → Settings → Environment Variables (tous les environnements) :
+#    NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+# 3. Redéployer, puis :
+npm run verify:prod         # base joignable ? fuite RLS fermée ?
+```
+
+`verify:prod` répond aux deux questions d'un coup, et ne conclut jamais
+« fermé » d'un silence : tant que la base ne répond pas, la fuite est
+**invérifiable**, pas « probablement close ».
+
+> La migration `008` ferme la faille de lecture publique des devis. Elle fait
+> partie de `db push` : il n'y a plus rien à coller à la main.
 
 ---
 
-## 0. 🔴 Fermer la lecture publique des devis — migration 008
+Ordre recommandé ensuite : **1 → 2 → 3**. Les points 4-5 sont du confort.
+
+---
+
+## 0 bis. Une fois la base en service : vérifier l'étanchéité
 
 **À faire avant d'ouvrir les ventes, et c'est la plus rapide : 3 minutes.**
 
@@ -18,27 +71,28 @@ lire les devis partagés de **tous** les artisans : nom et coordonnées du clien
 final, adresse du chantier, montants, signature. Et les policies se cumulant par
 OU, chaque artisan authentifié le pouvait aussi sur les devis des autres.
 
-Le correctif est dans le dépôt (`supabase/migrations/008_rls_partage_public.sql`)
-mais **le dépôt ne sait pas ce que la base exécute**. À appliquer dans le SQL
-Editor de Supabase, puis vérifier avec les deux requêtes de
-**`docs/SECURITE-RLS.md`** — attendu : aucune ligne, pour les deux.
+Le correctif (`supabase/migrations/008_rls_partage_public.sql`) part avec
+`supabase db push` : il n'y a plus rien à coller à la main. Mais **le dépôt ne
+sait pas ce que la base exécute** — d'où la vérification ci-dessous.
 
 La migration est idempotente et **lève une exception** si la policy survit :
 elle ne peut pas mentir sur son résultat. Elle a été **réellement exécutée** sur
 un Postgres (socle local) avant de t'être proposée, et rejouée pour vérifier
 qu'un second passage ne change rien.
 
-Une fois `.env.local` renseigné avec l'URL et la clé **anon** du projet (deux
-valeurs publiques), une commande rend le verdict à ta place :
+Une commande rend le verdict, **sans rien configurer** :
 
 ```bash
-node scripts/verify-rls-prod.mjs
+npm run verify:prod
 ```
 
-Attendu : `production etanche`. Elle refuse de conclure si l'environnement est
-absent, si l'hôte est injoignable, ou s'il pointe vers un socle local — parce
-qu'un « rien ne sort » obtenu d'une adresse morte ressemble trait pour trait à
-une base parfaitement étanche.
+Elle lit l'URL et la clé `anon` dans le **bundle servi en production** — deux
+valeurs publiques par conception, déjà envoyées à chaque visiteur — et sonde les
+neuf tables sensibles. Attendu : `étanchéité — 9 tables sensibles, aucune
+lisible`.
+
+Elle refuse de conclure si la base ne répond pas : un « rien ne sort » obtenu
+d'une adresse morte ressemble trait pour trait à une base parfaitement étanche.
 
 Aucun accès légitime n'en dépendait : les quatre lectures publiques par lien
 passent par le client `service_role`, qui compare le token pour de vrai.

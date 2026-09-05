@@ -47,7 +47,8 @@ Toute la doc de référence est dans **[`docs/`](./docs/README.md)** :
 ## Configurer Supabase
 
 1. Crée un projet sur [supabase.com](https://supabase.com)
-2. Va dans **SQL Editor** et colle le contenu de [`supabase/schema.sql`](./supabase/schema.sql)
+2. Applique le schéma : `npx supabase link --project-ref <ref>` puis `npx supabase db push`
+   (les migrations `000` → `008` partent dans l'ordre — plus rien à coller à la main)
 3. Active les providers d'auth : **Email (magic link)** et **Google OAuth**
 4. Configure les **Redirect URLs** dans Auth > URL Configuration :
    - `http://localhost:3000/api/auth/callback` (développement)

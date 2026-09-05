@@ -43,8 +43,7 @@ src/
     env.ts · email.ts · ratelimit.ts · url.ts · utils.ts
   types/              ← types + schémas Zod UNIQUEMENT (jamais de logique)
 supabase/
-  migrations/         ← migrations SQL numérotées
-  schema.sql
+  migrations/         ← TOUT le schéma, numéroté 000 → 008 (rien hors de ce dossier)
 ```
 
 ## ⚡ Commandes
@@ -137,6 +136,7 @@ ils ont chacun trouvé des cas qu'une relecture avait manqués.
 | `lib/supabase/rls-audit.test.ts` | Une policy RLS dont le prédicat ne rattache la ligne à aucun appelant |
 | `lib/listes-plafond.test.ts` | Un total affiché dérivé de `.length` d'une lecture plafonnée, ou une lecture de liste sans fenêtre explicite |
 | `lib/billing/checkout-garde.test.ts` | Un paiement ouvert sans avoir confronté le tarif réel au prix affiché |
+| `lib/supabase/migrations-completes.test.ts` | Un fichier SQL de schéma hors `migrations/`, une migration non rejouable, un trou de numérotation |
 
 ### RLS — un prédicat qui ne nomme pas l'appelant ne protège personne
 

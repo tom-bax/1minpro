@@ -2,7 +2,7 @@
 /**
  * Socle Supabase LOCAL — applique le SQL du dépôt dans l'ordre de production.
  *
- *   node scripts/db-local.mjs --reinitialiser   schema.sql + 001→008 + jeu d'essai
+ *   node scripts/db-local.mjs --reinitialiser   migrations 000→008 + jeu d'essai
  *   node scripts/db-local.mjs --volume          porte la liste au-dela de 1000 lignes
  *   node scripts/db-local.mjs --rejouer         rejoue les migrations (idempotence)
  *   node scripts/db-local.mjs --auditer-rls     lit pg_policies sur la VRAIE base
@@ -93,9 +93,6 @@ function appliquerSocle() {
   psql("drop schema if exists public cascade; create schema public;");
   psql(DROITS_SUPABASE);
   console.log(`  ${vert("OK")} schema public remis a neuf, droits Supabase restaures`);
-
-  psql(readFileSync(join(SUPA, "schema.sql"), "utf8"));
-  console.log(`  ${vert("OK")} schema.sql`);
 
   for (const m of migrationsOrdonnees()) {
     psql(readFileSync(join(SUPA, "migrations", m), "utf8"));
