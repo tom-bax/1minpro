@@ -50,6 +50,7 @@ export function ProfilForm({ initial }: Props) {
   );
 
   // Médiateur
+  const [tvaIntra, setTvaIntra] = useState(initial.tva_intra ?? "");
   const [mediateurNom, setMediateurNom] = useState(initial.mediateur_nom ?? "");
   const [mediateurUrl, setMediateurUrl] = useState(initial.mediateur_url ?? "");
 
@@ -81,6 +82,7 @@ export function ProfilForm({ initial }: Props) {
         ? { assureur: assureur || undefined, numero_contrat: numeroContrat || undefined, validite: validiteAssurance || undefined }
         : undefined,
       certifications: Array.from(certifs).map((type) => ({ type })),
+      tva_intra: tvaIntra || undefined,
       mediateur_nom: mediateurNom || undefined,
       mediateur_url: mediateurUrl || undefined,
     };
@@ -286,7 +288,26 @@ export function ProfilForm({ initial }: Props) {
         </div>
       </section>
 
-      {/* Section 5 — Médiateur */}
+      {/* Section 5 — TVA intracommunautaire */}
+      <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+        <h2 className="text-base font-semibold text-foreground">TVA intracommunautaire</h2>
+        <p className="text-xs text-muted-foreground">
+          Mention obligatoire sur tes factures si tu es assujetti à la TVA
+          (art. 242 nonies A du CGI). Laisse vide si tu es en franchise en base.
+        </p>
+        <div className="space-y-1.5 sm:max-w-xs">
+          <Label htmlFor="tva_intra">Numéro de TVA</Label>
+          <Input
+            id="tva_intra"
+            value={tvaIntra}
+            onChange={(e) => setTvaIntra(e.target.value)}
+            placeholder="FR12345678901"
+            maxLength={20}
+          />
+        </div>
+      </section>
+
+      {/* Section 6 — Médiateur */}
       <section className="rounded-xl border border-border bg-card p-6 space-y-4">
         <h2 className="text-base font-semibold text-foreground">Médiateur de la consommation</h2>
         <p className="text-xs text-muted-foreground">Mention légale obligatoire sur les devis (art. L.612-1 Code conso.).</p>

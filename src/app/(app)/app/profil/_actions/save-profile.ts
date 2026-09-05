@@ -35,6 +35,7 @@ const ProfileSchema = z.object({
   // Légal
   assurance_decennale: AssuranceSchema.optional(),
   certifications: z.array(CertificationSchema).optional(),
+  tva_intra: z.string().max(20).optional(),
   mediateur_nom: z.string().optional(),
   mediateur_url: z.string().url().optional().or(z.literal("")),
 });
@@ -71,6 +72,7 @@ export async function saveProfile(raw: unknown): Promise<{ error?: string }> {
       delai_paiement_jours: data.delai_paiement_jours ?? null,
       assurance_decennale: data.assurance_decennale ?? null,
       certifications: data.certifications ?? [],
+      tva_intra: data.tva_intra ?? null,
       mediateur_nom: data.mediateur_nom ?? null,
       mediateur_url: data.mediateur_url || null,
     })
