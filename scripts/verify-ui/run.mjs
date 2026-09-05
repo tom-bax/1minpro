@@ -25,6 +25,7 @@ import { auditEtatsPdf } from "./audit-etats-pdf.mjs";
 import { auditPoids } from "./audit-poids.mjs";
 import { auditEntetes } from "./audit-entetes.mjs";
 import { parcoursClient } from "./parcours-client.mjs";
+import { parcoursDocuments } from "./parcours-documents.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -359,6 +360,10 @@ async function mesurerEcransApp(browser, base, ajouterEchecs) {
       titre: "Accessibilité des écrans authentifiés (/app)",
     })
   );
+  // Mesuré APRÈS les écrans, et pour cause : la mise en page et
+  // l'accessibilité ne savent regarder QUE des écrans. Le PDF de facture, lui,
+  // ne sortait pas du tout — et aucun de ces deux contrôles ne pouvait le voir.
+  ajouterEchecs(await parcoursDocuments(browser, base, session, lireUneFacture));
   return true;
 }
 
@@ -422,6 +427,29 @@ async function lireDevisParJeton(jeton) {
       signature: ligne.signature_client,
       accepte_le: ligne.accepte_le,
     };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Rend UNE facture du socle, pour aller en demander le PDF.
+ *
+ * Le seed ne fixe pas d'identifiant de facture (contrairement aux devis) : on
+ * la découvre donc, plutôt que d'en inventer un. Renvoyer `null` en cas
+ * d'échec, et non lever, laisse l'appelant DIRE que le contrôle n'a pas eu
+ * lieu ; c'est toute la différence entre un contrôle sauté et un contrôle vert.
+ */
+async function lireUneFacture() {
+  const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const res = await fetch(`${url}/rest/v1/factures?select=id,numero&order=numero&limit=1`, {
+      headers: { apikey: cle, Authorization: `Bearer ${cle}` },
+    });
+    if (!res.ok) return null;
+    const [ligne] = await res.json();
+    return ligne ?? null;
   } catch {
     return null;
   }

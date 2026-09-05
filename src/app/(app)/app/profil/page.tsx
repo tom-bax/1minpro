@@ -7,7 +7,7 @@ export default async function ProfilPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("raison_sociale, siret, adresse_complete, telephone, email_pro, taux_horaire, marge_materiaux_pct, tva_default, acompte_pct, delai_paiement_jours, assurance_decennale, certifications, mediateur_nom, mediateur_url")
+    .select("raison_sociale, siret, adresse_complete, telephone, email_pro, taux_horaire, marge_materiaux_pct, tva_default, acompte_pct, delai_paiement_jours, assurance_decennale, certifications, mediateur_nom, mediateur_url, tva_intra")
     .eq("id", user.id)
     .single();
 
@@ -33,6 +33,7 @@ export default async function ProfilPage() {
           delai_paiement_jours: profile?.delai_paiement_jours ?? undefined,
           assurance_decennale: (profile?.assurance_decennale as { assureur?: string; numero_contrat?: string; validite?: string } | undefined) ?? undefined,
           certifications: (profile?.certifications as Array<{ type: string; numero?: string; organisme?: string }> | undefined) ?? [],
+          tva_intra: profile?.tva_intra ?? "",
           mediateur_nom: profile?.mediateur_nom ?? "",
           mediateur_url: profile?.mediateur_url ?? "",
         }}
