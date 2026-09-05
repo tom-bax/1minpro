@@ -5,6 +5,7 @@ Point d'entrée unique de la documentation du projet. La racine ne garde que
 
 | Document | Contenu |
 |---|---|
+| [PASSATION.md](PASSATION.md) | **🤝 À LIRE EN PREMIER** — journal de passation entre sessions : état réel, blocages, par quoi reprendre. Une entrée à y ajouter en fin de session |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Carte du code par domaines, **7 invariants à ne jamais casser**, structure `lib/` |
 | [ROADMAP.md](ROADMAP.md) | Ce qui est livré, en cours, et à venir (priorisé) |
 | [COMPETITION.md](COMPETITION.md) | **Analyse concurrentielle** (Obat, Tolteck, Costructor…), positionnement, wedge |
