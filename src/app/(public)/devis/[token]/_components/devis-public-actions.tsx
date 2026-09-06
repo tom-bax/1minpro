@@ -72,12 +72,17 @@ export function DevisPublicActions({ token }: Props) {
         Acceptez le devis en ligne (valeur d&apos;engagement « Bon pour accord ») ou refusez-le.
       </p>
 
+      {/* `green-700`, pas `green-600` : mesuré à 3,21:1 en blanc sur #00a63e,
+          sous le minimum de 4,5:1 (WCAG 1.4.3 AA). C'est le bouton par lequel
+          le client de l'artisan s'engage, lu au téléphone et souvent dehors —
+          l'endroit du produit où un texte pâle coûte le plus cher. Le vert
+          foncé rend 4,9:1 sans rien changer d'autre à la page. */}
       {!showSign ? (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
             onClick={() => setShowSign(true)}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-700"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800"
           >
             <CheckCircle2 className="h-4 w-4" />
             Accepter le devis
@@ -116,7 +121,7 @@ export function DevisPublicActions({ token }: Props) {
               type="button"
               onClick={accept}
               disabled={loading}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-700 disabled:opacity-50"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 disabled:opacity-50"
             >
               {phase === "accepting" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
               Confirmer &amp; signer
