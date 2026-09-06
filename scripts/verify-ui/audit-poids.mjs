@@ -114,5 +114,30 @@ export async function auditPoids(browser, base) {
   }
 
   if (echecs === 0) info("aucune page ne dépasse son budget de téléchargement");
+
+  // Ce qu'on N'A PAS pesé, et qui pèsera chez l'artisan.
+  //
+  // Sentry est chargé par `import()` dès qu'un DSN existe. Sans DSN — le cas en
+  // local — le SDK n'est même pas demandé.
+  //
+  // MESURÉ LE 2026-09-06, les deux côtés :
+  //
+  //     page        local (sans DSN)   production   budget
+  //     landing        193 ko            376 ko      225
+  //     démo           192 ko            375 ko      225
+  //     connexion      247 ko            448 ko      285
+  //
+  // Soit ~180 ko d'écart, dont 133 ko pour le seul chunk Sentry ; le reste
+  // vient de ce que Vercel ajoute. Cet audit annonçait donc « aucun
+  // dépassement » pendant que la landing servie dépassait de 67 %.
+  //
+  // Un vert obtenu sur une configuration que la production n'utilise pas n'est
+  // pas un vert — on le DIT, plutôt que de le laisser croire.
+  if (!process.env.NEXT_PUBLIC_SENTRY_DSN) {
+    info("mesuré SANS Sentry (NEXT_PUBLIC_SENTRY_DSN absent) — la production charge ~180 ko de plus");
+    console.log(
+      "      Peser la vraie prod :  node scripts/verify-ui/run.mjs --base https://1minpro.com"
+    );
+  }
   return echecs;
 }
