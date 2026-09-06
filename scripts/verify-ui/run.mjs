@@ -80,6 +80,14 @@ const PAGES_PUBLIQUES = [
 const PAGES_ETAT = [
   "/api/pdf/00000000-0000-0000-0000-000000000000",
   "/api/public/devis/jeton-inexistant/pdf",
+  // Le lien de devis PÉRIMÉ ou faux — « Devis introuvable ». C'est ce que lit
+  // le client de l'artisan quand il rouvre un vieux courriel : un vrai écran,
+  // vu par un vrai destinataire, à un moment où il n'insistera pas.
+  "/devis/jeton-inexistant",
+  // La page 404 du produit. Rendue par `not-found.tsx` sur n'importe quelle
+  // adresse inconnue — une faute de frappe dans un lien partagé suffit. Elle
+  // n'était mesurée par rien.
+  "/adresse-qui-n-existe-pas",
 ];
 
 const PAGES_MESUREES = [...PAGES_PUBLIQUES, ...PAGES_ETAT];
@@ -103,7 +111,16 @@ const PAGES_APP = [
   // au-dela inatteignables) ne se voit qu'au-dela du millier. Le jeu d'essai
   // en volume (`db-local --volume`) porte la liste a 1 262 devis.
   "/app/devis?page=2",
-  "/app/devis/33333333-3333-4333-8333-000000000002",
+  // La fiche de devis dans SES QUATRE STATUTS. Ils ne montrent pas la même
+  // chose : la barre d'actions gagne « Facturer » sur un devis accepté, la
+  // frise n'apparaît qu'une fois envoyé, et le chat disparaît dès que le devis
+  // est figé. Mesurer un seul statut laissait les trois autres hors de vue —
+  // or le bouton « Facturer » hors de l'écran (#127) n'existait QUE sur le
+  // statut accepté. Identifiants déterministes du jeu d'essai.
+  "/app/devis/33333333-3333-4333-8333-000000000004", // brouillon
+  "/app/devis/33333333-3333-4333-8333-000000000005", // envoyé
+  "/app/devis/33333333-3333-4333-8333-000000000002", // accepté
+  "/app/devis/33333333-3333-4333-8333-000000000003", // refusé
   "/app/devis/nouveau",
   "/app/factures",
   "/app/prestations",
@@ -802,7 +819,10 @@ async function main() {
       // Jeton du seed i = 5, au statut « envoyé » : c'est l'état le plus riche
       // (montant, boutons accepter/refuser, signature). Et il n'est pas celui
       // que le parcours client consomme, donc la mesure est rejouable.
-      const PARTAGE = ["/devis/jeton-de-verification-5"];
+      // Le lien EXPIRÉ vient avec : c'est un état que le client rencontre pour
+      // de vrai — il rouvre un vieux courriel — et l'écran doit lui donner une
+      // suite (« contactez votre artisan »), pas seulement un constat.
+      const PARTAGE = ["/devis/jeton-de-verification-5", "/devis/jeton-expire"];
       echecs += await auditMiseEnPage(browser, serveur.base, PARTAGE, VIEWPORTS_MOBILES, {
         titre: "Mise en page du devis partagé (ce que voit le client)",
       });

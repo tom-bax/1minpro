@@ -192,3 +192,17 @@ select
   'generation',
   now() - (row_number() over () || ' days')::interval
 from public.devis d where d.artisan_id = :'artisan';
+
+-- ── Un lien de partage EXPIRÉ ───────────────────────────────────────────────
+--
+-- « Lien expiré » est un état que le client de l'artisan rencontre pour de
+-- vrai : il rouvre un vieux courriel après la validité du devis. L'écran doit
+-- le lui dire ET lui donner une suite (« contactez votre artisan »).
+--
+-- Sans jeton périmé dans le jeu d'essai, cet écran n'était mesurable par rien.
+-- On périme le devis 9, qu'aucun autre contrôle n'utilise.
+update public.devis
+   set share_token = 'jeton-expire',
+       share_expires_at = now() - interval '1 day'
+ where artisan_id = :'artisan'
+   and numero = 'DEV-2026-009';
