@@ -98,8 +98,8 @@ npm run db:local          # réinitialise le socle Supabase local + jeu d'essai
 **État à l'arrivée.** Session de la veille close sur `806625b`, tout vert, prod
 toujours morte. Une seule question ouverte : le chiffrage IA, non exercé.
 
-**Demandes de Tom.** « quelle dépense est nécessaire ? », puis « prépare le
-parcours ».
+**Demandes de Tom.** « quelle dépense est nécessaire ? », « prépare le
+parcours », puis « fait tout ce qu'il faut faire ».
 
 **Ce que la question a révélé, et qui vaut plus que la réponse.** La clé
 `ANTHROPIC_API_KEY` de `.env.local` **est une valeur de remplacement** (11
@@ -130,7 +130,19 @@ vérifie qu'il ressort tel quel, à l'écran **puis en base**. Trois chemins
 build), drapeau avec clé bien formée mais invalide (le parcours s'exécute
 vraiment et rapporte l'échec).
 
-**Deux corrections nées de ce dernier essai** — et elles servent partout :
+**Puis, en autonomie — et une méthode qui a payé.**
+
+> **Mesurer ce qui ne l'était pas.** Chercher les pages, les états et les noms
+> qu'aucun contrôle ne regarde, puis les regarder. C'est ce qui a livré le seul
+> vrai défaut de la journée, du premier coup.
+
+| PR | Fait mesuré |
+|---|---|
+| [#142](https://github.com/PapySalace/1minpro/pull/142) | **Quatrième famille de noms** : les fonctions SQL appelées par `.rpc()`, paramètres compris. Un `p_artisan` renommé compile et casse au moment où l'artisan attribue un numéro de séquence légale. Balayage : aucune victime. |
+| [#143](https://github.com/PapySalace/1minpro/pull/143) | **Un vrai défaut.** `/devis/[token]` — la seule page qu'un inconnu voit jamais — échappait aux audits (elle demande un jeton réel). Mesurée pour la première fois : **contraste 3,21:1** en blanc sur `green-600`, sous le minimum de 4,5:1, sur le bouton **« Accepter le devis »**. Corrigé en `green-700` → 4,9:1. |
+| [#144](https://github.com/PapySalace/1minpro/pull/144) | Les **états** non mesurés : « Devis introuvable », la **404** du produit, et « **Lien expiré** » (le jeu d'essai ne contenait aucun jeton périmé — ajouté). Plus la fiche de devis dans ses **quatre statuts** : le défaut #127 n'existait que sur le statut accepté, un seul statut mesuré laissait trois angles morts de la même forme. Tout vert. |
+
+**Deux corrections nées de l'essai à clé invalide** — et elles servent partout :
 1. Le parcours n'attendait que le succès → `Timeout 120000ms exceeded`, muet sur
    la cause alors que l'artisan avait la réponse à l'écran. Il attend désormais
    l'aperçu **ou** le message d'erreur, et cite ce que le produit dit.
@@ -155,10 +167,10 @@ geste exerçable sans une décision de Tom.
 
 ```
 statique = 0
-suite    = 0    84 fichiers, 778 assertions
+suite    = 0    84 fichiers, 780 assertions
 rls      = 0    11/11 tables protégées
 ui       = 0    socle neuf, chemin gratuit
-deploy   = 0    production à jour sur 1ed16ae
+deploy   = 0    production à jour sur 4c13333
 prod     ✗      base de données morte — tâche de Tom
 ```
 
