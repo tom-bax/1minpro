@@ -93,6 +93,82 @@ npm run db:local          # réinitialise le socle Supabase local + jeu d'essai
 
 # Journal
 
+## 2026-09-06 — Le parcours du wedge, prêt et payé zéro
+
+**État à l'arrivée.** Session de la veille close sur `806625b`, tout vert, prod
+toujours morte. Une seule question ouverte : le chiffrage IA, non exercé.
+
+**Demandes de Tom.** « quelle dépense est nécessaire ? », puis « prépare le
+parcours ».
+
+**Ce que la question a révélé, et qui vaut plus que la réponse.** La clé
+`ANTHROPIC_API_KEY` de `.env.local` **est une valeur de remplacement** (11
+caractères, sans préfixe `sk-ant-`). Vérifiée sans jamais afficher sa valeur.
+Donc :
+- **rien n'a jamais été dépensé** — la démo repasse par son repli déterministe,
+  ce qui explique son total constant de « 182,00 € » d'une exécution à l'autre ;
+- le blocage n'était pas seulement l'accord de Tom : **aucune clé utilisable
+  n'existe sur cette machine.** La passation d'hier disait « je n'ai pas dépensé
+  ton budget », ce qui laissait croire à un choix. C'était une impossibilité.
+
+**Le chiffrage, en chiffres** (tarifs publics Sonnet $3 / $15 le million, à
+confirmer sur la console — je ne peux pas lire la facturation) :
+
+| | |
+|---|---|
+| une génération, sans photo | ≈ **0,045 $** (2 500 tokens en entrée, 2 500 en sortie) |
+| avec 3 photos | ≈ 0,06 $ |
+| écrire et valider le parcours | 20 à 40 générations → **1 à 2 $** |
+| puis, par exécution de la suite | 0,04 $ — d'où le drapeau, pour que ce soit **zéro** par défaut |
+
+**Livré — [#140](https://github.com/PapySalace/1minpro/pull/140), fusionnée et
+déployée (`1ed16ae`).** Le parcours du wedge, derrière `npm run verify:ui:ia`.
+Il pose au catalogue un prix inventé — **63,17 €**, impossible par hasard — et
+vérifie qu'il ressort tel quel, à l'écran **puis en base**. Trois chemins
+éprouvés sans dépenser un centime : sans drapeau (gratuit, et le bilan répète
+« chiffrage IA non mesuré »), drapeau sans clé (**refus en 4,6 s**, avant le
+build), drapeau avec clé bien formée mais invalide (le parcours s'exécute
+vraiment et rapporte l'échec).
+
+**Deux corrections nées de ce dernier essai** — et elles servent partout :
+1. Le parcours n'attendait que le succès → `Timeout 120000ms exceeded`, muet sur
+   la cause alors que l'artisan avait la réponse à l'écran. Il attend désormais
+   l'aperçu **ou** le message d'erreur, et cite ce que le produit dit.
+2. Ce message est volontairement sans jargon : la raison restait côté serveur, et
+   la suite **jetait sa sortie** (`stdio: "ignore"`). Une clé refusée et un quota
+   épuisé se lisaient pareil. Le serveur est écouté, ses dernières lignes
+   d'erreur affichées sous le bilan — d'où, à l'essai : `401 API key is invalid`.
+
+**Mes erreurs.** Aucune nouvelle, mais une **imprécision corrigée** : voir plus
+haut sur « je n'ai pas dépensé le budget ».
+
+**Bloqué chez Tom.** Inchangé, et dans cet ordre : recréer le projet Supabase de
+prod ; Stripe live ; Resend ; facturation GitHub Actions. **Nouveau** : poser une
+vraie `ANTHROPIC_API_KEY` dans `.env.local` (ignoré par git, vérifié) pour que
+`npm run verify:ui:ia` puisse tourner. Je ne touche pas aux clés.
+
+**Reprendre par.** Si la clé est posée : `npm run verify:ui:ia` — c'est la
+dernière promesse du produit qui n'a jamais été mesurée. Sinon, il n'y a plus de
+geste exerçable sans une décision de Tom.
+
+**État vérifié à la sortie** (codes de sortie relevés sans pipe) :
+
+```
+statique = 0
+suite    = 0    84 fichiers, 778 assertions
+rls      = 0    11/11 tables protégées
+ui       = 0    socle neuf, chemin gratuit
+deploy   = 0    production à jour sur 1ed16ae
+prod     ✗      base de données morte — tâche de Tom
+```
+
+**Piège d'environnement rencontré.** Après un redémarrage, Docker était éteint et
+un socle Supabase d'un **autre projet** tournait. `npx supabase start` rend une
+erreur `LegacyDockerLifecycleInspectError` alors que les conteneurs démarrent
+quand même : attendre la base plutôt que croire le code de sortie du CLI.
+
+---
+
 ## 2026-09-05 — La facture n'avait jamais pu être imprimée
 
 **État à l'arrivée.** Session précédente terminée sur #127 (« Facturer » hors de
