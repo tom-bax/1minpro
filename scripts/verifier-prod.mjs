@@ -53,14 +53,34 @@ async function urlSupabaseServie(site) {
   return null;
 }
 
-/** La clé `anon` est PUBLIQUE par conception : elle voyage dans ce même bundle. */
+/**
+ * Les deux formats de clé publique. Il faut LES DEUX.
+ *
+ * Supabase a migré : l'ancienne clé `anon` est un JWT (`eyJ…`), la nouvelle
+ * « publishable » n'en est pas un (`sb_publishable_…`). Ce script ne cherchait
+ * que des JWT.
+ *
+ * Constaté le 2026-09-06 : la production sert une clé `sb_publishable_`. La clé
+ * restait donc introuvable et **le contrôle de fuite RLS ne s'exécutait plus**.
+ * Il le DISAIT — « fuite non vérifiable » — et c'est ce qui a permis de s'en
+ * apercevoir. Mais un contrôle de sécurité qui ne s'exécute pas ne protège
+ * personne. Même bascule que `src/lib/supabase/noms-de-cles.ts`.
+ */
+const FORMATS_CLE_PUBLIQUE = [
+  /sb_publishable_[A-Za-z0-9_-]{10,}/,
+  /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/,
+];
+
+/** La clé publique est PUBLIQUE par conception : elle voyage dans ce bundle. */
 async function cleAnonServie(site) {
   const html = await texte(site + "/login");
   const chunks = [...html.matchAll(/\/_next\/static\/chunks\/[^"']+\.js/g)].map((m) => m[0]);
   for (const chemin of [...new Set(chunks)]) {
     const corps = await texte(site + chemin);
-    const trouve = corps.match(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/);
-    if (trouve) return trouve[0];
+    for (const format of FORMATS_CLE_PUBLIQUE) {
+      const trouve = corps.match(format);
+      if (trouve) return trouve[0];
+    }
   }
   return null;
 }
