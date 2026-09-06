@@ -7,30 +7,34 @@ Déploiement du code : automatique via Vercel à chaque push sur `master`.
 
 ---
 
-## ⏳ Migrations DB en attente
+## Base de données — une seule source de vérité
 
-Pas de Supabase CLI en local → **SQL Editor du dashboard Supabase** (New query → coller → Run).
-Scripts idempotents (`if not exists` / `create or replace`), ré-exécutables sans risque.
+> ⚠️ **Réécrit le 2026-09-06.** Cette section listait « les migrations en
+> attente » — 004, 005, 006 — comme s'il s'agissait d'ajouts sur une base déjà
+> en place. Elle s'arrêtait à **006** : ni `007`, ni `008`, ni `009` n'y
+> figuraient. Sur un projet Supabase **neuf**, la suivre laissait la base
+> incomplète — sans `tva_intra`, **aucune facture ne peut être imprimée**
+> (défaut #128). Elle affirmait aussi « pas de Supabase CLI en local », ce qui
+> n'est plus vrai.
 
-| Migration | Effet | Statut |
-|---|---|---|
-| `supabase/migrations/004_relances.sql` | Colonnes `relances_count`, `derniere_relance_le` + index | ⏳ à appliquer |
-| `supabase/migrations/005_facturation.sql` | Table `factures`, `facture_compteurs`, `next_facture_numero()`, trigger d'immuabilité, RLS | ⏳ à appliquer |
-| `supabase/migrations/006_prix_observations.sql` | Table `prix_observations` (carburant du calibrage « TES prix ») + index + RLS | ⏳ à appliquer |
+**La procédure vit désormais à un seul endroit : [`GO-LIVE.md` §1](GO-LIVE.md).**
 
-> Tant que **005** n'est pas appliquée, les server actions de facturation échoueront (table absente).
-> **006** est optionnelle pour le fonctionnement : sans elle, la sauvegarde de devis marche quand même (le log de prix est skip-gracieux), mais le carburant du flywheel n'est pas collecté.
+En deux lignes :
 
-Vérification post-migration :
-```sql
-select column_name from information_schema.columns
-  where table_name='devis' and column_name in ('relances_count','derniere_relance_le'); -- 2 lignes
-select table_name from information_schema.tables
-  where table_schema='public' and table_name in ('factures','facture_compteurs');        -- 2 lignes
-select routine_name from information_schema.routines where routine_name='next_facture_numero'; -- 1 ligne
-select table_name from information_schema.tables
-  where table_schema='public' and table_name='prix_observations';                     -- 1 ligne
+```bash
+npx supabase link --project-ref <ref-du-projet>
+npx supabase db push
 ```
+
+`db push` applique `supabase/migrations/` **dans l'ordre** (`000` → `009`) et
+retient ce qui est déjà passé. Toutes les migrations sont rejouables (#124) :
+en relancer une n'abîme rien.
+
+Ne plus tenir de liste de migrations « en attente » dans la documentation :
+elle se périme à chaque ajout, et une liste périmée est pire qu'aucune liste —
+celle-ci a failli faire recréer une base sans la colonne qui imprime les
+factures.
+
 
 ---
 
