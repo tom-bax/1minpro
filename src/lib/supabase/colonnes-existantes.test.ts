@@ -234,7 +234,55 @@ function ecritures(src: string): Usage[] {
   return trouvees;
 }
 
+/**
+ * Fonctions SQL appelables par `.rpc()`, avec le nom de leurs paramètres.
+ *
+ * QUATRIÈME FAMILLE, et exactement le même défaut. `.rpc("next_facture_numero",
+ * { p_artisan, p_annee })` est une chaîne et un objet : personne ne les vérifie.
+ * Renommer la fonction — ou un seul de ses paramètres — compile parfaitement et
+ * casse à l'exécution, au moment précis où l'artisan attribue un numéro de
+ * séquence légale à sa facture.
+ */
+function fonctionsRpc(): Map<string, Set<string>> {
+  const fonctions = new Map<string, Set<string>>();
+  const fichiers = readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+
+  for (const f of fichiers) {
+    const sql = readFileSync(join(MIGRATIONS, f), "utf8")
+      .split("\n")
+      .filter((l) => !l.trimStart().startsWith("--"))
+      .join("\n");
+    for (const m of sql.matchAll(/create (?:or replace )?function public\.(\w+)\s*\(([^)]*)\)/gi)) {
+      const [, nom, signature] = m;
+      const params = new Set<string>();
+      for (const brut of signature.split(",")) {
+        // `p_artisan uuid` → `p_artisan`. Un paramètre sans type n'existe pas
+        // en PL/pgSQL : on n'invente rien.
+        const nomParam = brut.trim().match(/^(\w+)\s+\S/);
+        if (nomParam) params.add(nomParam[1]);
+      }
+      fonctions.set(nom, params);
+    }
+  }
+  return fonctions;
+}
+
+/** `.rpc("nom", { cle: … })` — la forme littérale, la seule vérifiable. */
+function appelsRpc(src: string): Array<{ nom: string; cles: string[] }> {
+  const trouves: Array<{ nom: string; cles: string[] }> = [];
+  for (const m of src.matchAll(/\.rpc\(\s*"(\w+)"\s*,/g)) {
+    const nom = m[1];
+    const corps = objetLitteral(src, (m.index ?? 0) + m[0].length - 1);
+    if (corps === null) continue;
+    trouves.push({ nom, cles: clesNiveau1(corps) });
+  }
+  return trouves;
+}
+
 const SCHEMA = colonnesParTable();
+const RPC = fonctionsRpc();
 const FICHIERS = sources(join(RACINE, "src")).map((chemin) => ({
   chemin,
   src: readFileSync(chemin, "utf8"),
@@ -296,5 +344,33 @@ describe("colonnes nommées à Supabase", () => {
 
   it("n'ÉCRIT dans aucune colonne absente du schéma", () => {
     expect(releverToutes(ecritures)).toEqual([]);
+  });
+
+  // ── Quatrième famille : les fonctions SQL appelées par `.rpc()` ───────────
+
+  it("voit encore les fonctions SQL et leurs appels", () => {
+    expect(RPC.size, "aucune fonction SQL extraite des migrations").toBeGreaterThan(2);
+    const appels = FICHIERS.reduce((n, f) => n + appelsRpc(f.src).length, 0);
+    expect(appels, "aucun appel .rpc() trouvé").toBeGreaterThan(2);
+  });
+
+  it("n'APPELLE aucune fonction SQL absente, ni aucun paramètre inconnu", () => {
+    const fautes: string[] = [];
+    for (const { chemin, src } of FICHIERS) {
+      for (const { nom, cles } of appelsRpc(src)) {
+        const params = RPC.get(nom);
+        if (!params) {
+          fautes.push(`${chemin.replace(RACINE, "")} → .rpc() ${nom}() n'existe pas`);
+          continue;
+        }
+        for (const cle of cles) {
+          if (cle === "...spread") continue;
+          if (!params.has(cle)) {
+            fautes.push(`${chemin.replace(RACINE, "")} → .rpc() ${nom}(${cle}) — paramètre inconnu`);
+          }
+        }
+      }
+    }
+    expect(fautes).toEqual([]);
   });
 });
