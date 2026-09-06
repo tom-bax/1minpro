@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { stripNonAsciiPrintable } from "@/lib/supabase/sanitize";
+import { clePublique, cleDeService, urlProjet } from "@/lib/supabase/noms-de-cles";
 
 /**
  * Schéma des variables d'environnement (serveur).
@@ -55,9 +56,13 @@ export function getEnv(): Env {
     // Nettoyage défensif des valeurs cœur auth/DB : un caractère non-Latin1
     // collé par erreur dans Vercel casse les en-têtes HTTP côté serveur aussi
     // (server.ts / admin.ts passent par getEnv). Voir supabase/sanitize.ts.
-    NEXT_PUBLIC_SUPABASE_URL: stripNonAsciiPrintable(process.env.NEXT_PUBLIC_SUPABASE_URL),
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: stripNonAsciiPrintable(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    // Les DEUX conventions de nommage Supabase sont acceptées — voir
+    // `supabase/noms-de-cles.ts`. L'intégration officielle Vercel ↔ Supabase ne
+    // pose que les nouveaux noms (`…PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`) ;
+    // sans ce repli, il fallait recopier les clés à la main dans Vercel.
+    NEXT_PUBLIC_SUPABASE_URL: stripNonAsciiPrintable(urlProjet()),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: stripNonAsciiPrintable(clePublique()),
+    SUPABASE_SERVICE_ROLE_KEY: cleDeService(),
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     RESEND_FROM: process.env.RESEND_FROM,

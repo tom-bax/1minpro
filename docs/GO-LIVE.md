@@ -108,6 +108,29 @@ produit — le parcours d'inscription de la suite la détecte (#137).
 > ni catalogue. C'est l'état dans lequel il est depuis plusieurs jours, et
 > `npm run verify:prod` le dit en une ligne.
 
+### Deux chemins, et l'un évite tout copier-coller de clé
+
+**A — l'intégration Vercel ↔ Supabase.** Vercel → *Storage / Marketplace* →
+Supabase → créer le projet **depuis Vercel**. Les variables sont posées et
+synchronisées automatiquement : **aucune clé ne transite par un copier-coller**,
+donc aucune chance d'en coller une de travers — ce qui est déjà arrivé ici, un
+caractère non-Latin1 ayant cassé la connexion pendant des semaines.
+
+L'intégration pose les **nouveaux** noms Supabase
+(`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`) et non les
+historiques. Depuis #148, l'application **accepte les deux** : voir
+`src/lib/supabase/noms-de-cles.ts`.
+
+À savoir avant de choisir : le projet doit être **créé depuis Vercel** (on ne
+peut pas y rattacher un projet Supabase existant), et sa propriété suit le
+compte Vercel. Le tarif est identique.
+
+**B — à la main.** Créer le projet sur supabase.com, puis recopier les trois
+valeurs ci-dessous depuis *Project Settings → API*. Plus de liberté, mais trois
+secrets manipulés.
+
+---
+
 **Sans elles, rien ne marche** — le reste du tableau est du confort.
 
 | Variable | Sans elle |

@@ -16,14 +16,24 @@ import { construireSql, migrationsOrdonnees, CIBLE } from "./sql-consolide.mjs";
  * avec la commande à lancer. C'est le seul moyen d'empêcher la même dérive.
  */
 
+/** CRLF → LF. Le contenu compte, la façon dont git l'a posé sur le disque non. */
+function normaliserFins(texte) {
+  return texte.replace(/\r\n/g, "\n");
+}
+
 describe("supabase/base-complete.sql", () => {
   it("existe", () => {
     expect(existsSync(CIBLE), "fichier absent — lancer : npm run sql:consolide").toBe(true);
   });
 
   it("correspond exactement aux migrations du dépôt", () => {
-    const surLeDisque = readFileSync(CIBLE, "utf8");
-    const attendu = construireSql();
+    // Fins de ligne normalisées des DEUX côtés. Git matérialise ce fichier en
+    // CRLF sous Windows (`core.autocrlf`) alors que le générateur écrit en LF :
+    // sans ça, le test échouait à chaque `git checkout` sur une différence qui
+    // n'en est pas une. Un garde-fou qui crie au loup finit par être ignoré —
+    // et celui-ci protège la recréation de la base de production.
+    const surLeDisque = normaliserFins(readFileSync(CIBLE, "utf8"));
+    const attendu = normaliserFins(construireSql());
     // Message explicite : sans lui, on lit « deux chaînes diffèrent » sur
     // 36 ko de SQL et on cherche longtemps.
     expect(
