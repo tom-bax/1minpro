@@ -791,6 +791,25 @@ async function main() {
     // Le parcours du client final ÉCRIT en base : il n'a de sens que sur le
     // socle local. Sur une base réelle, il signerait un vrai devis.
     if (socleLocalConfigure(ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL)) {
+      // Le devis PARTAGÉ, mesuré comme une vraie page.
+      //
+      // C'est la seule page qu'un inconnu voit jamais — le client de l'artisan,
+      // sur son téléphone, au moment de s'engager. Elle échappait pourtant aux
+      // audits de mise en page et d'accessibilité : ils ne mesurent que des
+      // pages atteignables SANS socle, et celle-ci demande un jeton réel. Le
+      // parcours client l'ouvre, mais pour signer, pas pour la mesurer.
+      //
+      // Jeton du seed i = 5, au statut « envoyé » : c'est l'état le plus riche
+      // (montant, boutons accepter/refuser, signature). Et il n'est pas celui
+      // que le parcours client consomme, donc la mesure est rejouable.
+      const PARTAGE = ["/devis/jeton-de-verification-5"];
+      echecs += await auditMiseEnPage(browser, serveur.base, PARTAGE, VIEWPORTS_MOBILES, {
+        titre: "Mise en page du devis partagé (ce que voit le client)",
+      });
+      echecs += await auditAccessibilite(browser, serveur.base, PARTAGE, {
+        titre: "Accessibilité du devis partagé (ce que voit le client)",
+      });
+
       // `envoiConfigure` : ce que voit le SERVEUR mesuré, pas le shell. Sans
       // clé Resend, l'artisan n'est pas prévenu — et la trace doit le dire.
       // Ne demande aucune session : il en CRÉE une. Mais il écrit en base,
