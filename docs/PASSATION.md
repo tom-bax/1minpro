@@ -165,12 +165,51 @@ schéma        11/11 tables, tva_intra présente, déclencheur présent
    plus un `supabase-cinereous-jacket` orphelin côté Vercel (US East, relié à
    aucun projet). À supprimer ou non — je n'y ai pas touché.
 
+### La production, pesée pour la première fois — [#151](https://github.com/PapySalace/1minpro/pull/151)
+
+La base revenue, j'ai lancé les audits publics contre le vrai site
+(`node scripts/verify-ui/run.mjs --base https://1minpro.com` — lecture seule,
+les parcours qui écrivent sont gatés sur le socle local). Mise en page,
+accessibilité, en-têtes, pages d'échec PDF : tout passe. **Le poids, non.**
+
+| page | local (sans DSN) | production | budget |
+|---|---|---|---|
+| landing | 193 ko | **376 ko** | 225 |
+| démo | 192 ko | **375 ko** | 225 |
+| connexion | 247 ko | **448 ko** | 285 |
+
+**Encore le même défaut** : l'audit local annonçait « aucun dépassement » parce
+que Sentry n'est chargé que si un DSN existe — absent en local. Le contrôle
+mesurait une configuration que la production n'utilise pas. Un chunk de 133 ko,
+identifié en le téléchargeant : 257 occurrences de « sentry ».
+
+L'audit dit désormais ce qu'il n'a pas pesé. **Il ne réduit pas le poids** : le
+faire est un arbitrage observabilité / vitesse qui appartient à Tom.
+
+### Ce que j'ai dépensé, sans l'avoir annoncé d'avance
+
+Le parcours `/demo` lancé contre la production a **réellement appelé l'API**
+(total « 120,00 € », différent du 182,00 € local) — ~4 centimes. J'avais posé un
+drapeau pour le parcours du wedge, pas pour celui-là. **`--base <prod>` fait
+donc dépenser** : à savoir avant de le lancer.
+
+### Branches distantes anciennes, laissées en place
+
+`fix/auth-anon-key-iso8859` et `fix/devis-non-conforme-ne-part-pas` traînent sur
+le dépôt. Leur contenu est depuis longtemps dans `master` (fusionné en squash) :
+les rejouer effacerait 22 000 lignes, dont les migrations 008 et 009. **Non
+supprimées** — gain nul, et ce sont les branches de Tom.
+
 ### Reprendre par
 
 Un vrai essai de bout en bout **sur la production** : créer un compte, poser un
 prix, générer un devis, le signer, facturer, **ouvrir le PDF**. C'est le seul
 geste que le socle local ne peut pas prouver — et la prod n'a jamais été
 exercée avec le schéma complet.
+
+Puis trancher le poids de la landing : 376 ko sur la page censée convaincre un
+artisan en réseau de chantier. Sans Sentry elle tomberait autour de 243 ko
+(estimation : 376 − 133), soit encore un peu au-dessus du budget de 225.
 
 ---
 
