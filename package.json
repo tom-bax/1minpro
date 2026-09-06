@@ -21,7 +21,8 @@
     "db:local": "node scripts/db-local.mjs --reinitialiser",
     "verify:stripe": "node scripts/verify-stripe.mjs",
     "verify:deploy": "node scripts/verifier-deploiement.mjs",
-    "verify:prod": "node scripts/verifier-prod.mjs"
+    "verify:prod": "node scripts/verifier-prod.mjs",
+    "verify:ui:ia": "node scripts/verify-ui/run.mjs --exiger-session --avec-ia"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.95.2",

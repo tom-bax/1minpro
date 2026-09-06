@@ -1,5 +1,5 @@
 import { spawn, spawnSync, execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as attendre } from "node:timers/promises";
@@ -29,6 +29,8 @@ import { parcoursDocuments } from "./parcours-documents.mjs";
 import { parcoursFacturation } from "./parcours-facturation.mjs";
 import { parcoursCatalogue } from "./parcours-catalogue.mjs";
 import { parcoursInscription } from "./parcours-inscription.mjs";
+import { parcoursChiffrage } from "./parcours-chiffrage.mjs";
+import { decideChiffrageIA, EXPLICATIONS } from "./chiffrage-ia.mjs";
 
 /**
  * Vérification d'interface — ce que `npm run test` ne peut pas voir.
@@ -115,6 +117,42 @@ function lireArgument(nom) {
   return i > -1 ? process.argv[i + 1] : null;
 }
 
+/**
+ * Dernières lignes d'ERREUR du serveur mesuré.
+ *
+ * Bornées : un flux entier noierait le bilan, et les lignes utiles sont les
+ * dernières. On ne garde que ce qui ressemble à une erreur — le serveur écrit
+ * aussi ses lignes de démarrage, sans intérêt ici.
+ */
+const JOURNAL_SERVEUR = [];
+const MAX_JOURNAL = 12;
+
+function brancherJournalServeur(proc) {
+  const retenir = (flux) => {
+    if (!flux) return;
+    flux.setEncoding("utf8");
+    let reste = "";
+    flux.on("data", (bloc) => {
+      const lignes = (reste + bloc).split("\n");
+      reste = lignes.pop() ?? "";
+      for (const l of lignes) {
+        const t = l.trim();
+        if (!t) continue;
+        if (!/error|erreur|exception|failed|échou|401|403|429|5\d\d/i.test(t)) continue;
+        JOURNAL_SERVEUR.push(t.slice(0, 300));
+        if (JOURNAL_SERVEUR.length > MAX_JOURNAL) JOURNAL_SERVEUR.shift();
+      }
+    });
+  };
+  retenir(proc.stdout);
+  retenir(proc.stderr);
+}
+
+/** Ce que le serveur a dit de travers, pour l'afficher à côté d'un échec. */
+export function dernieresErreursServeur(combien = 3) {
+  return JOURNAL_SERVEUR.slice(-combien);
+}
+
 async function serveurPret(base, delaiMs = 120_000) {
   const limite = Date.now() + delaiMs;
   while (Date.now() < limite) {
@@ -131,6 +169,35 @@ async function serveurPret(base, delaiMs = 120_000) {
 
 /** `--exiger-session` : l'absence de session devient un ÉCHEC, pas une note. */
 const EXIGER_SESSION = process.argv.includes("--exiger-session");
+
+/**
+ * `--avec-ia` : joue le parcours du wedge, qui APPELLE l'API Anthropic.
+ *
+ * Seul contrôle payant de la suite (≈ 0,04 $ le devis). Explicite, donc :
+ * personne ne doit payer une facture en corrigeant une marge CSS.
+ */
+const AVEC_IA = process.argv.includes("--avec-ia");
+
+/**
+ * La clé Anthropic telle que la verra le serveur mesuré.
+ *
+ * `next start` charge `.env.local` dans SON environnement ; ce script, lui, ne
+ * l'a pas. Sans cette lecture, la suite conclurait « pas de clé » alors que le
+ * serveur en a une, et refuserait de jouer un contrôle parfaitement jouable.
+ *
+ * La valeur n'est jamais journalisée : elle ne sert qu'à `cleUtilisable()`,
+ * qui ne répond que par oui ou non.
+ */
+function cleAnthropic() {
+  if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
+  try {
+    const brut = readFileSync(join(RACINE, ".env.local"), "utf8");
+    const m = brut.match(/^ANTHROPIC_API_KEY=(.*)$/m);
+    return m ? m[1].trim().replace(/^["']|["']$/g, "") : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Identifiants du socle local, lus AUTOMATIQUEMENT quand une session est exigée.
@@ -249,11 +316,17 @@ async function demarrerServeur() {
   }
 
   console.log(jaune(`  démarrage du serveur sur ${base}…`));
+  // `pipe` plutôt que `ignore` : le produit ne montre à l'artisan que des
+  // messages sans jargon — « Réessaie dans un instant » — et la RAISON reste
+  // côté serveur. En jetant sa sortie, la suite laissait chercher à l'aveugle
+  // une clé refusée, un quota épuisé ou une variable manquante. On garde les
+  // dernières lignes d'erreur, pas tout le flux : de quoi nommer la cause.
   const proc = spawn("npx", ["next", "start", "--port", String(port)], {
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "pipe"],
     shell: process.platform === "win32",
     env: ENV_VERIF,
   });
+  brancherJournalServeur(proc);
 
   if (!(await serveurPret(base))) {
     proc.kill();
@@ -321,6 +394,35 @@ async function verifierQueCEstNotreBuild(base, proc) {
 }
 
 let ecransAppCouverts = false;
+/** Vrai seulement si le chiffrage IA a RÉELLEMENT été mesuré. */
+let chiffrageCouvert = false;
+
+/**
+ * Joue le parcours du wedge — ou dit précisément pourquoi il ne l'est pas.
+ *
+ * Trois issues, et aucune n'est muette : mesuré, non demandé (gratuit, avec la
+ * commande pour le lancer), demandé sans clé (ÉCHEC — on ne rend pas vert un
+ * contrôle qu'on n'a pas fait alors qu'on l'a réclamé).
+ */
+async function mesurerChiffrage(browser, base, session) {
+  const decision = decideChiffrageIA({ demande: AVEC_IA, cle: cleAnthropic() });
+  if (decision === "mesure") {
+    const echecs = await parcoursChiffrage(browser, base, session, SOCLE);
+    chiffrageCouvert = echecs === 0;
+    return echecs;
+  }
+
+  titre("Parcours du wedge — le devis reprend-il TES prix ?");
+  const [premiere, ...suite] = EXPLICATIONS[decision];
+  if (decision === "cle_absente") {
+    ko(premiere);
+    suite.forEach((l) => console.log(l));
+    return 1;
+  }
+  info(premiere);
+  suite.forEach((l) => console.log(l));
+  return 0;
+}
 
 /**
  * Mesure les écrans `/app/**` avec une vraie session, quand c'est possible.
@@ -373,6 +475,7 @@ async function mesurerEcransApp(browser, base, ajouterEchecs) {
   ajouterEchecs(
     await parcoursCatalogue(browser, base, session, lirePrestationParNom, supprimerPrestationParNom)
   );
+  ajouterEchecs(await mesurerChiffrage(browser, base, session));
   return true;
 }
 
@@ -545,6 +648,72 @@ async function supprimerPrestationParNom(nom) {
   }
 }
 
+/** Écriture au socle avec la clé `service_role`. `null` si l'écriture échoue. */
+async function ecrireSocle(chemin, corps, methode = "POST") {
+  const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const res = await fetch(`${url}/rest/v1/${chemin}`, {
+      method: methode,
+      headers: {
+        apikey: cle,
+        Authorization: `Bearer ${cle}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: corps ? JSON.stringify(corps) : undefined,
+    });
+    if (!res.ok) return null;
+    const lu = await res.json().catch(() => null);
+    return Array.isArray(lu) ? (lu[0] ?? null) : lu;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Tout ce dont le parcours du wedge a besoin du socle, en un seul objet.
+ *
+ * Regroupé plutôt que passé en cinq arguments : la signature du parcours reste
+ * lisible, et l'ajout d'un accès ne demande pas de retoucher l'appel.
+ */
+const SOCLE = {
+  /** Pose une prestation au catalogue de l'artisan de vérification. */
+  async creerPrestation({ nom, unite, prix_mo_unitaire_ht }) {
+    const artisan = await lireSocle(
+      `profiles?email_pro=eq.${encodeURIComponent("verification@1minpro.test")}&select=id`
+    );
+    const id = artisan?.[0]?.id;
+    if (!id) return null;
+    return ecrireSocle("prestations_catalogue", {
+      artisan_id: id,
+      nom,
+      unite,
+      prix_mo_unitaire_ht,
+      actif: true,
+      materiaux_associes: [],
+    });
+  },
+  async lireDevis(devisId) {
+    const lignes = await lireSocle(`devis?id=eq.${devisId}&select=id,numero,contenu`);
+    return lignes?.[0] ?? null;
+  },
+  async supprimerDevis(devisId) {
+    const url = ENV_VERIF.NEXT_PUBLIC_SUPABASE_URL;
+    const cle = ENV_VERIF.SUPABASE_SERVICE_ROLE_KEY;
+    try {
+      const res = await fetch(`${url}/rest/v1/devis?id=eq.${devisId}`, {
+        method: "DELETE",
+        headers: { apikey: cle, Authorization: `Bearer ${cle}` },
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
+  supprimerPrestation: (nom) => supprimerPrestationParNom(nom),
+};
+
 /** Une prestation du catalogue, par son nom exact. `null` si absente ou illisible. */
 async function lirePrestationParNom(nom) {
   const lignes = await lireSocle(
@@ -590,6 +759,20 @@ async function main() {
   console.log(gras("\nVérification d'interface — mesures dans un navigateur réel"));
 
   verifierEnvironnement();
+
+  // Refuse TOUT DE SUITE une preuve qu'on ne pourra pas produire.
+  //
+  // Le drapeau `--avec-ia` demande un contrôle qui coûte de l'argent ; sans clé
+  // utilisable, il échouera de toute façon. L'annoncer ici plutôt qu'à la fin
+  // épargne un build de vérification et une exécution complète du navigateur —
+  // soit plusieurs minutes pour apprendre une chose connue dès la première.
+  if (decideChiffrageIA({ demande: AVEC_IA, cle: cleAnthropic() }) === "cle_absente") {
+    console.log("");
+    const [premiere, ...suite] = EXPLICATIONS.cle_absente;
+    console.log(gras(rouge(`✗ ${premiere}`)));
+    suite.forEach((l) => console.log(l));
+    process.exit(1);
+  }
 
   const baseFournie = lireArgument("base");
   const serveur = baseFournie ? { base: baseFournie, arreter: () => {} } : await demarrerServeur();
@@ -658,13 +841,26 @@ async function main() {
   }
   if (echecs === 0) {
     // Le bilan ne doit JAMAIS laisser croire à une couverture qu'on n'a pas.
-    const portee = ecransAppCouverts
-      ? "pages publiques ET écrans authentifiés"
-      : "pages publiques SEULEMENT — écrans authentifiés non couverts";
+    const portee =
+      (ecransAppCouverts
+        ? "pages publiques ET écrans authentifiés"
+        : "pages publiques SEULEMENT — écrans authentifiés non couverts") +
+      // Le chiffrage est LA promesse du produit. Un bilan vert qui ne le dit
+      // pas laisserait croire qu'elle a été vérifiée alors qu'elle coûte de
+      // l'argent et n'est jouée que sur demande.
+      (chiffrageCouvert ? ", chiffrage IA COMPRIS" : ", chiffrage IA non mesuré");
     console.log(gras(vert(`✓ Interface vérifiée — aucun défaut mesuré (${portee}).`)));
     process.exit(0);
   }
   console.log(gras(rouge(`✗ ${echecs} contrôle(s) en échec.`)));
+  // Le produit ne montre à l'artisan aucun détail technique — c'est voulu.
+  // Mais celui qui DIAGNOSTIQUE en a besoin : sans ces lignes, une clé refusée
+  // ou un quota épuisé se lisent tous les deux « Réessaie dans un instant ».
+  const cotesServeur = dernieresErreursServeur();
+  if (cotesServeur.length) {
+    console.log(jaune("\n  Ce que le serveur a dit de son côté :"));
+    cotesServeur.forEach((l) => console.log(`      ${l}`));
+  }
   process.exit(1);
 }
 
