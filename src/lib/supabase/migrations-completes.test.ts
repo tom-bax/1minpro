@@ -19,8 +19,20 @@ import { join } from "node:path";
 
 const SUPABASE = join(process.cwd(), "supabase");
 
-/** Le jeu d'essai n'est PAS du schéma : il ne part jamais en production. */
-const HORS_SCHEMA = new Set(["seed-verification.sql"]);
+/**
+ * Ce qui n'est pas du schéma, et pourquoi. Deux entrées, deux raisons.
+ *
+ * - `seed-verification.sql` : le jeu d'essai ne part jamais en production.
+ * - `base-complete.sql` : un DÉRIVÉ, pas une source. Il assemble les migrations
+ *   en un seul fichier, pour recréer la base d'un copier-coller et sans mot de
+ *   passe. Il est GÉNÉRÉ (`npm run sql:consolide`), et `sql-consolide.test.mjs`
+ *   échoue dès qu'il ne correspond plus. C'est ce mécanisme qui l'empêche de
+ *   devenir le piège que ce garde-fou dénonce : un second schéma qui diverge
+ *   en silence.
+ *
+ * N'ajouter un nom ici qu'avec sa raison ET le mécanisme qui empêche la dérive.
+ */
+const HORS_SCHEMA = new Set(["seed-verification.sql", "base-complete.sql"]);
 
 /** Les migrations par numéro croissant. */
 function migrationsOrdonnees(): string[] {
@@ -49,6 +61,16 @@ describe("le schéma est entièrement porté par les migrations", () => {
       .filter((e) => e.isFile() && e.name.endsWith(".sql") && !HORS_SCHEMA.has(e.name))
       .map((e) => e.name);
     expect(egares).toEqual([]);
+  });
+
+  it("le fichier consolidé se DÉCLARE généré", () => {
+    // La tolérance ci-dessus ne vaut que tant que ce fichier reste un dérivé.
+    // Le jour où quelqu'un l'édite à la main pour « corriger vite fait », il
+    // redevient un second schéma qui diverge — exactement ce que ce garde-fou
+    // existe pour empêcher. Son en-tête doit donc le dire, en toutes lettres.
+    const sql = readFileSync(join(SUPABASE, "base-complete.sql"), "utf8").slice(0, 1200);
+    expect(sql).toContain("FICHIER GÉNÉRÉ");
+    expect(sql).toContain("npm run sql:consolide");
   });
 
   it("commence par une migration qui crée les tables de base", () => {

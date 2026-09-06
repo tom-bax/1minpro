@@ -29,33 +29,41 @@ npx supabase db push
 `db push` applique `supabase/migrations/` dans l'ordre et retient ce qui est déjà
 passé. C'est la seule méthode qui ne peut pas en oublier une.
 
-### Repli manuel — dashboard
+### Le chemin sans mot de passe — un seul copier-coller
 
-Si la CLI n'est pas disponible : **SQL Editor → New query**, puis coller le
-contenu de chaque fichier **dans l'ordre**, un par un :
+`db push` réclame le mot de passe de la base. Si tu ne l'as pas sous la main, le
+dashboard suffit et ne demande rien :
 
-```
-000_schema_initial.sql   001_plaquiste_module.sql   002_sharing_acceptance.sql
-003_stripe_subscription.sql   004_relances.sql   005_facturation.sql
-006_prix_observations.sql   007_devis_numerotation.sql
-008_rls_partage_public.sql   009_profil_tva_intra.sql
-```
+**SQL Editor → New query** → coller **`supabase/base-complete.sql`** en entier →
+**Run**.
 
-Toutes sont **rejouables** depuis #124 (`create table if not exists`,
-`drop policy if exists` avant chaque `create policy`). Relancer une migration
-déjà passée ne casse rien.
+Ce fichier est **généré** à partir des dix migrations (`npm run sql:consolide`),
+et un test échoue si le dépôt en ajoute une sans le régénérer. C'est ce qui
+empêche la dérive qui avait périmé ce document : plus de liste à tenir à jour à
+la main.
+
+Toutes les migrations sont **rejouables** depuis #124 (`create table if not
+exists`, `drop policy if exists` avant chaque `create policy`) : l'exécuter deux
+fois n'abîme rien. Les `NOTICE … skipping` de PostgreSQL sont normaux, ce sont
+ces garde-fous qui jouent.
 
 ### Répétition générale, faite pour de vrai
 
-Ce chemin n'est pas supposé : c'est exactement ce que fait `npm run db:local`.
-Il vide le schéma `public` puis rejoue les dix migrations dans l'ordre — soit
-la simulation fidèle d'un projet neuf. Vérifié le 2026-09-06 :
+Ce chemin n'est pas supposé. Le 2026-09-06, le schéma `public` a été vidé puis
+remis à l'état d'un projet Supabase neuf (vide, avec les droits par défaut), et
+**`base-complete.sql` y a été appliqué seul**. Résultat :
 
 ```
-OK schema public remis a neuf, droits Supabase restaures
-OK 000_schema_initial.sql … OK 009_profil_tva_intra.sql
-OK jeu d'essai : 12 devis, 3 factures, 12 prestations
+tables attendues                : 11 / 11
+profiles.tva_intra              :  1 / 1     ← sans elle, aucune facture imprimable
+declencheur on_auth_user_created:  1 / 1     ← sans lui, comptes sans profil
+fonctions RPC                   :  2 / 2
+tables avec RLS                 : 11 / 11
 ```
+
+Puis le jeu d'essai a été posé et **le produit entier a tourné sur cette base** :
+`verify:rls` = 0, `verify:ui:app` = 0 (inscription, connexion, catalogue, devis,
+signature client, facturation, avoir, les trois PDF).
 
 ### Vérifier que la base est complète
 
