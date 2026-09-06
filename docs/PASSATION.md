@@ -93,6 +93,87 @@ npm run db:local          # réinitialise le socle Supabase local + jeu d'essai
 
 # Journal
 
+## 2026-09-06 (soir) — La production est REVENUE. Elle n'avait jamais été perdue.
+
+**À corriger dans toutes les entrées précédentes** : elles affirment que le
+projet Supabase de production était **supprimé** et qu'il fallait le recréer.
+**C'était faux.** Il était **en pause** — un projet gratuit s'endort après une
+semaine d'inactivité, et son nom d'hôte cesse alors de résoudre. Le `NXDOMAIN`
+que je lisais depuis des jours signifiait « endormi », pas « détruit ».
+
+Je n'avais pas cherché plus loin parce que `supabase projects list` ne le
+montrait pas : la CLI n'affiche pas les projets en pause de la même façon, et
+j'en avais conclu une suppression. **Un outil qui ne montre pas une chose n'est
+pas la preuve que la chose n'existe pas** — j'ai pris une absence pour un fait.
+
+### Ce qui s'est passé
+
+Tom a demandé « fait le via chrome ». En ouvrant son navigateur j'ai trouvé,
+dans son organisation Supabase, **quatre projets tous en pause**, dont un nommé
+`1minpro` en `eu-west-3` (Paris) — référence `irzihylsnarurafaqrwx`, **exactement
+celle que la production interroge**. Le simple fait de l'ouvrir l'a réveillé.
+
+Puis j'ai trouvé que **le schéma était en retard de deux migrations** :
+
+| | avant | après |
+|---|---|---|
+| tables sur 11 | **10** (`devis_compteurs` manquait — migration 007) | 11 |
+| `profiles.tva_intra` (009) | **absente** | présente |
+
+Autrement dit **le défaut #128 était encore vivant en production** : aucune
+facture n'y était imprimable. `base-complete.sql` (#147) a été collé dans le
+SQL Editor — sa raison d'être, dès le lendemain de son écriture.
+
+Avant d'écrire sur une base contenant des données, deux vérifications : aucune
+instruction destructrice dans le fichier (0 `drop table`, 0 `truncate`,
+0 `delete` ; les 13 `drop` sont des `if exists` sur policies/triggers), et
+**rejeu sur mon socle peuplé** — 12 devis, 1 profil, 5 factures, 12 prestations,
+comptages **identiques** avant et après. Supabase affiche tout de même un
+avertissement générique « destructive operations » : il est déclenché par les
+`drop policy if exists`.
+
+Vérifié après coup depuis le terminal, avec contrôle négatif :
+`profiles.tva_intra` → 200, `devis_compteurs` → 200, colonne inventée → 400
+« does not exist ».
+
+### Un défaut de sécurité trouvé au passage — [#149](https://github.com/PapySalace/1minpro/pull/149)
+
+`verifier-prod.mjs` cherchait la clé publique sous forme de JWT (`eyJ…`) pour
+sonder les tables. Supabase a migré : la production sert une clé
+`sb_publishable_…`. **Le contrôle de fuite RLS ne s'exécutait donc plus**, depuis
+la bascule. Il le DISAIT (« fuite non vérifiable ») — c'est ce qui a permis de
+le voir. Corrigé ; première exécution réelle depuis :
+**9 tables sensibles, aucune lisible.**
+
+### État de la production, mesuré
+
+```
+deploy = 0    la prod sert bien le SHA de master
+prod   = 0    base debout, étanchéité vérifiée
+schéma        11/11 tables, tva_intra présente, déclencheur présent
+```
+
+### Ce qu'il reste chez Tom
+
+1. **Rien d'urgent sur la base.** Elle est debout et à jour.
+   ⚠️ Mais c'est un **plan gratuit** : elle se rendormira après une semaine sans
+   trafic. Passer en Pro, ou accepter de la réveiller à la main.
+2. `ANTHROPIC_API_KEY` est **déjà en production** — le chiffrage doit marcher.
+   Une clé dans `.env.local` reste nécessaire pour `npm run verify:ui:ia`.
+3. Stripe (`STRIPE_PRICE_ID` absent), Resend, facturation GitHub Actions.
+4. Trois projets Supabase inutilisés traînent (`Portugal baby`, deux `ab1-…`)
+   plus un `supabase-cinereous-jacket` orphelin côté Vercel (US East, relié à
+   aucun projet). À supprimer ou non — je n'y ai pas touché.
+
+### Reprendre par
+
+Un vrai essai de bout en bout **sur la production** : créer un compte, poser un
+prix, générer un devis, le signer, facturer, **ouvrir le PDF**. C'est le seul
+geste que le socle local ne peut pas prouver — et la prod n'a jamais été
+exercée avec le schéma complet.
+
+---
+
 ## 2026-09-06 — Le parcours du wedge, prêt et payé zéro
 
 **État à l'arrivée.** Session de la veille close sur `806625b`, tout vert, prod
