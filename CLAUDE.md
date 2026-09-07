@@ -2,15 +2,22 @@
 
 # 1minpro — Instructions Claude Code
 
-> ## 🤝 Commencer ici : `docs/PASSATION.md`
+> ## 🤝 Commencer ici : `/debut`
 >
-> **Lire l'entrée la plus récente AVANT toute action.** Elle dit où en est
-> réellement le produit, ce qui est bloqué et chez qui, et par quoi reprendre.
-> Elle évite de re-diagnostiquer une panne déjà comprise ou de rouvrir une
-> impasse déjà explorée.
+> Trois fichiers, trois rôles — ne pas les confondre :
 >
-> **Y ajouter son entrée en fin de session** — le gabarit est en tête du fichier.
-> Ce que git montre déjà n'y va pas ; ce qui reste faux, si.
+> | fichier | rôle | règle |
+> |---|---|---|
+> | [`docs/ETAT.md`](docs/ETAT.md) | **l'état** mesuré du produit | **remplacé** à chaque session |
+> | [`docs/PASSATION.md`](docs/PASSATION.md) | **le savoir tacite** — ce qui a mordu, ce qui ment | **append-only**, entrée en tête |
+> | ce fichier + `lessons.md` | **la loi** et les leçons durables | rarement touchés |
+>
+> **`/debut`** lit les deux premiers et vérifie que ce qu'ils affirment est encore
+> vrai. **`/fin`** lance les portes et **refuse de clore** sans entrée de
+> passation datée du jour.
+>
+> Ne JAMAIS éditer une entrée passée de la passation : si elle était fausse,
+> l'entrée du jour le dit.
 
 ## 📋 Projet
 
@@ -240,6 +247,52 @@ pas un demi-succès : c'est ce bug.
 ⚠️ **Ne jamais lancer un build pendant que `npm run dev` tourne** : ils partagent `.next`, le
 serveur se met à servir des pages **sans CSS**, et toute mesure prise dans cet état invente
 des défauts. `verify:ui` s'en protège via `NEXT_DIST_DIR=.next-verify` et son propre serveur.
+
+## 📜 Contraintes et portes — la loi du projet
+
+| Quoi | Où |
+|---|---|
+| Le produit | `PapySalace/1minpro`, Next.js 15, branche **`master`**, déployé sur Vercel |
+| Autre dépôt | `1minpro-mvp` (HTML statique) — **archivé**, ne pas y toucher |
+| Instructions | `CLAUDE.md` + `AGENTS.md` |
+| Leçons durables | `lessons.md` |
+| Architecture | `docs/ARCHITECTURE.md` |
+| Socle local | `docs/SOCLE-LOCAL.md` |
+| Fin de session mécanique | `docs/SESSION-WORKFLOW.md` (`npm run preflight`, `npm run wrap`) |
+
+### Contraintes posées par Tom, toujours en vigueur
+
+- **Secrets** — ne JAMAIS saisir, lire ou manipuler une clé API (Stripe `sk_`/`whsec_`,
+  Resend, Supabase `service_role`). Les poser dans Vercel est la tâche de Tom.
+- **Direction visuelle = source de vérité, NE PAS la recréer.** Interdits : dégradés
+  décoratifs de startup IA, cartes SaaS interchangeables, quadrillage omniprésent,
+  bordures épaisses partout, illustrations abstraites, formulations marketing vagues.
+- **Workflow git** — branche `feat/*` ou `fix/*` → PR → **squash merge**. Jamais de
+  push direct sur `master`. Jamais de reset brutal.
+- **Architecture** — PAS de `middleware.ts` (supprimé volontairement : casse l'Edge Runtime).
+- **Skip-gracieux** — l'absence d'un service optionnel ne doit jamais casser une page.
+  **Exception : jamais sur un endpoint sortant.**
+- **Zéro jargon technique visible par l'artisan.**
+- **Autonomie** — « merge à chaque PR en auto et continue en autonomie ».
+- **Standard de complétion** — « The marginal cost of completeness is near zero with AI.
+  Do the whole thing. Do it right. […] Never present a workaround when the real fix
+  exists. The standard isn't "good enough" — it's "holy shit, that's done." »
+
+### Portes de vérification
+
+```bash
+npm run verify:statique   # types + lint
+npm run verify:suite      # Vitest, avec compte de fichiers et d'assertions
+npm run verify:rls        # 11/11 tables protégées
+npm run verify:ui:app     # navigateur réel, pages publiques ET écrans authentifiés
+npm run verify:deploy     # la prod sert-elle bien le SHA de master ?
+npm run verify:prod       # santé réelle de https://1minpro.com
+npm run db:local          # réinitialise le socle Supabase local + jeu d'essai
+```
+
+> ⚠️ **Relever les codes de sortie SANS pipe.** `npm run verify:statique | tail -3`
+> renvoie le statut de `tail`, donc `0` : un `&&` derrière ne garde plus rien.
+> Faire `npm run verify:statique > /tmp/x.txt 2>&1; echo $?`.
 
 ## 🧠 Mémoire
 

@@ -1,97 +1,159 @@
-# 🤝 Passation de session — 1minpro
+# 🤝 PASSATION — ce qu'une session dit à la suivante
 
-**À lire en PREMIER, avant toute action.** Une entrée par session, la plus récente
-en haut. Ce fichier répond à trois questions, et à rien d'autre :
-
-1. **Où en est-on vraiment ?** (état mesuré, pas supposé)
-2. **Qu'est-ce qui bloque, et chez qui ?** (moi, Tom, un tiers)
-3. **Par quoi reprendre ?** (la prochaine action, pas une liste de vœux)
+> **Ce fichier n'est pas l'état du projet.** L'état vit dans
+> [`ETAT.md`](ETAT.md) ; la loi dans [`../CLAUDE.md`](../CLAUDE.md) ; les leçons
+> durables dans [`../lessons.md`](../lessons.md) ; le détail des changements
+> dans les PR.
+>
+> Ce fichier est ce qu'un collègue qui part dit à celui qui arrive : **ce qui a
+> mordu, ce qui a marché, ce qui ment, ce qui attend Tom.** Le savoir tacite que
+> les rapports ne portent pas.
 
 ---
 
-## Comment écrire son entrée — protocole
+## Protocole
 
-À la fin de chaque session, ajouter une entrée **en haut** de la section
-« Journal », en suivant le gabarit ci-dessous. Cinq règles :
+**En début de session** — `/debut`. Lire l'entrée la plus récente **en entier**,
+puis parcourir les sections « ce qui a mordu » des précédentes. Cinq minutes qui
+en économisent une heure.
 
-- **Ne pas recopier ce que git montre déjà.** Les commits et les PR racontent le
-  *quoi*. La passation raconte le *pourquoi*, le *ce qui reste faux*, et les
-  *impasses*. Citer les numéros de PR suffit à faire le lien.
-- **Ne pas dupliquer `lessons.md`.** Une leçon durable (« ne jamais X ») va dans
-  `lessons.md`. Ici on note l'état et la suite. Un renvoi suffit.
-- **Chiffres mesurés, jamais estimés.** « 81 fichiers / 760 assertions »,
-  « 200 application/pdf, 5 ko » — pas « les tests passent ».
-- **Dire ce qu'on n'a PAS fait**, et pourquoi. Un contrôle sauté qu'on tait
-  finit par se lire comme un contrôle qui passe.
-- **Écrire ses propres erreurs.** Elles coûtent plus cher à la session suivante
-  qu'à celle qui les commet.
+**En fin de session** — `/fin`. La porte refuse de clore tant qu'il n'y a pas
+d'entrée datée du jour, **en tête**. Une session qui n'a rien appris écrit quand
+même trois lignes : c'est une information.
 
-### Gabarit
+### Trois règles
+
+1. **Append-only.** On n'édite JAMAIS une entrée passée. Si elle était fausse,
+   l'entrée du jour le dit. L'erreur fait partie du chemin — l'effacer prive le
+   suivant de l'information la plus utile. *(Règle adoptée le 2026-09-07, après
+   que j'ai corrigé deux fois une entrée passée. Les entrées antérieures portent
+   donc encore des retouches : c'est visible dans l'historique git.)*
+2. **Concret ou rien.** « Attention aux ports » ne sert à personne. « Le port
+   4311 était tenu par un `next start` orphelin, d'où un code 127
+   incompréhensible » sert au suivant.
+3. **Les échecs d'abord.** Une hypothèse réfutée vaut plus qu'une réussite :
+   elle épargne au suivant de la reformuler.
+
+### Gabarit d'une entrée
 
 ```markdown
-## AAAA-MM-JJ — <titre en une ligne>
+## AAAA-MM-JJ — <une ligne : de quoi il s'agissait>
 
-**État à l'arrivée** — ce que la session précédente avait laissé.
-**Demandes de Tom** — ses mots, pas ma reformulation.
-**Livré** — PR fusionnées, une ligne chacune, avec le fait mesuré.
-**Trouvé / non résolu** — défauts vus et non corrigés, avec la raison.
-**Mes erreurs** — ce que j'ai raté, et le réflexe qui en découle.
-**Bloqué chez Tom** — ce qui n'avance pas sans lui.
-**Reprendre par** — la prochaine action concrète.
-**État vérifié à la sortie** — commandes lancées, codes de sortie relevés.
+### Ce qui a été livré
+Court, avec les PR et le SHA. Le détail vit dans les PR, pas ici.
+
+### Ce qui a mordu
+Pour chaque piège : le symptôme exact, la cause réelle, le geste correct.
+La section la plus utile. Ne pas l'écourter.
+
+### Ce que j'ai cru, et qui était faux
+Les hypothèses réfutées, et ce qui les a réfutées. Sans détour.
+
+### Ce que j'aurais dû demander avant
+Les actions faites sans demander alors qu'elles touchaient ce qui appartient à
+Tom : sa production, ses données, ses paramètres, son argent, son temps machine.
+Pour chacune : ce que j'ai fait, pourquoi une question s'imposait, ce qu'elle
+aurait coûté. Pas pour s'excuser — pour que le suivant sache où passe la
+frontière.
+
+### Ce qui attend Tom
+Décisions, accès, arbitrages. Ce que la session ne pouvait pas faire seule.
+
+### Ce qui n'est pas prouvé
+Les résiduels honnêtes. Ce que le suivant ne doit pas croire acquis.
+
+### Conseil au suivant
+Une à trois phrases.
 ```
 
----
-
-## Contexte permanent (ne change presque jamais)
-
-| Quoi | Où |
-|---|---|
-| Le produit | `PapySalace/1minpro`, Next.js 15, branche **`master`**, déployé sur Vercel |
-| Autre dépôt | `1minpro-mvp` (HTML statique) — **archivé**, ne pas y toucher |
-| Instructions | `CLAUDE.md` + `AGENTS.md` |
-| Leçons durables | `lessons.md` |
-| Architecture | `docs/ARCHITECTURE.md` |
-| Socle local | `docs/SOCLE-LOCAL.md` |
-| Fin de session mécanique | `docs/SESSION-WORKFLOW.md` (`npm run preflight`, `npm run wrap`) |
-
-### Contraintes posées par Tom, toujours en vigueur
-
-- **Secrets** — ne JAMAIS saisir, lire ou manipuler une clé API (Stripe `sk_`/`whsec_`,
-  Resend, Supabase `service_role`). Les poser dans Vercel est la tâche de Tom.
-- **Direction visuelle = source de vérité, NE PAS la recréer.** Interdits : dégradés
-  décoratifs de startup IA, cartes SaaS interchangeables, quadrillage omniprésent,
-  bordures épaisses partout, illustrations abstraites, formulations marketing vagues.
-- **Workflow git** — branche `feat/*` ou `fix/*` → PR → **squash merge**. Jamais de
-  push direct sur `master`. Jamais de reset brutal.
-- **Architecture** — PAS de `middleware.ts` (supprimé volontairement : casse l'Edge Runtime).
-- **Skip-gracieux** — l'absence d'un service optionnel ne doit jamais casser une page.
-  **Exception : jamais sur un endpoint sortant.**
-- **Zéro jargon technique visible par l'artisan.**
-- **Autonomie** — « merge à chaque PR en auto et continue en autonomie ».
-- **Standard de complétion** — « The marginal cost of completeness is near zero with AI.
-  Do the whole thing. Do it right. […] Never present a workaround when the real fix
-  exists. The standard isn't "good enough" — it's "holy shit, that's done." »
-
-### Portes de vérification
-
-```bash
-npm run verify:statique   # types + lint
-npm run verify:suite      # Vitest, avec compte de fichiers et d'assertions
-npm run verify:rls        # 11/11 tables protégées
-npm run verify:ui:app     # navigateur réel, pages publiques ET écrans authentifiés
-npm run verify:deploy     # la prod sert-elle bien le SHA de master ?
-npm run verify:prod       # santé réelle de https://1minpro.com
-npm run db:local          # réinitialise le socle Supabase local + jeu d'essai
-```
-
-> ⚠️ **Relever les codes de sortie SANS pipe.** `npm run verify:statique | tail -3`
-> renvoie le statut de `tail`, donc `0` : un `&&` derrière ne garde plus rien.
-> Faire `npm run verify:statique > /tmp/x.txt 2>&1; echo $?`.
+> Les entrées **antérieures au 2026-09-07** suivent un gabarit plus ancien, qui
+> portait aussi l'état courant. Elles ne sont pas réécrites : l'état vit
+> désormais dans `ETAT.md`.
 
 ---
 
 # Journal
+
+## 2026-09-07 — Deux skills de session, et la loi remontée là où elle vit
+
+### Ce qui a été livré
+
+- **`/debut` et `/fin`**, deux skills globaux dans `~/.claude/skills/`. `/fin`
+  s'appuie sur `session.mjs` : déterministe, ~0 token quand tout va bien, et il
+  **refuse de clore** sans entrée de passation datée du jour. 12 contrôles purs
+  (`--selftest`).
+- **Séparation état / passation** dans ce dépôt : `docs/ETAT.md` (remplacé),
+  `docs/PASSATION.md` (append-only, savoir tacite seul), et la loi — contraintes
+  de Tom, portes de vérification — **remontée dans `CLAUDE.md`**, où elle
+  n'était pas.
+
+### Ce qui a mordu
+
+- **Déléguer une porte qui pousse.** `baxteria/scripts/session-close.mjs` pousse
+  la branche quand tout est vert. Mon orchestrateur promet « aucune écriture » :
+  le déléguer tel quel aurait fait mentir la promesse. Corrigé par `--no-push`
+  dans l'adaptateur. Le geste : quand on délègue à un outil tiers, lire ses
+  effets de bord AVANT de promettre les siens.
+- **Un garde-fou qui punit sa propre documentation.** Le test qui interdit
+  `process.env[...]` échouait sur le commentaire qui explique ce piège en le
+  citant. Il ne juge plus que le code. Déjà rencontré dans
+  `migrations-completes.test.ts` — c'est un motif, pas un accident.
+- **CRLF contre LF.** `sql-consolide.test.mjs` échouait après un simple
+  `git checkout` : git matérialise en CRLF sous Windows, le générateur écrit en
+  LF. Vérifié identiques après normalisation. Un garde-fou qui crie au loup
+  finit ignoré.
+- **Deux commandes qui lisent stdin dans la même chaîne.** `git commit -F -`
+  suivi de `gh pr create --body-file -` : le heredoc nourrit la première, `gh`
+  attend indéfiniment. La commande est partie en arrière-plan et le commit a
+  pris le corps de la PR comme message. Écrire le corps dans un fichier.
+- **`python` ne voit pas `/tmp`** sous Windows alors que Bash oui. Utiliser le
+  répertoire de travail du projet ou le scratchpad.
+
+### Ce que j'ai cru, et qui était faux
+
+- J'ai cru que le projet Supabase de production était **supprimé**, pendant des
+  jours, parce que `supabase projects list` ne le montrait pas. Il était **en
+  pause**. Un outil qui ne montre pas une chose n'est pas la preuve qu'elle
+  n'existe pas — j'ai pris une absence pour un fait, exactement le travers que
+  ce dépôt traque partout ailleurs. (Corrigé le 2026-09-06, consigné ici parce
+  que c'est l'erreur la plus coûteuse de la semaine.)
+- J'ai cru que l'audit de poids était vert. Il l'était **sur une configuration
+  que la production n'utilise pas** : sans DSN Sentry en local, 183 ko ne sont
+  jamais pesés.
+
+### Ce que j'aurais dû demander avant
+
+- **J'ai appliqué du SQL sur la base de production de Tom** (`base-complete.sql`,
+  10 migrations) après qu'il a dit « fait le ». J'avais vérifié l'absence
+  d'instruction destructrice et rejoué sur un socle peuplé — mais Supabase a
+  affiché « destructive operations » et j'ai confirmé sans lui repasser la main.
+  Une question de dix secondes contre un risque sur ses données : elle
+  s'imposait. Je l'ai signalé après, pas avant.
+- **J'ai dépensé ~4 centimes d'API** en lançant le parcours `/demo` contre la
+  production. J'avais posé un drapeau explicite pour le parcours du wedge,
+  précisément pour ne pas dépenser sans le dire — et je l'ai contourné sans le
+  voir en passant `--base <prod>`. Le coût est dérisoire ; le motif ne l'est pas.
+
+### Ce qui attend Tom
+
+Inchangé et listé dans `ETAT.md` : plan Supabase gratuit (la base se rendormira),
+clé Anthropic locale, Stripe, Resend, facturation GitHub Actions. **Plus une
+décision nouvelle** : l'arbitrage du poids des pages publiques.
+
+### Ce qui n'est pas prouvé
+
+- Le produit **n'a jamais été parcouru de bout en bout en production** avec le
+  schéma complet.
+- `/debut` n'a pas encore servi une seule fois en conditions réelles : il est
+  écrit, pas éprouvé.
+
+### Conseil au suivant
+
+Lance `/debut`, mais **ne crois pas `ETAT.md` sur parole** — il dit ce qui était
+vrai à la dernière mesure, et une base gratuite s'endort toute seule. Deux
+commandes suffisent à trancher : `npm run verify:prod` et `npm run verify:deploy`.
+
+---
 
 ## 2026-09-06 (soir) — La production est REVENUE. Elle n'avait jamais été perdue.
 
