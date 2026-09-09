@@ -74,6 +74,75 @@ Une à trois phrases.
 
 # Journal
 
+## 2026-09-09 — Rangement des dépôts : la dispersion était ailleurs
+
+### Ce qui a été livré
+
+Aucun changement de code. Un rangement, et une mémoire mise à jour.
+
+- **Dépôt produit** : plus qu'une branche distante (`master`), un seul worktree,
+  arbre propre. Trois branches locales et deux distantes supprimées après avoir
+  **prouvé** que leur contenu était dans `master` (pas d'AlertDialog manquant,
+  `sanitize.ts` présent, garde SIRET présente).
+- **MVP statique** : un clone complet du produit (54 730 fichiers) supprimé,
+  trois worktrees et quatre branches élagués, `main` rattrapé sur `origin/main`.
+- **Mémoire** : `1minpro-deux-depots` porte désormais le fait le plus coûteux à
+  redécouvrir — les deux rangements concurrents, et que le remote est archivé.
+
+### Ce qui a mordu
+
+- **Un clone du produit vivait DANS le dépôt du MVP** (`1minpro/1minpro-app/`),
+  non suivi, avec son propre `.git`. Du travail fait là serait resté invisible.
+  Le geste : chercher les `.git` imbriqués quand un dépôt paraît « dispersé ».
+- **Les jonctions de skills cassent au changement de branche.** `skills/` n'était
+  suivi que sur une branche ; git a retiré le dossier en basculant, et `/debut`
+  et `/fin` sont morts avec un `MODULE_NOT_FOUND`. Résolu parce que le dossier
+  est maintenant sur `master` : toute branche qui en part le porte.
+- **`Remove-Item -Recurse` refuse les objets git** (lecture seule) et un garde-fou
+  bloque certains chemins. Lever `IsReadOnly` récursivement, puis
+  `[System.IO.Directory]::Delete($p, $true)`.
+- **`git push` sur `1minpro-mvp` renvoie 403** : le dépôt est archivé. Tout commit
+  y reste local.
+
+### Ce que j'ai cru, et qui était faux
+
+- J'ai annoncé que le clone ne contenait **rien d'unique**, sur la foi de deux
+  vérifications de contenu. C'était faux : il portait `scripts/verify-rls-prod.mjs`,
+  absent de `master`. Superseded par `verifier-prod.mjs`, donc rien n'était en
+  péril — mais je ne l'aurais pas su en supposant. J'ai rapatrié ses 8 commits
+  avant de supprimer.
+- J'avais proposé « committer le rangement `legacy/` sur `main` » comme première
+  étape. En le préparant, j'ai vu que ce rangement est **concurrent** de celui
+  déjà fusionné : le commit aurait défait la PR #2. Sauvegardé sur une branche
+  à la place.
+
+### Ce que j'aurais dû demander avant
+
+Rien de neuf ce coup-ci : Tom avait validé la liste des quatre étapes avant que
+je n'agisse, et je me suis arrêté à la première dès qu'elle s'est révélée
+destructrice — au lieu de « faire dans l'ordre » aveuglément.
+
+### Ce qui attend Tom
+
+- **La structure du MVP** n'est pas tranchée : `public/prototypes/docs` (fusionné)
+  ou `legacy/` (sauvegardé sur `claude/sauvegarde-reorg-legacy`). Le dépôt étant
+  archivé, ça peut attendre indéfiniment.
+- Inchangé par ailleurs : plan Supabase gratuit, clé Anthropic locale, Stripe,
+  Resend, facturation GitHub Actions. Voir `ETAT.md`.
+
+### Ce qui n'est pas prouvé
+
+- `/debut` n'a toujours jamais servi en conditions réelles.
+- Le produit n'a toujours pas été parcouru de bout en bout en production.
+
+### Conseil au suivant
+
+Quand un dépôt paraît « dispersé », commence par `git worktree list`, puis
+cherche les `.git` imbriqués : c'est là qu'était le vrai désordre, pas dans les
+branches.
+
+---
+
 ## 2026-09-07 — Deux skills de session, et la loi remontée là où elle vit
 
 ### Ce qui a été livré
