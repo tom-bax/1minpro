@@ -5,7 +5,7 @@
 > dans [`../CLAUDE.md`](../CLAUDE.md). Ici, uniquement l'état — et **mesuré**,
 > jamais recopié de la session d'avant.
 
-**Dernière mesure : 2026-09-07** · `master` = `02f99a0`
+**Dernière mesure : 2026-09-10** · `master` = `f18172f`
 
 ---
 
@@ -24,7 +24,7 @@ prod   = 0    base debout · 9 tables sensibles, aucune lisible
 
 ```
 statique = 0
-suite    = 0    87 fichiers, 798 assertions
+suite    = 0    88 fichiers, 803 assertions
 rls      = 0    11/11 tables protégées
 ui       = 0    socle local, pages publiques ET écrans authentifiés
 ```
@@ -46,15 +46,16 @@ ui       = 0    socle local, pages publiques ET écrans authentifiés
   générer un devis, le signer, facturer, **ouvrir le PDF**.
 - **Le chiffrage IA** (`/app/devis/nouveau`) n'est pas exercé automatiquement —
   le parcours existe (`npm run verify:ui:ia`) mais demande une clé et coûte.
-- **Le poids des pages publiques** dépasse son budget en production (landing
-  376 ko pour 225). L'arbitrage observabilité / vitesse appartient à Tom.
+- **Le poids des pages publiques** reste au-dessus du budget en octets (landing
+  376 ko pour 225), mais ce n'est plus ce qui fait attendre : depuis #155, Sentry
+  arrive APRÈS le chargement — son coût sur le jalon `load` est passé de +2,48 s
+  à +0,15 s en production. Les octets restent, l'attente non.
 
 ## Par quoi reprendre
 
 1. **L'essai de bout en bout en production** — le seul geste que le socle local
    ne peut pas prouver.
-2. Trancher le poids de la landing (retirer Sentry des pages publiques ? le
-   tracing ? rien ?).
+2. ~~Trancher le poids de la landing~~ — **réglé** par #155 sans rien perdre.
 3. Le cron de relance n'est pas exercé ; sans clé Resend, un parcours ne
    prouverait presque rien.
 
