@@ -74,6 +74,79 @@ Une à trois phrases.
 
 # Journal
 
+## 2026-09-10 — Sentry volait 2,5 s à la landing, et je mesurais la mauvaise chose
+
+### Ce qui a été livré
+
+- **[#155](https://github.com/PapySalace/1minpro/pull/155)** — Sentry attend
+  désormais `load` avant de se télécharger. Mesuré sur la **production**, 4G
+  médiocre : son coût sur le jalon `load` passe de **+2,48 s à +0,15 s**
+  (trois relevés concordants). Rien n'est perdu : le SDK arrive toujours,
+  partout, `/login` et `/signup` compris.
+- `scripts/mesurer-chemin-critique.mjs` — deux chargements sous throttling,
+  module bloqué une fois sur deux ; dit si la requête part avant ou après
+  `load`. Réutilisable pour n'importe quel module lourd.
+- `sentry-differe.test.ts` — 5 contrôles structurels contre le retour de la
+  version naïve.
+- **`/debut` a servi pour la première fois en conditions réelles** (cette
+  session). Il a fait son travail : lire, puis **vérifier**. `ETAT.md` datait du
+  7, la mesure du jour l'a confirmé.
+
+### Ce qui a mordu
+
+- **`requestIdleCallback` ne fait pas ce qu'on croit.** Il mesure l'inactivité
+  du **processeur**, pas du réseau. Sur une connexion lente — le cas qu'on veut
+  précisément traiter — le processeur est oisif *pendant* qu'on attend les
+  octets : il se déclenche immédiatement. Mon premier correctif ne corrigeait
+  donc rien (requête à 332 ms, réseau calme à 1412 ms). Le geste : attendre
+  `load`, puis un repos processeur.
+- **`next build` réécrit `tsconfig.json`** pour y inscrire le `NEXT_DIST_DIR`
+  utilisé. Un build jetable laisse donc une modification à ne pas committer.
+  Vérifier `git status` après tout build hors du répertoire habituel.
+- **Un critère de mesure mal choisi fait condamner un correctif juste.** J'ai
+  d'abord jugé sur « la requête part-elle après `networkidle` ? » — trop strict,
+  puisque `networkidle` inclut les préchargements spéculatifs qui suivent `load`.
+  Le bon jalon est `load`.
+- **Une mesure réseau réelle a du bruit.** Le premier relevé de production
+  donnait +0,72 s ; trois suivants donnent +0,15 s. Le premier tapait un cache
+  CDN froid. Ne pas rapporter un chiffre non reproduit.
+
+### Ce que j'ai cru, et qui était faux
+
+- J'avais présenté le poids de la landing comme un **arbitrage** — garder Sentry
+  (2,5 s) ou le retirer (plus d'erreurs sur `/login`). **C'était une fausse
+  alternative.** Elle venait de mon audit, qui somme des octets au lieu de
+  mesurer le temps avant que la page soit utilisable. La bonne question n'était
+  pas « combien pèse-t-il ? » mais « quand arrive-t-il ? ».
+- La PR #155 cite un écart de **0,00 s**, mesuré en local. En production il est
+  de **+0,15 s**. Le local est plus stable, mais c'est le chiffre de production
+  qui compte.
+
+### Ce que j'aurais dû demander avant
+
+Rien. Aucune action n'a touché la production au-delà d'un déploiement ordinaire
+par merge, et les mesures sont en lecture seule.
+
+### Ce qui attend Tom
+
+Inchangé — voir `ETAT.md`. Le poids de la landing n'est **plus** un arbitrage en
+attente : il est réglé sans rien perdre.
+
+### Ce qui n'est pas prouvé
+
+- Le produit n'a toujours pas été parcouru **de bout en bout en production**.
+  C'est le seul geste qui reste, et il demande un compte : il t'appartient.
+- Les 133 ko de Sentry sont toujours téléchargés — après coup. Sur un forfait
+  compté, ça reste des octets.
+
+### Conseil au suivant
+
+Avant d'arbitrer un compromis qu'on te présente, demande-toi si la **mesure**
+qui l'a fait apparaître était la bonne. Ici, changer l'instrument a fait
+disparaître le compromis.
+
+---
+
 ## 2026-09-09 — Rangement des dépôts : la dispersion était ailleurs
 
 ### Ce qui a été livré
