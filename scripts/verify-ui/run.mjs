@@ -38,8 +38,21 @@ import { decideChiffrageIA, EXPLICATIONS } from "./chiffrage-ia.mjs";
  *   Usage : npm run verify:ui                    (build isolé + serveur dédié)
  *           npm run verify:ui -- --reutiliser    (réutilise le build précédent)
  *           npm run verify:ui -- --base http://…  (serveur déjà lancé ailleurs)
+ *           npm run verify:ui:prod               (la PRODUCTION, en lecture seule)
  *
  *   Sortie : bilan ✓/✗ ; exit 1 dès qu'un contrôle dur échoue.
+ *
+ * VISER LA PRODUCTION EST SANS DANGER, et il faut le savoir pour oser le faire :
+ * tous les parcours qui ÉCRIVENT sont derrière `socleLocalConfigure()`, vrai
+ * uniquement pour `127.0.0.1:54621`. Sur une base réelle il ne reste que des
+ * lectures — plus la démo, qui n'écrit rien en base.
+ *
+ * Et il FAUT le faire. La suite est restée des mois braquée sur le seul socle
+ * local, où certains défauts ne peuvent pas exister : le 2026-10-06, la
+ * première exécution contre la production a trouvé en une passe une rupture
+ * d'hydratation sur `/demo` — la date du devis vitrine, figée au build —
+ * qu'aucune exécution locale ne POUVAIT produire, puisque le build et le
+ * navigateur y tombent le même jour.
  *
  * POURQUOI CETTE SUITE EXISTE. Les tests unitaires ne mesurent aucune mise en
  * page : un tableau peut être rogné, un bouton hors écran, un contraste
