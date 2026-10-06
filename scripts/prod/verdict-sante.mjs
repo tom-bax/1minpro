@@ -18,7 +18,11 @@
 
 export const SANTE = {
   OK: "ok",
-  /** Le nom d'hôte n'existe pas : projet supprimé, ou variable pointant à côté. */
+  /**
+   * Le nom d'hôte ne résout pas. Sur un projet Supabase gratuit, la cause de
+   * loin la plus probable est une MISE EN PAUSE — pas une suppression.
+   * Voir le commentaire du verdict, plus bas : la confusion a déjà coûté cher.
+   */
   INEXISTANT: "inexistant",
   /** L'hôte existe mais ne répond pas correctement. */
   INJOIGNABLE: "injoignable",
@@ -39,10 +43,25 @@ export function verdictDependance({ url, resout, code }) {
       detail: "aucune URL Supabase trouvée dans le bundle servi en production",
     };
   }
+  /**
+   * ⚠️ NE PAS LIRE « ne résout pas » COMME « supprimé ». La formulation
+   * précédente — « n'existe plus » — a fait conclure à une suppression, et cette
+   * conclusion a tenu PLUSIEURS JOURS avant qu'on découvre que le projet était
+   * simplement en pause. `supabase projects list` ne montrait pas le projet
+   * endormi, et cette absence a été prise pour une preuve.
+   *
+   * Le plan gratuit endort un projet après environ une semaine sans trafic. Son
+   * nom d'hôte cesse alors de résoudre : de l'extérieur, c'est indiscernable
+   * d'une suppression. La pause est de loin le cas le plus fréquent, et elle se
+   * défait en un clic ; la suppression, elle, n'arrive pas toute seule.
+   *
+   * Constaté deux fois : le 2026-09-06 et le 2026-10-06, 26 jours après la
+   * session précédente.
+   */
   if (!resout) {
     return {
       sante: SANTE.INEXISTANT,
-      detail: `${hote(url)} n'existe plus (le nom d'hôte ne résout pas)`,
+      detail: `${hote(url)} ne résout pas — projet EN PAUSE (le plus probable) ou supprimé`,
     };
   }
   // 401 est la réponse NORMALE de PostgREST sans clé : l'hôte est vivant.
