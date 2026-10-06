@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
@@ -105,16 +106,74 @@ function RotatingTrade() {
   );
 }
 
+/**
+ * Date du devis vitrine AVANT hydratation — fixe, et c'est tout l'intérêt.
+ *
+ * `/demo` est une page statique : son HTML est fabriqué une fois, au
+ * déploiement. Toute valeur « vivante » calculée ici serait donc figée au jour
+ * du build dans le HTML servi, alors que le navigateur la recalculerait au jour
+ * de la visite — c'est exactement la divergence qui cassait l'hydratation.
+ *
+ * Elle n'est visible que le temps de l'hydratation (et par un visiteur sans
+ * JavaScript) : l'horloge réelle prend le relais dès que le composant est monté.
+ * Midi UTC pour que le jour civil soit le même sous tous les fuseaux usuels.
+ */
+const DATE_VITRINE = new Date("2026-06-15T12:00:00Z");
+
+/** La date ne bouge plus une fois la page montée : rien à quoi s'abonner. */
+const SANS_ABONNEMENT = () => () => {};
+
+let dateDuChargement: Date | null = null;
+
+/**
+ * L'horloge réelle, figée au premier appel.
+ *
+ * `useSyncExternalStore` compare les instantanés par identité et rappelle
+ * `getSnapshot` à chaque rendu : rendre un `new Date()` neuf à chaque fois
+ * donnerait une valeur toujours différente, donc une boucle de rendus.
+ */
+function dateDuJour(): Date {
+  dateDuChargement ??= new Date();
+  return dateDuChargement;
+}
+
+function dateFigee(): Date {
+  return DATE_VITRINE;
+}
+
 export function Landing({ onChoose }: { onChoose: (t: Trade) => void }) {
+  /**
+   * Deux instantanés, parce que le premier rendu ne doit rien devoir à l'horloge.
+   *
+   * `useSyncExternalStore` est fait précisément pour ça : son troisième argument
+   * est l'instantané du SERVEUR, utilisé aussi pour le premier rendu client.
+   * Les deux HTML sont donc identiques et l'hydratation se passe bien ; React
+   * bascule ensuite sur l'horloge réelle par un re-rendu ordinaire, et le devis
+   * vitrine reporte la date du jour.
+   *
+   * Mesuré en production le 2026-10-06, 26 jours après le déploiement : le HTML
+   * servi annonçait « Émis le 10/09/2026 · Valable jusqu'au 10/10/2026 » quand
+   * le navigateur affichait « Émis le 06/10/2026 ». React jetait alors le HTML
+   * reçu (erreur #418) pour tout re-rendre côté client, sur la page
+   * d'acquisition et sur le réseau où ça coûte le plus cher.
+   *
+   * Garde-fou : `landing.test.tsx` — « rend un HTML identique quel que soit le
+   * jour ». Un `useState` + `useEffect` ferait la même chose, mais c'est
+   * exactement le motif que `react-hooks/set-state-in-effect` refuse, et à
+   * raison : l'intention n'est pas de réagir à un événement, c'est de lire une
+   * source extérieure au rendu.
+   */
+  const maintenant = useSyncExternalStore(SANS_ABONNEMENT, dateDuJour, dateFigee);
+
   // Devis d'exemple (vitrine) — moteur déterministe, instantané et fiable.
   const sample = useMemo(
     () =>
       buildDemoDevis(
         "plombier",
         "Rénovation salle de bain 6 m² : douche à l'italienne, WC suspendu, meuble vasque",
-        { entreprise: "Plomberie Martin" }
+        { entreprise: "Plomberie Martin", now: maintenant }
       ),
-    []
+    [maintenant]
   );
 
   const scrollToMetiers = () => {
