@@ -10,13 +10,30 @@ import {
 const URL_PROD = "https://irzihylsnarurafaqrwx.supabase.co";
 
 describe("verdictDependance", () => {
-  it("détecte LE défaut du 25 août : le projet n'existe plus", () => {
+  it("détecte LE défaut du 25 août : la base est hors service", () => {
     // Le site répondait 200 partout, déploiement READY, zéro erreur runtime —
     // et aucune connexion n'était possible.
     const v = verdictDependance({ url: URL_PROD, resout: false, code: 0 });
     expect(v.sante).toBe(SANTE.INEXISTANT);
     expect(v.detail).toContain("irzihylsnarurafaqrwx.supabase.co");
-    expect(v.detail).toMatch(/n'existe plus/);
+  });
+
+  /**
+   * Le message doit nommer la PAUSE, et ne pas affirmer la suppression.
+   *
+   * Ce test remplace une assertion qui exigeait `/n'existe plus/` — autrement
+   * dit qui IMPOSAIT la formulation trompeuse. Un nom d'hôte qui ne résout plus
+   * veut dire, sur un plan gratuit, « projet endormi » neuf fois sur dix ; la
+   * suppression n'arrive pas toute seule. La formulation d'avant a fait
+   * conclure à une suppression, et cette conclusion a tenu plusieurs jours.
+   *
+   * Un message d'erreur est une pièce du produit : quand il désigne la mauvaise
+   * cause, il coûte plus cher que l'absence de message.
+   */
+  it("nomme la mise en pause sans affirmer la suppression", () => {
+    const v = verdictDependance({ url: URL_PROD, resout: false, code: 0 });
+    expect(v.detail).toMatch(/PAUSE/i);
+    expect(v.detail).not.toMatch(/n'existe plus/);
   });
 
   it("accepte 401 — c'est la réponse NORMALE de PostgREST sans clé", () => {
