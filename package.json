@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "verify:ui": "node scripts/verify-ui/run.mjs",
+    "verify:ui:prod": "node scripts/verify-ui/run.mjs --base https://1minpro.com",
     "preflight": "bash scripts/preflight.sh",
     "wrap": "bash scripts/session-wrap.sh",
     "verify:rls": "node scripts/verify-rls.mjs --tableau",
