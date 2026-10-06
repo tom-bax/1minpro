@@ -40,9 +40,28 @@ const BUDGETS_KO = [
 /** Ressources fournies par la plateforme au déploiement, absentes en local. */
 const HORS_PERIMETRE = /\/_vercel\//;
 
+/**
+ * Sentry est-il RÉELLEMENT arrivé dans cette page ? — observé, jamais déduit.
+ *
+ * Le SDK expose `window.__SENTRY__` une fois initialisé. C'est le seul signe
+ * fiable : son fichier est haché (`6205.bf0084…js`), son nom ne contient donc
+ * pas « sentry », et son absence de l'environnement du SHELL ne dit rien de ce
+ * que sert le serveur mesuré. Depuis #155 il n'est demandé qu'après `load` —
+ * d'où l'attente, plutôt qu'une lecture immédiate.
+ */
+async function sentryCharge(page) {
+  try {
+    await page.waitForFunction(() => Boolean(window.__SENTRY__), null, { timeout: 5_000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function auditPoids(browser, base) {
   titre("Poids téléchargé sur téléphone");
   let echecs = 0;
+  let sentryObserve = false;
 
   for (const { chemin, quoi, budget } of BUDGETS_KO) {
     // Un contexte NEUF par page : sinon la deuxième page réutilise le cache de
@@ -92,6 +111,7 @@ export async function auditPoids(browser, base) {
       // premier écran compris — ce que le visiteur attend vraiment.
       await page.goto(base + chemin, { waitUntil: "networkidle", timeout: 60_000 });
       await Promise.all(mesures);
+      if (!sentryObserve) sentryObserve = await sentryCharge(page);
       const totalKo = (parType.js + parType.css) / 1024;
 
       if (totalKo > budget) {
@@ -115,7 +135,7 @@ export async function auditPoids(browser, base) {
 
   if (echecs === 0) info("aucune page ne dépasse son budget de téléchargement");
 
-  // Ce qu'on N'A PAS pesé, et qui pèsera chez l'artisan.
+  // Ce qu'on vient de peser — dit d'après ce qu'on a VU, pas d'après le shell.
   //
   // Sentry est chargé par `import()` dès qu'un DSN existe. Sans DSN — le cas en
   // local — le SDK n'est même pas demandé.
@@ -131,13 +151,31 @@ export async function auditPoids(browser, base) {
   // vient de ce que Vercel ajoute. Cet audit annonçait donc « aucun
   // dépassement » pendant que la landing servie dépassait de 67 %.
   //
-  // Un vert obtenu sur une configuration que la production n'utilise pas n'est
-  // pas un vert — on le DIT, plutôt que de le laisser croire.
-  if (!process.env.NEXT_PUBLIC_SENTRY_DSN) {
-    info("mesuré SANS Sentry (NEXT_PUBLIC_SENTRY_DSN absent) — la production charge ~180 ko de plus");
+  // ⚠️ CE CONSTAT A ENSUITE ÉTÉ MAL RENDU, et c'est la raison de ce bloc.
+  //
+  // La note se décidait sur `process.env.NEXT_PUBLIC_SENTRY_DSN` — l'
+  // environnement du SHELL, qui ne dit rien de ce que sert le serveur mesuré.
+  // Lancé avec `--base https://1minpro.com` le 2026-10-06, l'audit affichait
+  // donc « mesuré SANS Sentry — la production charge ~180 ko de plus » juste
+  // au-dessus d'une liste où figurait le chunk Sentry de 133 ko, et conseillait
+  // de peser la production à qui venait de le faire. Un contrôle qui parle d'un
+  // environnement qu'il ne regarde pas est pire que muet : il désinforme avec
+  // l'autorité d'une mesure.
+  //
+  // On observe donc, par `window.__SENTRY__` sur la page réellement servie.
+  if (sentryObserve) {
+    info("chiffres ci-dessus Sentry COMPRIS — SDK observé chargé sur le serveur mesuré");
+    // Les octets restent, l'attente non : depuis #155 le SDK n'est demandé
+    // qu'après `load`. Ce budget pèse ce qui descend, pas ce qui fait attendre
+    // — et les deux ont cessé d'aller ensemble. Qui veut l'attente la mesure.
     console.log(
-      "      Peser la vraie prod :  node scripts/verify-ui/run.mjs --base https://1minpro.com"
+      "      Ce qu'il coûte en ATTENTE :  node scripts/mesurer-chemin-critique.mjs --base " +
+        base +
+        " --bloquer sentry"
     );
+  } else {
+    info("mesuré SANS Sentry — le SDK n'a pas été observé sur le serveur mesuré");
+    console.log("      Peser ce que l'artisan reçoit vraiment :  npm run verify:ui:prod");
   }
   return echecs;
 }

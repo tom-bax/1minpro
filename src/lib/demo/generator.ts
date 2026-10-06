@@ -206,7 +206,9 @@ function buildNumero(now: Date, seed: string): string {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 10000;
   const ref = String(h).padStart(4, "0");
-  return `DEV-${now.getFullYear()}-${ref}`;
+  // UTC, comme `toISODate` : même instant, même numéro, quelle que soit la
+  // machine qui rend. Voir le commentaire de `toISODate`.
+  return `DEV-${now.getUTCFullYear()}-${ref}`;
 }
 
 const DEFAULT_CLIENT: DemoClient = {
@@ -310,10 +312,27 @@ export function buildDemoDevis(
 }
 
 // ── Helpers d'affichage ──────────────────────────────────────────────────────
+/**
+ * Jour civil UTC — volontairement, et pas le jour local de la machine.
+ *
+ * Ce devis est rendu DEUX FOIS pour le même instant : une fois par le serveur,
+ * une fois par le navigateur qui l'hydrate. Avec `getFullYear/getMonth/getDate`,
+ * les deux lisaient le fuseau de LEUR machine — Vercel en UTC, le visiteur chez
+ * lui. Un artisan à La Réunion (UTC+4) obtenait donc une date différente de
+ * celle du HTML reçu pendant quatre heures par jour, et React refusait
+ * l'hydratation sans qu'aucune exécution locale ne puisse le reproduire : en
+ * local, le serveur et le navigateur partagent la même machine, donc le même
+ * fuseau, donc toujours la même date.
+ *
+ * En UTC, le même instant donne le même texte partout. Le décalage résiduel
+ * pour le lecteur (au plus un jour, quelques heures par jour) porte sur la date
+ * d'un devis de DÉMONSTRATION — sans valeur contractuelle, contrairement à une
+ * divergence d'hydratation, qui coûte un re-rendu complet de la page.
+ */
 function toISODate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
