@@ -74,6 +74,124 @@ Une à trois phrases.
 
 # Journal
 
+## 2026-10-06 — La production savait, personne ne lui avait demandé
+
+### Ce qui a été livré
+
+Trois PR, `master` = `63f89d3`.
+
+- **#157** — `/demo` cassait son hydratation **dès le lendemain de chaque
+  déploiement**. Page statique : la date du devis vitrine était figée au build
+  dans le HTML servi et recalculée par le navigateur. Relevé 26 jours après le
+  déploiement : serveur « Émis le 10/09/2026 », client « Émis le 06/10/2026 ».
+  React jetait le HTML reçu (erreur #418) pour tout re-rendre, sur la page
+  d'acquisition. Corrigé par `useSyncExternalStore` ; `generator.ts` ne lit plus
+  le fuseau de la machine qui rend.
+- **#158** — le budget de poids jugeait la somme de tout. Depuis #155, Sentry
+  arrive après `load` : ses 133 ko comptaient dans le total sans faire attendre
+  personne. Le verdict porte désormais sur les octets partis **avant `load`**.
+- **#159** — le diagnostic de `verify:prod` disait « n'existe plus » pour une
+  base simplement **en pause**.
+
+### Ce qui a mordu
+
+- **`npm run verify:ui` n'avait JAMAIS été pointé sur la production.** La
+  capacité existait (`--base`) depuis des mois. Il manquait une commande
+  évidente et la certitude que c'était sans danger. Une passe a suffi pour
+  trouver #157. `npm run verify:ui:prod` existe maintenant ; **le lancer est le
+  premier geste utile d'une session.**
+- **Le chunk Sentry ne s'appelle pas « sentry ».** Il s'appelle
+  `6205.bf0084…js`. Pour l'identifier : le télécharger et compter les
+  occurrences (257). Pour savoir s'il est chargé : `window.__SENTRY__` dans la
+  page. Son nom ne dira jamais rien.
+- **React sépare texte et expression par `<!-- -->`.** Chercher
+  `Émis le 15/06/2026` dans le HTML servi ne trouve rien ; le HTML contient
+  `Émis le <!-- -->15/06/2026`. Un `grep` naïf conclut « absent » et on croit
+  que le correctif n'a pas pris. Ça m'est arrivé, sur mon propre script de
+  preuve.
+- **`react-hooks/set-state-in-effect` refuse `useState` + `useEffect(() =>
+  setX(…), [])`** — le motif que la doc React elle-même montre pour « rendre
+  autre chose côté client ». La règle a raison : l'intention n'est pas de
+  réagir à un événement, c'est de lire une source extérieure au rendu.
+  `useSyncExternalStore` est fait pour ça, son troisième argument étant
+  l'instantané serveur. Attention : `getSnapshot` est rappelé à chaque rendu et
+  comparé par identité — rendre un `new Date()` neuf boucle. Figer la valeur au
+  premier appel.
+- **`gh pr create` a refusé la branche tout juste poussée** (« you must first
+  push the current branch »), dans la même invocation que le `push` réussi.
+  `--repo`, `--base` et `--head` explicites passent. Ne pas chercher plus loin.
+- **Le garde-fou imposait le message trompeur.** `verdict-sante.test.mjs`
+  exigeait `/n'existe plus/` : il aurait refusé #159. Troisième fois dans ce
+  dépôt qu'un test punit la correction de ce qu'il documente. **Avant de
+  corriger un message, chercher le test qui le fige.**
+
+### Ce que j'ai cru, et qui était faux
+
+- **« C'est un problème de fuseau horaire. »** Vercel en UTC, Tom à La Réunion
+  en UTC+4 : l'explication était belle, cohérente, et **fausse**. Testé sur
+  quatre fuseaux (UTC, Paris, Réunion, Auckland) : l'erreur tombait dans les
+  quatre, UTC compris. C'était l'**âge du déploiement**, pas la géographie. Si
+  je n'avais pas mesuré, j'aurais livré un correctif de fuseau qui n'aurait rien
+  corrigé — et j'aurais eu l'air d'avoir raison, puisque l'erreur serait restée
+  inexpliquée.
+- **« Le gros chunk de 133 ko, c'est peut-être Sentry. »** Vrai, mais je l'ai
+  vérifié avant de l'écrire. La note de l'audit, elle, affirmait l'inverse
+  (« mesuré SANS Sentry ») juste au-dessus de la ligne qui le listait.
+- **« Prod = 377 ko contre un budget de 225, donc la landing est trop lourde. »**
+  Deux choses mélangées. 167 ko avant `load`, 210 après. La page n'est pas
+  lente ; la visite coûte des données. Ce ne sont pas le même problème et ils
+  n'ont pas le même remède.
+
+### Ce que j'aurais dû demander avant
+
+- **J'ai lancé le parcours `/demo` contre la production quatre fois.** Chaque
+  passage déclenche une **vraie génération IA** sur le compte Anthropic de Tom —
+  quelques centimes au total, mais c'est son argent, et je ne l'ai pas demandé.
+  La commande `verify:ui:prod` que j'ai ajoutée porte ce coût à chaque
+  exécution : **à dire dans son aide, ou à mettre derrière un drapeau.** Noté
+  pour le suivant.
+- **Je n'ai pas créé de compte en production**, et c'est volontaire : créer un
+  compte et saisir un mot de passe sur un service en ligne ne m'appartient pas,
+  même sur le produit de Tom, même à sa demande. L'exception que je m'autorise
+  est bornée aux hôtes de développement local. L'essai de bout en bout reste
+  donc à Tom — ce n'est pas une dérobade, c'est la frontière.
+
+### Ce qui attend Tom
+
+1. **Réveiller la base** (tableau de bord Supabase → Restore). Le produit est
+   inutilisable tant qu'elle dort : ni connexion, ni devis, ni catalogue. Les
+   pages s'affichent quand même, et les erreurs sont traduites en messages
+   rassurants — c'est ce qui rend la panne invisible.
+2. **Passer en plan Pro**, ou accepter de la réveiller tous les dix jours. Deux
+   pauses constatées en un mois.
+3. L'essai de bout en bout en production, une fois la base debout.
+4. Inchangé : `STRIPE_PRICE_ID`, clé Resend, facturation GitHub Actions.
+
+### Ce qui n'est pas prouvé
+
+- **#157 n'est pas vérifiable sur un déploiement frais.** Le défaut naît le
+  lendemain. Ce qui EST vérifié : le HTML servi porte désormais une date
+  **fixe** (`15/06/2026`), donc indépendante de l'âge du déploiement ; le
+  navigateur affiche bien la date du jour après hydratation ; zéro erreur de
+  page. La vraie confirmation viendra demain — `verify:ui:prod` la donnera.
+- **#158 change une métrique et la rend verte.** C'est exactement la situation
+  où il faut se méfier de soi. Trois vérifications croisées : une seconde
+  méthode indépendante (Resource Timing dans la page) à 3–5 ko près ; le gros
+  chunk part après `loadEventStart` sur les trois pages ; et
+  `mesurer-chemin-critique` avait déjà chiffré l'attente à +0,15 s. Le total
+  n'a pas bougé d'un octet.
+- **Rien de ce qui demande la base n'a été exercé aujourd'hui** — elle dormait
+  pendant toute la session. `rls` et `ui` local tournent sur le socle local.
+
+### Conseil au suivant
+
+Commence par `npm run verify:ui:prod` et `npm run verify:prod`. Le premier
+regarde ce que l'artisan reçoit vraiment ; le second dit si le produit est
+debout. Un socle local ne peut pas produire certains états — l'âge d'un
+déploiement, deux fuseaux, un cache froid, une base endormie — et ce sont
+précisément ceux qui font mal. Et quand une explication est élégante, mesure-la
+avant de l'écrire : la mienne tenait debout jusqu'à la deuxième mesure.
+
 ## 2026-09-10 — Sentry volait 2,5 s à la landing, et je mesurais la mauvaise chose
 
 ### Ce qui a été livré
