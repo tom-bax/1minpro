@@ -19,11 +19,24 @@ import { contexteMobile, titre, ok, ko, info, detail } from "./navigateur.mjs";
  */
 
 /**
- * Budgets par page, en kilo-octets transférés (JS + CSS, même origine).
+ * Budgets par page, en kilo-octets transférés AVANT `load` (JS + CSS, même
+ * origine).
  *
  * Calés sur la mesure réelle avec une marge d'environ 15 % : assez pour ne pas
  * crier à chaque ajout légitime, assez serré pour qu'une bibliothèque entière
  * qui rentre dans le bundle fasse échouer la vérification.
+ *
+ * ⚠️ POURQUOI « AVANT LOAD » ET NON LE TOTAL. Le budget protège une seule
+ * chose : le temps que l'artisan attend avant de pouvoir se servir de la page.
+ * Jusqu'à #155, tout ce qui descendait descendait pendant le chargement et le
+ * total répondait à la question. Depuis, Sentry attend `load` : ses 133 ko
+ * comptent dans le total sans faire attendre personne. Juger sur le total
+ * revenait à additionner des octets qui coûtent des secondes et des octets qui
+ * n'en coûtent aucune — un rouge permanent, pour partie imméritée, qu'on
+ * apprend vite à ignorer.
+ *
+ * Le total reste affiché : il dit ce que la visite coûte en données mobiles.
+ * Mais il n'est plus ce qui décide.
  *
  * Un dépassement n'est pas forcément une faute — c'est une décision à prendre
  * en connaissance de cause, et à inscrire ici si elle est assumée.
@@ -69,8 +82,25 @@ export async function auditPoids(browser, base) {
     // budget est « tenu » par un cache que le visiteur n'a pas.
     const ctx = await contexteMobile(browser, { largeur: 375, hauteur: 667 });
     const page = await ctx.newPage();
-    const parType = { js: 0, css: 0 };
+    const parType = { js: 0, css: 0, avantLoad: 0 };
     const plusLourds = [];
+    /**
+     * Quand `load` s'est-il produit ? — pour séparer ce qui FAIT ATTENDRE du
+     * reste.
+     *
+     * Avant #155, la distinction n'existait pas : tout ce qui descendait
+     * descendait pendant le chargement. Depuis, Sentry attend `load` — ses
+     * 133 ko comptent encore dans le total sans retarder personne. Un budget qui
+     * les additionne au reste juge deux choses différentes sous un seul chiffre,
+     * et devient rouge pour une raison qu'on finit par ignorer.
+     *
+     * `Infinity` tant que `load` n'a pas eu lieu : une requête qui se termine
+     * avant est forcément partie avant.
+     */
+    let loadA = Infinity;
+    page.on("load", () => {
+      if (loadA === Infinity) loadA = Date.now();
+    });
     /**
      * Les tailles se lisent une fois la requête TERMINÉE, et de façon
      * asynchrone : on garde les promesses pour les attendre avant de conclure.
@@ -98,7 +128,20 @@ export async function auditPoids(browser, base) {
             // s'est produit, et passait pour un budget largement tenu.
             if (!(taille > 0)) return;
             parType[type] += taille;
-            plusLourds.push({ url: url.replace(base, ""), ko: taille / 1024 });
+            // `startTime` de Playwright est en millisecondes depuis 1970, comme
+            // `Date.now()` : les deux sont comparables. On classe sur le DÉPART
+            // de la requête, pas sur son arrivée — une requête partie avant
+            // `load` dispute la bande passante à l'affichage, même si elle
+            // finit après.
+            let depart = 0;
+            try {
+              depart = req.timing().startTime;
+            } catch {
+              depart = 0;
+            }
+            const avantLoad = !(depart > 0) || depart < loadA;
+            if (avantLoad) parType.avantLoad += taille;
+            plusLourds.push({ url: url.replace(base, ""), ko: taille / 1024, avantLoad });
           })
           .catch(() => {})
       );
@@ -114,16 +157,23 @@ export async function auditPoids(browser, base) {
       if (!sentryObserve) sentryObserve = await sentryCharge(page);
       const totalKo = (parType.js + parType.css) / 1024;
 
-      if (totalKo > budget) {
+      // Le budget juge ce qui FAIT ATTENDRE, c'est-à-dire ce qui est parti
+      // avant `load`. Le total reste affiché : il dit ce que coûte la visite en
+      // données mobiles, qui se paie aussi, mais pas en secondes d'attente.
+      const avantKo = parType.avantLoad / 1024;
+      const apresKo = totalKo - avantKo;
+      const suite = apresKo > 1 ? ` · +${apresKo.toFixed(0)} ko après load` : "";
+
+      if (avantKo > budget) {
         echecs++;
-        ko(`${quoi} — ${totalKo.toFixed(0)} ko pour un budget de ${budget} ko`);
-        detail(`JS ${(parType.js / 1024).toFixed(0)} ko · CSS ${(parType.css / 1024).toFixed(0)} ko`);
+        ko(`${quoi} — ${avantKo.toFixed(0)} ko avant load pour un budget de ${budget} ko${suite}`);
+        detail(`JS ${(parType.js / 1024).toFixed(0)} ko · CSS ${(parType.css / 1024).toFixed(0)} ko · total ${totalKo.toFixed(0)} ko`);
         plusLourds
           .sort((a, b) => b.ko - a.ko)
           .slice(0, 4)
-          .forEach((r) => detail(`${r.ko.toFixed(0)} ko — ${r.url}`));
+          .forEach((r) => detail(`${r.ko.toFixed(0)} ko — ${r.url}${r.avantLoad ? "" : "   (après load)"}`));
       } else {
-        ok(`${quoi} — ${totalKo.toFixed(0)} ko (budget ${budget})`);
+        ok(`${quoi} — ${avantKo.toFixed(0)} ko avant load (budget ${budget})${suite}`);
       }
     } catch (e) {
       echecs++;
