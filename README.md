@@ -1,75 +1,78 @@
 # 1minpro
 
-SaaS de génération de devis IA pour artisans du bâtiment.
+AI quote generator for French tradespeople (plasterers, painters, electricians...).
+The tradesperson describes the job in plain words, the app drafts a compliant quote
+from their own price list, they check it, then send it to the client as a PDF or a
+shareable link.
 
-## Documentation
-- [`SPEC.md`](SPEC.md) — périmètre MVP, utilisateur cible, **Definition of Done**.
-- [`BACKLOG.md`](BACKLOG.md) — items priorisés, cochés au fil des merges.
-- [`lessons.md`](lessons.md) — leçons de session (à relire avant de coder).
-- [`docs/`](docs/) — architecture, roadmap, concurrence, **déploiement & étapes manuelles**.
+**Live:** [1minpro.com](https://1minpro.com) · **Demo without an account:** [1minpro.com/demo](https://1minpro.com/demo)
+
+> The product and its UI are in French (target market: France).
+> Code comments and internal docs are mostly in French too.
+
+## What it does
+
+- **Chat to quote**: the tradesperson describes the work, Claude proposes line items
+  priced from their own catalogue. A human always validates before anything is sent.
+- **Server-side totals**: amounts and French VAT rules are computed in code, never by the model.
+- **Quote lifecycle**: draft, sent, accepted, invoiced, with sequential numbering and automatic follow-up emails.
+- **Public share link**: the client can view and accept the quote without an account
+  (token, expiry and status checked server-side).
+- **PDF export**, Stripe subscriptions, rate limiting and error monitoring.
 
 ## Stack
 
-- **Framework** : Next.js 15 App Router + TypeScript strict
-- **UI** : Tailwind CSS + shadcn/ui
-- **Auth & BDD** : Supabase (magic link, Google OAuth, Postgres + RLS)
-- **IA** : Anthropic SDK (claude-sonnet-4-6) via Server Actions
-- **Emails** : Resend
-- **Rate limiting** : Upstash Redis
-- **Monitoring** : Sentry
-- **Déploiement** : Vercel
+| Layer | Tech |
+|---|---|
+| Framework | Next.js 15 (App Router, Server Components), TypeScript strict |
+| Data & auth | Supabase (Postgres, Row Level Security, magic link + Google OAuth) |
+| AI | Anthropic Claude API (`@anthropic-ai/sdk`), prompt caching, streaming |
+| UI | Tailwind CSS, shadcn/ui |
+| Payments | Stripe |
+| Email | Resend |
+| Rate limiting | Upstash Redis |
+| Monitoring | Sentry |
+| Tests | Vitest |
+| Hosting | Vercel |
 
-## Lancer en local
+## Engineering choices
+
+- **The model drafts, the code decides.** Prices, totals and VAT never come from the LLM output.
+- **An error is not a zero.** A failed database read is never shown as an empty list or a 0 total.
+- **Every RLS policy must reference the caller** (`auth.uid()`); a test reads the migrations and fails otherwise.
+- **Structural tests** read the source code to block known bad patterns (unsafe auth checks,
+  technical jargon shown to users, totals derived from capped queries).
+- Deploys go through pull requests and are verified after merge (`npm run verify:deploy`
+  checks that production serves the exact commit of `master`).
+
+## Run locally
 
 ```bash
-# 1. Installer les dépendances
 npm install
-
-# 2. Copier et remplir les variables d'environnement
-cp .env.local.example .env.local
-
-# 3. Lancer le serveur de développement
-npm run dev
+cp .env.local.example .env.local   # fill in your own keys
+npm run dev                        # http://localhost:3000
 ```
 
-L'app sera disponible sur [http://localhost:3000](http://localhost:3000).
+Database schema: `supabase/migrations/` (applied in order with `npx supabase db push`).
 
-## 📚 Documentation
+Useful checks:
 
-Toute la doc de référence est dans **[`docs/`](./docs/README.md)** :
-[Architecture & invariants](./docs/ARCHITECTURE.md) ·
-[Roadmap](./docs/ROADMAP.md) ·
-[Déploiement & étapes manuelles](./docs/DEPLOYMENT.md) ·
-[Workflow de session](./docs/SESSION-WORKFLOW.md).
+```bash
+npm run test        # Vitest
+npm run lint
+npx tsc --noEmit
+npm run verify:rls  # RLS policy audit
+```
 
-> Instructions pour agents IA : `CLAUDE.md` (+ `AGENTS.md`).
+## Documentation
 
-## Configurer Supabase
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): architecture and invariants
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): deployment and manual steps
+- [`SPEC.md`](SPEC.md): MVP scope
 
-1. Crée un projet sur [supabase.com](https://supabase.com)
-2. Applique le schéma : `npx supabase link --project-ref <ref>` puis `npx supabase db push`
-   (les migrations `000` → `008` partent dans l'ordre — plus rien à coller à la main)
-3. Active les providers d'auth : **Email (magic link)** et **Google OAuth**
-4. Configure les **Redirect URLs** dans Auth > URL Configuration :
-   - `http://localhost:3000/api/auth/callback` (développement)
-   - `https://ton-domaine.com/api/auth/callback` (production)
+## Author
 
-## Variables d'environnement
+Built by **Tom Bax**, AI automation developer based in Perth, WA.
+[baxia.fr](https://baxia.fr) · tom@baxia.fr
 
-Voir [`.env.local.example`](./.env.local.example) pour la liste complète.
-
-| Variable | Où la trouver |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Settings > API |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase > Settings > API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase > Settings > API |
-| `ANTHROPIC_API_KEY` | console.anthropic.com |
-| `RESEND_API_KEY` | resend.com > API Keys |
-| `UPSTASH_REDIS_REST_URL` | console.upstash.com |
-| `UPSTASH_REDIS_REST_TOKEN` | console.upstash.com |
-| `SENTRY_DSN` | sentry.io > Project Settings |
-
-## Structure & roadmap
-
-Le code est organisé **par domaines métier** dans `src/lib/{ai,devis,billing,tva}`.
-Carte complète, invariants et roadmap dans [`docs/`](./docs/README.md).
+Source code shown for portfolio purposes. All rights reserved.
