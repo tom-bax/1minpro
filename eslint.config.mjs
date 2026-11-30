@@ -23,6 +23,10 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Build isolé de `verify:ui` (NEXT_DIST_DIR=.next-verify, cf. next.config.ts) :
+    // du JavaScript généré, jamais à relire. Son absence ici noyait `npm run lint`
+    // sous 26 000 diagnostics et faisait échouer la porte CI et `npm run preflight`.
+    ".next-verify/**",
     "coverage/**",
     "out/**",
     "build/**",
