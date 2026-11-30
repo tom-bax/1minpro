@@ -153,6 +153,31 @@ non livré. SHA notés dans la PR, récupérables par `git branch <nom> <sha>`.
   **squash-merge** — le commit de la branche n'est jamais ancêtre de `master`. Le
   bon contrôle n'est ni l'ancêtre ni le diff d'arbre, c'est **comparer le SHA
   local au `headRefOid` de la PR**.
+- **« Le dépôt a 17 branches distantes. »** Faux : GitHub n'en héberge que
+  **trois** — `master`, `archive/clone-1minpro-app-2026-09-07`,
+  `docs/readme-english` — vérifié par `git ls-remote --heads origin` **et** par
+  `gh api repos/tom-bax/1minpro/branches`. Les 17 refs
+  `refs/remotes/origin/<branche>` de ce clone sont des **fantômes** : son refspec
+  est `+refs/heads/master:refs/remotes/origin/master`, donc `git fetch --prune`
+  ne compare QUE `master` et n'effacera jamais rien d'autre. **`git branch -r`
+  ment dans ce dépôt.** J'ai posé à Tom une question — « je supprime les 17
+  branches distantes ? » — sur une liste qui n'existait pas. L'entrée du
+  2026-09-09 disait déjà « plus qu'une branche distante (`master`) » : je ne l'ai
+  pas crue.
+- **« `feat/facturation` (#14, PR fermée) porte 7 commits jamais repris. »** Faux.
+  Les onze fichiers de cette PR sont dans `master`, et `from-devis.ts`,
+  `mentions.ts`, `statuts.ts` y sont **identiques octet pour octet** ; seule
+  `005_facturation.sql` a évolué (+14/−5). Mon test — `git cherry` — est inadapté
+  à un dépôt qui squash-merge : les patch-id ne correspondent jamais, donc il
+  marque `+` du travail pourtant livré. Le seul écart réel des quatre PR fermées
+  est **`@vercel/speed-insights` (#8)**, absent de `package.json` et de
+  `layout.tsx`.
+- **« `archive/clone-1minpro-app-2026-09-07` est l'unique copie. »** Faux deux
+  fois : elle **existe sur GitHub** (`a44fa0e`), et son contenu est dans
+  `master` — comparé fichier par fichier, **322 identiques**, 36 où `master` est
+  plus récent, 2 supprimés **exprès** par la #124 (`scripts/verify-rls-prod.mjs`
+  et `supabase/schema.sql`, consolidés dans `verify-rls.mjs`). Ses commits sont
+  sortis comme les PR #120 et #124.
 
 ### Ce que j'aurais dû demander avant
 
@@ -177,12 +202,13 @@ non livré. SHA notés dans la PR, récupérables par `git branch <nom> <sha>`.
    Sans lui, pas d'abonnement.
 2. **Les previews Vercel bloquées** — réglage ou plan ? Sans elles, une PR ne se
    relit que sur parole.
-3. **Les 17 branches distantes** : 13 dont la PR est mergée, 4 dont la PR est
-   fermée (#7, #8, #14, #86). Toutes ont une PR, donc GitHub en garde la tête :
-   restaurables depuis la page de la PR. À supprimer ou non — **je n'y ai pas
-   touché**, c'est un dépôt public.
-4. **La branche `archive/clone-1minpro-app-2026-09-07`** : 8 commits, 70 fichiers,
-   **aucune contrepartie distante**. C'est l'unique copie. Laissée intacte.
+3. **Les refs distantes fantômes** : `git branch -r` liste 17 branches qui
+   n'existent plus sur GitHub. Nettoyage **local**, sans effet sur le dépôt :
+   `git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'` puis
+   `git fetch --prune origin`.
+4. **`@vercel/speed-insights`** (PR #8, fermée) n'a jamais été repris : un
+   commit, trois fichiers. Récupérable — `git ls-remote origin refs/pull/8/head`
+   répond encore (`5ae874b`), comme pour #7, #14 et #86.
 5. **La coquille vide `Projets\1minpro`** : rouvrir les sessions sur
    `Projets\1minpro-nextjs`, ou la supprimer pour qu'elle ne trompe plus.
 6. **La description du dépôt est vide** sur un dépôt public de portfolio.
@@ -197,8 +223,6 @@ non livré. SHA notés dans la PR, récupérables par `git branch <nom> <sha>`.
 - **`verify:ui:prod`** et **`verify:ui:ia`** non relancés.
 - Le **parcours de bout en bout en production** n'a jamais eu lieu. Il est
   désormais possible : la base est réveillée.
-- Je n'ai pas vérifié si les 4 PR **fermées** (#7, #8, #14, #86) portent du
-  travail qu'on voudrait récupérer.
 
 ### Conseil au suivant
 
@@ -207,6 +231,10 @@ celle-ci disait « ✓ lint » en relisant quatre répertoires sur un dépôt o�
 en relit la totalité. Et avant de croire `ETAT.md` ou la mémoire de l'agent,
 relance la mesure — les deux affirmaient ici des choses fausses depuis 55 jours,
 avec aplomb.
+
+Et avant de croire `git branch -r`, demande à `git ls-remote --heads origin` :
+ici le premier en liste 17, le second aucune : les 17 avaient disparu de
+GitHub depuis des mois, et ce clone les montrait encore.
 
 ---
 
