@@ -22,7 +22,7 @@
 ## 📋 Projet
 
 SaaS de génération de devis IA pour artisans. Live : https://1minpro.com  
-Repo : `PapySalace/1minpro` · Branche : **`master` uniquement** · Deploy : Vercel
+Repo : `tom-bax/1minpro` · Branche : **`master` uniquement** · Deploy : Vercel
 
 ## 🛠️ Stack
 
@@ -252,7 +252,7 @@ des défauts. `verify:ui` s'en protège via `NEXT_DIST_DIR=.next-verify` et son 
 
 | Quoi | Où |
 |---|---|
-| Le produit | `PapySalace/1minpro`, Next.js 15, branche **`master`**, déployé sur Vercel |
+| Le produit | `tom-bax/1minpro`, Next.js 15, branche **`master`**, déployé sur Vercel |
 | Autre dépôt | `1minpro-mvp` (HTML statique) — **archivé**, ne pas y toucher |
 | Instructions | `CLAUDE.md` + `AGENTS.md` |
 | Leçons durables | `lessons.md` |
