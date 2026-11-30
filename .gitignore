@@ -42,9 +42,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-.vercel
-.env*.local
-
 # unlazy — etat de travail local (ledgers de session, approbations, hook)
 # La discipline, elle, est versionnee : scripts/verify-*.mjs et docs/UNLAZY.md
 .unlazy/
