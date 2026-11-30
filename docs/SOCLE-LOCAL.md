@@ -79,9 +79,9 @@ le stack d'un autre projet** en croyant arrêter le sien.
 
 | commande | ce qu'elle prouve |
 |---|---|
-| `--reinitialiser` | les 9 migrations (`000` → `008`) s'appliquent **dans l'ordre de production** sur une base neuve, et le jeu d'essai se pose |
+| `--reinitialiser` | les 10 migrations (`000` → `009`) s'appliquent **dans l'ordre de production** sur une base neuve, et le jeu d'essai se pose |
 | `--volume` | porte la liste à **1 262 devis** — le seul régime où le défaut de plafond était visible |
-| `--rejouer` | rejoue les 8 migrations et compare **l'empreinte des policies avant/après** : l'idempotence est mesurée, pas commentée |
+| `--rejouer` | rejoue les 10 migrations et compare **l'empreinte des policies avant/après** : l'idempotence est mesurée, pas commentée |
 | `--auditer-rls` | lit `pg_policies` sur la **vraie base** — ce que Postgres applique, pas ce que le dépôt écrit |
 | `--sonder-anon` | requête HTTP réelle en rôle `anon`, **avec contrôle positif** |
 | `--identifiants` | imprime les trois variables d'environnement du stack local |
