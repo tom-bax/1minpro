@@ -31,7 +31,7 @@ npm run verify:prod
 ```bash
 # 1. Créer un projet sur supabase.com, puis :
 npx supabase link --project-ref <ref-du-nouveau-projet>
-npx supabase db push        # applique 000 → 008 dans l'ordre
+npx supabase db push        # applique 000 → 009 dans l'ordre
 ```
 
 `db push` applique **tout** le schéma : depuis le 2026-09-05, le fichier
