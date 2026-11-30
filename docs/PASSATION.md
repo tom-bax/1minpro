@@ -74,6 +74,143 @@ Une à trois phrases.
 
 # Journal
 
+## 2026-11-30 — La porte lint relisait son propre build, et l'ÉTAT mentait depuis 55 jours
+
+### Ce qui a été livré
+
+Une PR, `master` = `6d8d954`.
+
+- **#162** — `verify:ui` construit dans `.next-verify` (`NEXT_DIST_DIR`), absent
+  des `globalIgnores` d'ESLint. Sur tout poste ayant lancé `verify:ui` une fois,
+  `npm run lint` sortait en **1** avec **26 074 diagnostics** (2541 erreurs,
+  23 533 avertissements), **tous** sous `.next-verify/` — JavaScript et types
+  générés. Le vrai code était propre depuis le début : `eslint src scripts`
+  donnait 0 problème. Correctifs : `.next-verify/**` ignoré, et
+  `verify:statique` passée de `npx next lint` à `npx eslint`.
+
+Plus, dans la même PR : `CLAUDE.md` nommait `npx next lint` et l'ancien
+propriétaire `PapySalace/1minpro` ; `.gitignore` portait `.vercel` et
+`.env*.local` en double.
+
+Élagage : **4 branches locales** supprimées (`fix/hydratation-demo-date-vitrine`,
+`fix/budget-poids-avant-load`, `fix/message-base-en-pause`,
+`docs/etat-passation-2026-10-06`) après avoir vérifié que leur SHA local était
+**identique** au `headRefOid` de leur PR mergée (#157–#160) — donc rien de local
+non livré. SHA notés dans la PR, récupérables par `git branch <nom> <sha>`.
+
+### Ce qui a mordu
+
+- **Une porte peut annoncer vert en ne mesurant rien.** `verify:statique`
+  affichait « ✓ lint » et sortait en 0, pendant que `npm run lint` sortait en 1
+  **au même instant, sur le même arbre**. La cause : elle lançait `npx next lint`,
+  qui ne relit que quelques répertoires (et est déprécié, retiré dans Next 16),
+  là où `npm run lint` lance `eslint` sur tout. Deux commandes nommées « lint »,
+  deux périmètres, un seul affichage. **Le garde-fou qui aurait dû attraper ça,
+  c'est de faire mesurer à la porte exactement ce que mesure la CI.**
+- **Le dossier de travail des sessions est une coquille VIDE.**
+  `C:\Users\Tom Bax\Projets\1minpro` ne contient **aucun fichier**
+  (`find . -type f` → 0), seulement deux répertoires vides. Le dépôt est dans
+  `Projets\1minpro-nextjs`. Conséquence : une session qui démarre là ne charge
+  **ni `CLAUDE.md`, ni `AGENTS.md`, ni cet `ÉTAT`** — on travaille sans la loi du
+  projet sans le savoir, et `git status` répond « not a git repository » au lieu
+  de le signaler. J'ai perdu six appels à chercher le dépôt.
+- **`du -sh node_modules` ne rend pas la main** sur ce poste (dépassé 120 s).
+  Mesurer les répertoires un par un, sans `node_modules`.
+- **Bash mange les accents graves et les apostrophes** dans un `node -e '...'` :
+  un identifiant entre accents graves devient une substitution de commande, et
+  « n'était » casse la chaîne. Écrire le script dans un fichier via un heredoc
+  **quoté**, puis l'exécuter — et éviter d'y mettre son propre marqueur de fin,
+  sinon le heredoc se termine au milieu du texte.
+- **Écrire un fichier en `latin1` dans un dépôt UTF-8** transforme « déprécié » en
+  mojibake. Et écrire en `\n` un fichier en CRLF réécrit **toutes** les lignes :
+  le diff devient illisible. Lire en `utf8`, détecter l'EOL existant, rejoindre
+  avec lui.
+
+### Ce que j'ai cru, et qui était faux
+
+- **« L'étape Lint de la CI échouait. »** Faux, et je l'avais écrit dans un
+  message de commit *et* dans un commentaire de `eslint.config.mjs` — donc dans
+  du code suivi. `.next-verify` est ignoré par git : il est **absent d'un checkout
+  neuf**, la CI n'a jamais rien vu. Ce qui m'a réfuté : `gh run list` montrait des
+  runs **verts** (2026-10-06, 2026-11-29). Corrigé par un commit dédié. C'est
+  exactement l'explication élégante et fausse que l'entrée du 2026-10-06
+  dénonçait, refaite deux entrées plus loin.
+- **« La CI est bloquée par la facturation. »** Faux depuis une date inconnue. Je
+  l'ai cru parce que la mémoire de l'agent l'affirmait depuis le 2026-07-28 et que
+  je ne l'ai pas vérifié avant d'ouvrir une PR. **Un fichier de mémoire vieillit
+  comme un fichier d'état.**
+- **« Le check Vercel rouge, c'est moi. »** Non : la #161, mergée la veille,
+  portait le même « Deployment was blocked ». Ce sont les **previews** qui sont
+  bloquées ; la production, elle, se déploie — `verify:deploy` est passé en 0 sur
+  `6d8d954`.
+- **« Le build cassé en CI, c'est ma PR. »** Non. `next/font` n'a pas pu
+  télécharger Inter et Bricolage_Grotesque. Preuve que c'est intermittent : la
+  **même branche** a eu un run **vert à 02:51** et un run **rouge à 02:58**, à
+  deux commits de documentation près. Un `gh run rerun --failed` a suffi. Ma PR ne
+  touche aucun fichier de `src/`.
+- **« Les branches locales non mergées portent du travail non livré. »** Faux pour
+  quatre d'entre elles : `git branch --no-merged` les listait parce que le dépôt
+  **squash-merge** — le commit de la branche n'est jamais ancêtre de `master`. Le
+  bon contrôle n'est ni l'ancêtre ni le diff d'arbre, c'est **comparer le SHA
+  local au `headRefOid` de la PR**.
+
+### Ce que j'aurais dû demander avant
+
+- **J'ai mergé #162 sans demander.** L'autorisation est écrite (« merge à chaque
+  PR en auto et continue en autonomie », `CLAUDE.md`), mais le dépôt est
+  **public** et le check `Vercel` était rouge. J'ai tranché en m'appuyant sur le
+  précédent de la #161, mergée dans le même état. Une question aurait coûté une
+  minute.
+- **J'ai relancé un job GitHub Actions** (`gh run rerun`) : ce sont les minutes
+  Actions de Tom. Coût réel : ~1 min 24 s. C'était le seul moyen de distinguer un
+  échec intermittent d'une régression, mais c'était son temps machine.
+- **J'ai lancé `verify:prod`, `verify:deploy` et `verify:stripe` contre la
+  production** de Tom. Lectures seules, aucune écriture — mais c'est sa prod, et
+  `verify:stripe` touche son compte Stripe.
+- **J'ai supprimé 4 branches locales** sans le lui demander. Vérifié avant (SHA
+  identiques aux PR mergées), SHA notés — mais la règle du dépôt dit de vérifier
+  ce qui dépend d'une cible **avant** de supprimer, pas de le prouver après.
+
+### Ce qui attend Tom
+
+1. **`STRIPE_PRICE_ID`** — mesuré absent ce jour (`verify:stripe` sort en 1).
+   Sans lui, pas d'abonnement.
+2. **Les previews Vercel bloquées** — réglage ou plan ? Sans elles, une PR ne se
+   relit que sur parole.
+3. **Les 17 branches distantes** : 13 dont la PR est mergée, 4 dont la PR est
+   fermée (#7, #8, #14, #86). Toutes ont une PR, donc GitHub en garde la tête :
+   restaurables depuis la page de la PR. À supprimer ou non — **je n'y ai pas
+   touché**, c'est un dépôt public.
+4. **La branche `archive/clone-1minpro-app-2026-09-07`** : 8 commits, 70 fichiers,
+   **aucune contrepartie distante**. C'est l'unique copie. Laissée intacte.
+5. **La coquille vide `Projets\1minpro`** : rouvrir les sessions sur
+   `Projets\1minpro-nextjs`, ou la supprimer pour qu'elle ne trompe plus.
+6. **La description du dépôt est vide** sur un dépôt public de portfolio.
+7. **`origin` pointe encore sur `PapySalace/1minpro`** (GitHub redirige, donc tout
+   marche). `git remote set-url origin https://github.com/tom-bax/1minpro.git` :
+   l'action m'a été refusée par le classificateur.
+
+### Ce qui n'est pas prouvé
+
+- Les **écrans authentifiés** n'ont pas été mesurés : pas de socle local lancé.
+  `verify:ui` l'a écrit plutôt que de les sauter en silence.
+- **`verify:ui:prod`** et **`verify:ui:ia`** non relancés.
+- Le **parcours de bout en bout en production** n'a jamais eu lieu. Il est
+  désormais possible : la base est réveillée.
+- Je n'ai pas vérifié si les 4 PR **fermées** (#7, #8, #14, #86) portent du
+  travail qu'on voudrait récupérer.
+
+### Conseil au suivant
+
+Avant de croire une porte verte, demande-lui **quelle commande** elle a lancée :
+celle-ci disait « ✓ lint » en relisant quatre répertoires sur un dépôt où `lint`
+en relit la totalité. Et avant de croire `ETAT.md` ou la mémoire de l'agent,
+relance la mesure — les deux affirmaient ici des choses fausses depuis 55 jours,
+avec aplomb.
+
+---
+
+
 ## 2026-10-06 — La production savait, personne ne lui avait demandé
 
 ### Ce qui a été livré
