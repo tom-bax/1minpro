@@ -60,7 +60,7 @@ src/
     env.ts · email.ts · ratelimit.ts · url.ts · utils.ts
   types/              ← types + schémas Zod UNIQUEMENT (jamais de logique)
 supabase/
-  migrations/         ← TOUT le schéma, numéroté 000 → 008 (rien hors de ce dossier)
+  migrations/         ← TOUT le schéma, numéroté 000 → 009 (rien hors de ce dossier)
 ```
 
 ## ⚡ Commandes
@@ -222,7 +222,7 @@ un socle Supabase local (Docker) — voir **`docs/SOCLE-LOCAL.md`** :
 
 ```bash
 npx supabase start
-node scripts/db-local.mjs --reinitialiser   # schema + 8 migrations + jeu d'essai
+node scripts/db-local.mjs --reinitialiser   # schema + 10 migrations + jeu d'essai
 npm run verify:ui:app                        # /app/** dans un vrai Chrome
 ```
 
