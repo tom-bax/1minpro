@@ -15,7 +15,11 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const outils = [
   { nom: "types", cmd: "npx", args: ["tsc", "--noEmit"], diagnostic: /error TS\d+/ },
-  { nom: "lint", cmd: "npx", args: ["next", "lint"], diagnostic: /\d+\s+error|✖\s+\d+\s+problem/ },
+  // ESLint directement, et non `next lint` : ce dernier est déprécié (retiré dans
+  // Next 16) et ne relit que quelques répertoires. Il annonçait donc « 0 erreur »
+  // pendant que `npm run lint` — la commande de la CI et de la doc — sortait en 1.
+  // Une porte qui ne mesure pas ce que mesure la CI ne garantit rien.
+  { nom: "lint", cmd: "npx", args: ["eslint"], diagnostic: /\d+\s+error|✖\s+\d+\s+problem/ },
 ];
 
 let echecs = 0;

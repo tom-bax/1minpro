@@ -22,7 +22,7 @@
 ## 📋 Projet
 
 SaaS de génération de devis IA pour artisans. Live : https://1minpro.com  
-Repo : `PapySalace/1minpro` · Branche : **`master` uniquement** · Deploy : Vercel
+Repo : `tom-bax/1minpro` · Branche : **`master` uniquement** · Deploy : Vercel
 
 ## 🛠️ Stack
 
@@ -210,7 +210,7 @@ Les cinq vérifications, avant d'ouvrir la PR :
 
 1. `npx vitest run` — tous les tests au vert
 2. `npx tsc --noEmit` — aucune erreur de type
-3. `npx next lint` — 0 erreur
+3. `npm run lint` — 0 erreur (ESLint directement : `next lint` est déprécié et retiré dans Next 16)
 4. `npm run verify:ui` — mesures dans un vrai navigateur (mise en page 375/390 px,
    accessibilité axe-core, parcours `/demo` de bout en bout)
 5. `npm run verify:rls` — aucune policy n'ouvre de lignes sans rattachement à l'appelant
@@ -252,7 +252,7 @@ des défauts. `verify:ui` s'en protège via `NEXT_DIST_DIR=.next-verify` et son 
 
 | Quoi | Où |
 |---|---|
-| Le produit | `PapySalace/1minpro`, Next.js 15, branche **`master`**, déployé sur Vercel |
+| Le produit | `tom-bax/1minpro`, Next.js 15, branche **`master`**, déployé sur Vercel |
 | Autre dépôt | `1minpro-mvp` (HTML statique) — **archivé**, ne pas y toucher |
 | Instructions | `CLAUDE.md` + `AGENTS.md` |
 | Leçons durables | `lessons.md` |
